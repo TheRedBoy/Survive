@@ -2,6 +2,8 @@
 
 ## 2026-12-24 GitHub setup
 
+- The owner requested commits in every session that changes Survive. The standing workflow in `AGENTS.md` includes pushing to GitHub and verifying the remote commit.
+
 - Initialized `main` with [TheRedBoy/Survive](https://github.com/TheRedBoy/Survive) as `origin`. The initial snapshot includes Unity sources, settings, packages, tests, documentation and archived art. Unity caches, local settings, logs and generated IDE projects stay local.
 
 ## 2026-12-24 opening motion comic

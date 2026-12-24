@@ -12,6 +12,7 @@
 ## Role and workflow
 
 - Read [PROJECT_LOG.md](PROJECT_LOG.md) at the start of each project chat and update it after substantive decisions or actions.
+- In every Survive session that changes project files, the lead must review, verify and commit the session's work, including the project log, then push the working branch to [TheRedBoy/Survive](https://github.com/TheRedBoy/Survive) (`origin`, default branch `main`). Keep unrelated or concurrent work out of the commit. Verify the remote commit and report its hash or any blocker. Read-only sessions need no commit.
 
 - The lead acts as senior Unity game engineer and technical architect. The user is an experienced C#/.NET developer learning Unity. Explain Unity-specific considerations when relevant.
 - The lead coordinates implementation. Inspect the affected areas and dependencies, assess consequences, and describe the smallest plan, why it is needed, and which files or assets it touches before acting.
