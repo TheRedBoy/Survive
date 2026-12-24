@@ -1,0 +1,7 @@
+{
+    "name": "Survive.Hero02Rig.Tests",
+    "references": ["Survive.Hero02Rig"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false,
+    "optionalUnityReferences": ["TestAssemblies"]
+}

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runner 12-pose study</title>
+<style>
+body{background:#1b2024;color:#eef1e8;font:16px system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem}p{line-height:1.5;color:#cdd2c8}.stage{width:min(100%,362px);aspect-ratio:1;margin:1rem auto;background:linear-gradient(#333c42 0 94%,#87917c 94% 95%,#30342e 95%);position:relative}.pose{width:100%;height:100%;background-image:url('run-cycle-consistent-arm-attempt.png');background-size:400% 300%;background-repeat:no-repeat}.controls{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}button,input{font:inherit}button{padding:.45rem .8rem}.strip{display:flex;gap:1rem}.contact{width:150px;aspect-ratio:1;background-color:#343b40}.contact .pose{width:100%;height:100%}small{color:#bac2b9}output{min-width:2em}
+</style></head><body>
+<h1>Runner: 12-pose study</h1>
+<p>Attempt to keep the near arm behind the body throughout. The near arm still switches in frame 4, so the correction is incomplete.</p>
+<div class="stage"><div id="frame" class="pose" role="img" aria-label="Runner pose"></div></div>
+<div class="controls"><button id="toggle">Pause</button><label for="speed">Frames per second</label><input id="speed" type="range" min="3" max="20" value="12"><output id="fps">12</output><span id="position">Frame 1 / 12</span></div>
+<p>Order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12 → 1.</p>
+<h2>Contact candidates</h2><p>Compare the apparent leg contacts; they are not yet a verified opposite-foot pair.</p>
+<div class="strip"><div><div class="contact"><div class="pose" style="background-position:0% 0%"></div></div><small>Frame 1</small></div><div><div class="contact"><div class="pose" style="background-position:100% 50%"></div></div><small>Frame 8</small></div></div>
+<script>
+const frame=document.getElementById('frame'),speed=document.getElementById('speed'),fps=document.getElementById('fps'),position=document.getElementById('position'),toggle=document.getElementById('toggle');
+let index=0,playing=true,last=0;
+function show(){frame.style.backgroundPosition=`${(index%4)*100/3}% ${Math.floor(index/4)*50}%`;position.textContent=`Frame ${index+1} / 12`;frame.setAttribute('aria-label',`Runner pose ${index+1} of 12`)}
+function tick(time){if(playing){if(!last)last=time;const elapsed=time-last,step=1000/Number(speed.value);if(elapsed>=step){const advance=Math.floor(elapsed/step);index=(index+advance)%12;last+=advance*step;show()}}requestAnimationFrame(tick)}
+toggle.addEventListener('click',()=>{playing=!playing;toggle.textContent=playing?'Pause':'Play';last=0});speed.addEventListener('input',()=>{fps.value=speed.value;last=0});show();requestAnimationFrame(tick);
+</script></body></html>
+

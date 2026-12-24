@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runner animation sample</title>
+<style>
+  :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+  body { max-width: 720px; margin: 2rem auto; padding: 0 1rem; background: #171b20; color: #eef0ea; }
+  h1 { margin-bottom: .3rem; } p { color: #c0c6c1; line-height: 1.5; }
+  .stage { position: relative; width: min(100%, 400px); aspect-ratio: 400 / 650; margin: 1rem auto; background: linear-gradient(#343c42 0 85.2%, #849078 85.2% 85.6%, #292d29 85.6%); border-radius: .6rem; overflow: hidden; }
+  .stage img { position: absolute; width: 100%; height: 100%; object-fit: contain; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+  button, input { font: inherit; padding: .5rem; border: 1px solid #879087; border-radius: .35rem; background: #292f34; color: inherit; }
+  input[type=text] { width: 11rem; } input[type=range] { padding: 0; }
+  output { min-width: 3rem; } .status { min-height: 1.5em; color: #e8c489; }
+</style>
+</head>
+<body>
+<h1>Runner animation sample</h1>
+<p>Preview the current six candidate poses. Change their order to compare transitions; these poses still need improved opposite-leg contacts.</p>
+<div class="stage"><img id="sprite" src="Frames/Runner_Run_01.png" alt="Runner animation frame"><img id="next-sprite" src="Frames/Runner_Run_02.png" alt="" aria-hidden="true" style="opacity:0"></div>
+<div class="controls">
+  <button id="toggle" type="button">Pause</button>
+  <label for="speed">Frames per second</label><input id="speed" type="range" min="2" max="16" value="8"><output id="fps">8</output>
+</div>
+<p><label for="order">Frame order (numbers 1–6, separated by commas)</label><br><input id="order" type="text" value="1,2,3,4,5,6"> <button id="apply" type="button">Apply order</button></p>
+<p id="status" class="status" role="status">Showing frame 1 of 6.</p>
+<script>
+  const sprite = document.getElementById('sprite');
+  const nextSprite = document.getElementById('next-sprite');
+  const speed = document.getElementById('speed');
+  const fps = document.getElementById('fps');
+  const status = document.getElementById('status');
+  const toggle = document.getElementById('toggle');
+  let order = [1, 2, 3, 4, 5, 6], index = 0, playing = true, last = 0;
+  const images = order.map(number => { const image = new Image(); image.src = `Frames/Runner_Run_0${number}.png`; return image; });
+  function show() { const number = order[index]; sprite.src = images[number - 1].src; sprite.style.opacity = '1'; nextSprite.src = images[order[(index + 1) % order.length] - 1].src; nextSprite.style.opacity = '0'; status.textContent = `Showing frame ${number} (${index + 1} of ${order.length}).`; }
+  function tick(time) {
+    if (playing) {
+      const duration = 1000 / Number(speed.value);
+      if (!last) last = time;
+      if (time - last >= duration) { index = (index + 1) % order.length; last = time; show(); }
+      const progress = (time - last) / duration;
+      const blend = Math.max(0, Math.min(1, (progress - .55) / .45));
+      sprite.style.opacity = String(1 - blend); nextSprite.style.opacity = String(blend);
+    }
+    requestAnimationFrame(tick);
+  }
+  speed.addEventListener('input', () => { fps.value = speed.value; });
+  toggle.addEventListener('click', () => { playing = !playing; toggle.textContent = playing ? 'Pause' : 'Play'; last = performance.now(); });
+  document.getElementById('apply').addEventListener('click', () => {
+    const text = document.getElementById('order').value.trim();
+    if (!/^[1-6](\s*,\s*[1-6])*$/.test(text)) { status.textContent = 'Enter frame numbers 1–6 separated by commas.'; return; }
+    order = text.split(',').map(Number); index = 0; last = performance.now(); show();
+  });
+  requestAnimationFrame(tick);
+</script>
+</body>
+</html>

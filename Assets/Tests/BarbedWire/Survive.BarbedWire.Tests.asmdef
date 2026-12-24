@@ -1,0 +1,6 @@
+{
+    "name": "Survive.BarbedWire.Tests",
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false,
+    "optionalUnityReferences": ["TestAssemblies"]
+}

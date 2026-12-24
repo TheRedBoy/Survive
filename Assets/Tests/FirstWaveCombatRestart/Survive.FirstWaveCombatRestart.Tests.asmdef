@@ -1,0 +1,5 @@
+{
+    "name": "Survive.FirstWaveCombatRestart.Tests",
+    "autoReferenced": false,
+    "optionalUnityReferences": ["TestAssemblies"]
+}

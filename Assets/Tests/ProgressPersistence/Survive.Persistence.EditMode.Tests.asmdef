@@ -1,0 +1,7 @@
+{
+    "name": "Survive.Persistence.EditMode.Tests",
+    "references": ["Survive.Persistence"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false,
+    "optionalUnityReferences": ["TestAssemblies"]
+}

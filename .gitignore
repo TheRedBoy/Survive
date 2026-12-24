@@ -1,0 +1,33 @@
+# Unity caches, local settings and builds
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+*.apk
+*.aab
+*.unitypackage
+
+# Generated IDE files
+/.vs/
+/.idea/
+/*.csproj
+/*.sln
+/*.user
+/*.suo
+/UpgradeLog*.htm
+Thumbs.db
+.DS_Store
+
+# Local credentials and signing keys
+.env
+.env.*
+*.keystore
+*.jks
+*.pfx
+*.pem
+*.key

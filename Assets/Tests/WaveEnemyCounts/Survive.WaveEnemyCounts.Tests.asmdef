@@ -1,0 +1,6 @@
+{
+    "name": "Survive.WaveEnemyCounts.Tests",
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false,
+    "optionalUnityReferences": ["TestAssemblies"]
+}

@@ -1,0 +1,77 @@
+using System.Linq;
+using NUnit.Framework;
+using Survive.Cutscenes;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace Survive.Menus.Tests
+{
+    public sealed class MenuAssetTests
+    {
+        private const string Root = "Assets/Features/Menus/";
+        private const string ViewPath = Root + "Prefabs/MainMenuView.prefab";
+
+        [Test]
+        public void SceneUsesLinkedViewWithinScaledSafeArea()
+        {
+            const string path = Root + "Scenes/MainMenu.unity";
+            var scene = UnityEngine.SceneManagement.SceneManager.GetSceneByPath(path);
+            bool alreadyOpen = scene.isLoaded;
+            if (!alreadyOpen) scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+            try
+            {
+                var roots = scene.GetRootGameObjects();
+                Assert.AreEqual(1, roots.Count(go => go.GetComponent<EventSystem>() != null));
+                var ui = roots.Single(go => go.name == "InterfaceCanvas");
+                Assert.IsNotNull(ui.GetComponent<GraphicRaycaster>());
+                var scaler = ui.GetComponent<CanvasScaler>();
+                Assert.AreEqual(CanvasScaler.ScaleMode.ScaleWithScreenSize, scaler.uiScaleMode);
+                Assert.AreEqual(new Vector2(1920, 1080), scaler.referenceResolution);
+                Assert.AreEqual(.5f, scaler.matchWidthOrHeight);
+                var view = ui.GetComponentInChildren<MainMenuView>();
+                Assert.IsNotNull(view.transform.parent.GetComponent<SafeAreaFitter>());
+                Assert.AreEqual(ViewPath, PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(view.gameObject));
+            }
+            finally
+            {
+                if (!alreadyOpen) EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        [Test]
+        public void PrefabBindsActionsInNavigationOrderAndSharesButtonPrefab()
+        {
+            var root = AssetDatabase.LoadAssetAtPath<GameObject>(ViewPath);
+            var view = new SerializedObject(root.GetComponent<MainMenuView>());
+            foreach (string field in new[] { "_theme", "_home", "_panel", "_heading", "_back", "_version" })
+                Assert.IsNotNull(view.FindProperty(field).objectReferenceValue, field);
+
+            var stack = root.GetComponentInChildren<VerticalLayoutGroup>();
+            var actions = view.FindProperty("_actions");
+            string[] names = { "Continue", "NewGame", "Endless", "Store", "Settings", "Credits" };
+            string[] captions = { "ادامه بازی", "بازی جدید", "حالت بی‌پایان", "فروشگاه", "تنظیمات", "سازندگان" };
+            Assert.AreEqual(names.Length, actions.arraySize);
+            Assert.AreEqual(names.Length, stack.transform.childCount);
+            for (int i = 0; i < names.Length; i++)
+            {
+                var action = (Button)actions.GetArrayElementAtIndex(i).objectReferenceValue;
+                Assert.AreEqual(stack.transform.GetChild(i), action.transform);
+                Assert.AreEqual(names[i] + "Button", action.name);
+                Assert.AreEqual(PersianTextShaper.Shape(captions[i]), action.GetComponentInChildren<Text>().text);
+            }
+
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Prefabs/MenuButton.prefab");
+            Assert.IsNotNull(source);
+            var buttons = root.GetComponentsInChildren<Button>(true);
+            Assert.AreEqual(7, buttons.Length);
+            foreach (var button in buttons)
+                Assert.AreEqual(source, PrefabUtility.GetCorrespondingObjectFromSource(button.gameObject));
+            var logo = root.GetComponentsInChildren<Image>().Single(image => image.name == "RedNinja");
+            Assert.AreEqual("Assets/Branding/RedNinja.png", AssetDatabase.GetAssetPath(logo.sprite));
+        }
+    }
+}
+

@@ -1,0 +1,9 @@
+{
+  "name": "Survive.Arash.Editor",
+  "references": [
+    "Survive.Arash"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

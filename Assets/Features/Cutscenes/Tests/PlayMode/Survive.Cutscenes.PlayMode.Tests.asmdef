@@ -1,0 +1,12 @@
+{
+    "name": "Survive.Cutscenes.PlayMode.Tests",
+    "references": [
+        "Unity.TextMeshPro",
+        "Survive.Cutscenes"
+    ],
+    "includePlatforms": [],
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ],
+    "autoReferenced": false
+}

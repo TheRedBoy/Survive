@@ -1,0 +1,5 @@
+{
+    "name": "Survive.Menus.Editor",
+    "references": ["Survive.Menus", "Survive.Cutscenes"],
+    "includePlatforms": ["Editor"]
+}

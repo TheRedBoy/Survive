@@ -1,0 +1,120 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 075c31f0d2de2aa4693fdcb3edec876c, type: 3}
+  m_Name: OpeningPage1Definition
+  m_EditorClassIdentifier: 
+  Art: {fileID: 21300000, guid: cec23e6dd82142f48ba836b404b0d965, type: 3}
+  Pixels: {x: 1344, y: 756}
+  Duration: 18.2
+  MasterAudioClip: {fileID: 8300000, guid: aef8a9ed7ff324045b284d58c348ea20, type: 3}
+  Font: {fileID: 11400000, guid: dcc82370dcc682448933ac0e4c50986c, type: 2}
+  Timeline:
+    _maxDim: 0.34
+    _shots:
+    - Time: 0
+      Camera: {x: 802, y: 235, z: 1.24}
+      Panel: 0
+    - Time: 3.4
+      Camera: {x: 818, y: 225, z: 1.35}
+      Panel: 0
+    - Time: 3.85
+      Camera: {x: 888, y: 500, z: 1.48}
+      Panel: 1
+    - Time: 10.12
+      Camera: {x: 906, y: 510, z: 1.54}
+      Panel: 1
+    - Time: 10.55
+      Camera: {x: 456, y: 500, z: 1.48}
+      Panel: 2
+    - Time: 16.85
+      Camera: {x: 441, y: 508, z: 1.53}
+      Panel: 2
+    - Time: 17.35
+      Camera: {x: 672, y: 378, z: 1}
+      Panel: -1
+  Panels:
+  - serializedVersion: 2
+    x: 26
+    y: 25
+    width: 1292
+    height: 353
+  - serializedVersion: 2
+    x: 680
+    y: 394
+    width: 638
+    height: 338
+  - serializedVersion: 2
+    x: 26
+    y: 394
+    width: 638
+    height: 338
+  Overlays:
+  - Panel: 0
+    BelowShade: 1
+    Background: {fileID: 21300000, guid: 4651b9f3e5880024186786e2557ebbee, type: 3}
+    Anchor: {x: 1175.5, y: 57}
+    TextCenter: {x: 1172, y: 57}
+    FontSize: 22.5
+    Text: "\u062A\u0647\u0631\u0627\u0646\u060C \u0627\u0648\u0644 \u0645\u0647\u0631
+      \u2014 \u0633\u0627\u0639\u062A \u06F1\u06F2:\u06F3\u06F5"
+    Timing:
+      Start: 0.18
+      _entranceDuration: 0.64
+      _initialScale: 1
+      _initialOffsetY: -4
+      _fadeOutStart: 0
+      _fadeOutDuration: 0
+      _returnStart: 0
+      _returnDuration: 0
+    VoiceOverride: {fileID: 0}
+  - Panel: 1
+    BelowShade: 0
+    Background: {fileID: 21300000, guid: 848bde10dc56d584da81925627d7d4a2, type: 3}
+    Anchor: {x: 938, y: 485}
+    TextCenter: {x: 814, y: 431}
+    FontSize: 20.5
+    Text: "\u0622\u0642\u0627 \u062A\u0648\u0631\u0648\u062E\u062F\u0627 \u0628\u067E\u06CC\u0686
+      \u062A\u0648 \u0641\u0631\u0639\u06CC \u062F\u06CC\u06AF\u0647!\n\u06CC\u0647
+      \u0631\u0628\u0639\u0647 \u0632\u0646\u06AF\u0634\u0648\u0646 \u062E\u0648\u0631\u062F\u0647\u060C
+      \u062F\u0627\u062F\u0627\u0634\u0645\n\u06A9\u0644\u0627\u0633 \u0627\u0648\u0644\u06CC\u0647
+      \u062F\u0645 \u062F\u0631 \u062A\u0646\u0647\u0627 \u0645\u06CC\u200C\u0645\u0648\u0646\u0647!"
+    Timing:
+      Start: 3.65
+      _entranceDuration: 0.2
+      _initialScale: 0.84
+      _initialOffsetY: 0
+      _fadeOutStart: 10.12
+      _fadeOutDuration: 0.3
+      _returnStart: 16.85
+      _returnDuration: 0.35
+    VoiceOverride: {fileID: 0}
+  - Panel: 2
+    BelowShade: 0
+    Background: {fileID: 21300000, guid: a15ad8aadec087d4c88e1f4e21f20ffc, type: 3}
+    Anchor: {x: 271, y: 485}
+    TextCenter: {x: 404, y: 431}
+    FontSize: 20.5
+    Text: "\u067E\u0631\u0648\u0627\u0632 \u06A9\u0646\u0645 \u0622\u0628\u062C\u06CC\u061F
+      \u0627\u0648\u0644 \u0645\u0647\u0631\u0647\u060C\n\u062A\u0631\u0627\u0641\u06CC\u06A9\u0647
+      \u062F\u06CC\u06AF\u0647! \u0646\u06AF\u0627\u0647 \u06A9\u0646 \u062F\u0627\u0631\u0645
+      \u0645\u06CC\u200C\u0631\u0645\u060C\n\u0627\u0632 \u0627\u06CC\u0646 \u0633\u0631\u06CC\u0639\u200C\u062A\u0631
+      \u0646\u0645\u06CC\u200C\u0634\u0647 \u06A9\u0647!"
+    Timing:
+      Start: 10.41
+      _entranceDuration: 0.2
+      _initialScale: 0.84
+      _initialOffsetY: 0
+      _fadeOutStart: 0
+      _fadeOutDuration: 0
+      _returnStart: 0
+      _returnDuration: 0
+    VoiceOverride: {fileID: 0}

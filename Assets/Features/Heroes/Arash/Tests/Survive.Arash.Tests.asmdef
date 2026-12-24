@@ -1,0 +1,13 @@
+{
+  "name": "Survive.Arash.Tests",
+  "references": [
+    "Survive.Arash"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

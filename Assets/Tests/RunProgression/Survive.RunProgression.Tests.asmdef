@@ -1,0 +1,6 @@
+{
+    "name": "Survive.RunProgression.Tests",
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false,
+    "optionalUnityReferences": ["TestAssemblies"]
+}

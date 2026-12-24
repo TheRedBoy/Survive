@@ -1,0 +1,6 @@
+{
+    "name": "Survive.Arash.PlayMode.Tests",
+    "references": ["Survive.Arash"],
+    "autoReferenced": false,
+    "optionalUnityReferences": ["TestAssemblies"]
+}

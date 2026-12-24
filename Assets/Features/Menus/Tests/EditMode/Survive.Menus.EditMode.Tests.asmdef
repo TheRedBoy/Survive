@@ -1,0 +1,7 @@
+{
+    "name": "Survive.Menus.EditMode.Tests",
+    "references": ["Survive.Menus", "Survive.Cutscenes"],
+    "includePlatforms": ["Editor"],
+    "optionalUnityReferences": ["TestAssemblies"],
+    "autoReferenced": false
+}

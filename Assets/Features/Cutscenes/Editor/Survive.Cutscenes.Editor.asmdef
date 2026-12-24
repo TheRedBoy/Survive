@@ -1,0 +1,10 @@
+{
+    "name": "Survive.Cutscenes.Editor",
+    "references": [
+        "Unity.TextMeshPro",
+        "Survive.Cutscenes"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ]
+}
