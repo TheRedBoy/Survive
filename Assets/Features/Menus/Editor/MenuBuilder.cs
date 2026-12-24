@@ -11,7 +11,7 @@ namespace Survive.Menus
     {
         private const string Root = "Assets/Features/Menus";
         private const string FontPath = "Assets/Features/Cutscenes/Fonts/BMitra.ttf";
-        private static readonly Color Backdrop = new Color32(18, 22, 26, 255);
+        private static readonly Color Backdrop = new Color32(10, 16, 20, 255);
 
         public static void Build()
         {
@@ -27,6 +27,25 @@ namespace Survive.Menus
                 AssetDatabase.CreateAsset(theme, themePath);
             }
 
+            const string atlasPath = Root + "/Art/LastBroadcast.png";
+            var importer = (TextureImporter)AssetImporter.GetAtPath(atlasPath);
+            importer.textureType = TextureImporterType.Default;
+            importer.npotScale = TextureImporterNPOTScale.None;
+            importer.mipmapEnabled = false;
+            importer.maxTextureSize = 2048;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.textureCompression = TextureImporterCompression.CompressedHQ;
+            importer.SaveAndReimport();
+            var atlas = AssetDatabase.LoadAssetAtPath<Texture2D>(atlasPath);
+            if (atlas.width != 1672 || atlas.height != 941) throw new System.IO.InvalidDataException(atlasPath);
+            var smoke = MenuMaterial("Smoke", "Survive/Menu Smoke");
+            var paper = MenuMaterial("Paper", "Survive/Menu Paper");
+            var title = MenuMaterial("Title", "Survive/Menu Paper");
+            title.SetFloat("_Title", 1);
+            var brush = MenuMaterial("Brush", "Survive/Menu Brush");
+            brush.SetTexture("_Art", atlas);
+            EditorUtility.SetDirty(brush);
+
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var camera = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener)).GetComponent<Camera>();
             camera.tag = "MainCamera";
@@ -38,17 +57,51 @@ namespace Survive.Menus
             var fill = Stretch("Backdrop", background).gameObject.AddComponent<Image>();
             fill.color = Backdrop;
             fill.raycastTarget = false;
+            var art = Stretch("Mina", background);
+            art.anchorMin = new Vector2(.325f, 0);
+            Region(art, atlas, 566, 0, 1106, 941);
+            art.GetComponent<RawImage>().material = smoke;
+            art.gameObject.AddComponent<MenuBackdrop>();
+            var fade = Stretch("Left Fade", background);
+            fade.anchorMin = new Vector2(.325f, 0);
+            fade.anchorMax = new Vector2(.45f, 1);
+            AddFade(fade, Backdrop, false);
+            var surface = Stretch("Painted Paper", background);
+            surface.anchorMax = new Vector2(.42f, 1);
+            Region(surface, atlas, 0, 0, atlas.width, atlas.height);
+            surface.GetComponent<RawImage>().material = paper;
+            var shade = Box("Corner Shade", background, 520, 460);
+            shade.anchorMin = shade.anchorMax = Vector2.right;
+            shade.anchoredPosition = new Vector2(-210, 180);
+
+            AddFade(shade, Color.black, true);
             var ui = CreateCanvas("InterfaceCanvas", 1);
             ui.gameObject.AddComponent<GraphicRaycaster>();
             var safe = Stretch("SafeArea", ui);
             safe.gameObject.AddComponent<SafeAreaFitter>();
 
-            var button = CreateButtonPrefab(theme);
-            var view = CreateViewPrefab(theme, button);
+            var button = CreateButtonPrefab(theme, brush);
+            var view = CreateViewPrefab(theme, button, atlas, title);
             PrefabUtility.InstantiatePrefab(view, safe);
             AssetDatabase.SaveAssets();
             if (!EditorSceneManager.SaveScene(scene, Root + "/Scenes/MainMenu.unity"))
                 throw new System.IO.IOException("Could not save MainMenu.unity");
+        }
+
+        private static Material MenuMaterial(string name, string shaderName)
+        {
+            string path = Root + "/Theme/" + name + ".mat";
+            var shader = Shader.Find(shaderName);
+            if (!shader) throw new System.InvalidOperationException(shaderName);
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!material)
+            {
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.shader = shader;
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         private static RectTransform CreateCanvas(string name, int order)
@@ -60,34 +113,36 @@ namespace Survive.Menus
             var scaler = root.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.matchWidthOrHeight = .5f;
+            scaler.matchWidthOrHeight = 1f;
             return (RectTransform)root.transform;
         }
 
-        private static GameObject CreateButtonPrefab(MenuTheme theme)
+        private static GameObject CreateButtonPrefab(MenuTheme theme, Material brush)
         {
-            var rect = Box("MenuButton", null, 480, 92);
+            var rect = Box("MenuButton", null, 510, 104);
             var image = rect.gameObject.AddComponent<Image>();
+            image.material = brush;
             image.color = theme.Normal;
             rect.gameObject.AddComponent<Button>().targetGraphic = image;
-            Label(Stretch("Label", rect), "بازگشت", 50, theme.Ink);
+            Label(Stretch("Label", rect), "بازگشت", 76, theme.Ink).fontStyle = FontStyle.Bold;
             return SavePrefab(rect);
         }
 
-        private static GameObject CreateViewPrefab(MenuTheme theme, GameObject prefab)
+        private static GameObject CreateViewPrefab(MenuTheme theme, GameObject prefab, Texture2D atlas, Material title)
         {
             var root = Stretch("MainMenuView", null);
             var home = Stretch("Home", root);
-            var column = Box("Column", home, 480, 840);
-            column.anchorMin = column.anchorMax = new Vector2(.23f, .5f);
-            Label(Box("Title", column, 480, 160, 340), "یلدا", 134, theme.Ink);
-            Label(Box("Subtitle", column, 480, 56, 226), "YALDA", 36, theme.Ink, true);
-            var stack = Box("Actions", column, 480, 602, -119);
+            var column = Box("Column", home, 510, 960);
+            column.anchorMin = column.anchorMax = new Vector2(.20f, .5f);
+            var lettering = Box("Title", column, 385, 252, 345);
+            Region(lettering, atlas, 161, 21, 336, 220);
+            lettering.GetComponent<RawImage>().material = title;
+            var stack = Box("Actions", column, 510, 634, -149);
             var layout = stack.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.childControlWidth = layout.childControlHeight = false;
             layout.childForceExpandWidth = layout.childForceExpandHeight = false;
             layout.childAlignment = TextAnchor.UpperCenter;
-            layout.spacing = 10;
+            layout.spacing = 2;
             var buttons = new[]
             {
                 Action(stack, "Continue", "ادامه بازی", theme.Primary),
@@ -108,6 +163,8 @@ namespace Survive.Menus
             var version = Label(Box("Version", brand, 200, 44, -78), "v1.0", 28, theme.Ink, true);
 
             var panel = Stretch("SecondaryPanel", root);
+            var panelShade = panel.gameObject.AddComponent<Image>();
+            panelShade.color = new Color(0, 0, 0, .8f);
             var heading = Label(Box("Heading", panel, 720, 140, 90), "تنظیمات", 80, theme.Ink);
             var back = Action(panel, "Back", "بازگشت", theme.Primary);
             back.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -90);
@@ -156,6 +213,22 @@ namespace Survive.Menus
             return rect;
         }
 
+        private static void AddFade(RectTransform rect, Color color, bool corner)
+        {
+            var graphic = rect.gameObject.AddComponent<MenuFade>();
+            graphic.color = color;
+            graphic.raycastTarget = false;
+            graphic.Corner = corner;
+        }
+
+        private static void Region(RectTransform rect, Texture2D atlas, float x, float y, float w, float h)
+        {
+            var image = rect.gameObject.AddComponent<RawImage>();
+            image.texture = atlas;
+            image.uvRect = new Rect(x / atlas.width, 1 - (y + h) / atlas.height, w / atlas.width, h / atlas.height);
+            image.raycastTarget = false;
+        }
+
         private static Text Label(RectTransform rect, string caption, int size, Color ink, bool latin = false)
         {
             var text = rect.gameObject.AddComponent<Text>();
@@ -171,3 +244,4 @@ namespace Survive.Menus
         }
     }
 }
+

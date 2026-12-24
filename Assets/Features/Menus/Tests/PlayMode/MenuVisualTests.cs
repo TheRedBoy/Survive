@@ -1,0 +1,167 @@
+#if UNITY_EDITOR
+using System.Collections;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using Survive.Persistence;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+
+namespace Survive.Menus.Tests
+{
+    public sealed class MenuVisualTests
+    {
+        private const int Height = 720;
+
+        [UnityTest]
+        public IEnumerator HomeShowsArtworkAndPrimaryActionAcrossAspectRatios()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
+                "Assets/Features/Menus/Scenes/MainMenu.unity", new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            var camera = Camera.main;
+            var view = Object.FindObjectOfType<MainMenuView>();
+            var stack = view.GetComponentInChildren<VerticalLayoutGroup>();
+            var overlays = Object.FindObjectsOfType<Canvas>()
+                .Where(c => c.isRootCanvas && c.renderMode == RenderMode.ScreenSpaceOverlay).ToArray();
+            var directory = Path.Combine(Application.temporaryCachePath, System.Guid.NewGuid().ToString("N"));
+            var store = new ProgressStore(directory);
+            var output = Directory.CreateDirectory(Path.Combine(Application.dataPath, "../Logs/MenuReview"));
+            var originalTarget = camera.targetTexture;
+            try
+            {
+                foreach (var canvas in overlays)
+                {
+                    canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                    canvas.worldCamera = camera;
+                }
+
+                foreach (var state in new[] { "fresh", "returning" })
+                {
+                    if (state == "returning") store.Save(new ProgressSnapshot(0, 2, new string[0]));
+                    view.Refresh(store);
+                    var buttons = stack.GetComponentsInChildren<Button>();
+                    Assert.AreEqual(state == "fresh" ? "NewGameButton" : "ContinueButton", buttons[0].name);
+                    foreach (int width in new[] { 1280, 1544, 960 })
+                    {
+                        var target = RenderTexture.GetTemporary(width, Height, 24);
+                        try
+                        {
+                            camera.targetTexture = target;
+                            yield return null;
+                            yield return null;
+                            Canvas.ForceUpdateCanvases();
+                            string path = Path.Combine(output.FullName, $"{state}-{width}.png");
+                            var pixels = Capture(camera, target, path);
+                            var bounds = buttons.Select(b => ScreenBounds(b, camera, width)).ToArray();
+                            CheckPixels(pixels, width, bounds[0], path);
+                            if (width == 1280 && state == "fresh")
+                            {
+                                yield return new WaitForSecondsRealtime(1.2f);
+                                var later = Capture(camera, target, Path.Combine(output.FullName, "smoke-later.png"));
+                                CheckSmokeAndPaper(pixels, later, width);
+                            }
+                        }
+                        finally
+                        {
+                            camera.targetTexture = originalTarget;
+                            RenderTexture.ReleaseTemporary(target);
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                foreach (var canvas in overlays)
+                {
+                    canvas.worldCamera = null;
+                    canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                }
+                if (File.Exists(store.SavePath)) File.Delete(store.SavePath);
+                if (Directory.Exists(directory)) Directory.Delete(directory);
+            }
+        }
+
+        private static void CheckSmokeAndPaper(Color32[] first, Color32[] later, int width)
+        {
+            int moving = 0;
+            int textureMin = 255, textureMax = 0;
+            for (int y = 0; y < Height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                int index = y * width + x;
+                Color32 a = first[index], b = later[index];
+                if (x >= 20 && x < 90 && y > 30 && y < 680)
+                {
+                    textureMin = Mathf.Min(textureMin, a.b);
+                    textureMax = Mathf.Max(textureMax, a.b);
+                }
+                if (Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b) <= 3) continue;
+                if (x < 650 || x > 930 || y < 500)
+                    Assert.Fail($"Unexpected movement outside smoke at {x},{y}");
+                moving++;
+            }
+            Assert.Greater(moving, 100, "Smoke should drift above the fires");
+            Assert.Greater(textureMax - textureMin, 4, "Painted menu background is flat");
+        }
+
+        private static Color32[] Capture(Camera camera, RenderTexture target, string path)
+        {
+            var previous = RenderTexture.active;
+            var image = new Texture2D(target.width, Height, TextureFormat.RGB24, false);
+            try
+            {
+                camera.Render();
+                RenderTexture.active = target;
+                image.ReadPixels(new Rect(0, 0, target.width, Height), 0, 0, false);
+                File.WriteAllBytes(path, image.EncodeToPNG());
+                return image.GetPixels32();
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                Object.Destroy(image);
+            }
+        }
+
+        private static Rect ScreenBounds(Button button, Camera camera, int width)
+        {
+            var corners = new Vector3[4];
+            ((RectTransform)button.transform).GetWorldCorners(corners);
+            var min = camera.WorldToScreenPoint(corners[0]);
+            var max = camera.WorldToScreenPoint(corners[2]);
+            Assert.IsTrue(min.x >= 0 && min.y >= 0 && max.x <= width && max.y <= Height,
+                $"{button.name} outside {width}x{Height} at {min} to {max}");
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
+
+        private static void CheckPixels(Color32[] pixels, int width, Rect primary, string path)
+        {
+            int red = 0;
+            for (int y = (int)primary.yMin; y < primary.yMax; y++)
+            for (int x = (int)primary.xMin; x < primary.xMax; x++)
+            {
+                var p = pixels[y * width + x];
+                if (p.r > 80 && p.r > 2 * p.g && p.r > 2 * p.b) red++;
+            }
+            Assert.Greater(red, primary.width * primary.height * .1f, $"Missing red highlight in {path}");
+
+            // Sample the artwork away from the left menu and bottom-right branding.
+            int darkest = 255, lightest = 0;
+            for (int y = Height / 4; y < Height * 9 / 10; y += 4)
+            for (int x = width / 2; x < width * 9 / 10; x += 4)
+            {
+                var p = pixels[y * width + x];
+                int brightness = (p.r + p.g + p.b) / 3;
+                darkest = Mathf.Min(darkest, brightness);
+                lightest = Mathf.Max(lightest, brightness);
+            }
+            Assert.Greater(lightest - darkest, 30, $"Blank artwork in {path}");
+        }
+    }
+}
+#endif
+

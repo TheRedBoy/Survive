@@ -30,7 +30,22 @@ namespace Survive.Menus.Tests
                 var scaler = ui.GetComponent<CanvasScaler>();
                 Assert.AreEqual(CanvasScaler.ScaleMode.ScaleWithScreenSize, scaler.uiScaleMode);
                 Assert.AreEqual(new Vector2(1920, 1080), scaler.referenceResolution);
-                Assert.AreEqual(.5f, scaler.matchWidthOrHeight);
+                Assert.AreEqual(1f, scaler.matchWidthOrHeight);
+                var art = roots.Single(go => go.name == "BackgroundCanvas").GetComponentInChildren<MenuBackdrop>();
+                var fades = art.transform.parent.GetComponentsInChildren<MenuFade>();
+                Assert.AreEqual(2, fades.Length);
+                foreach (var fade in fades) Assert.IsNotNull(fade.GetComponent<CanvasRenderer>());
+                var atlas = art.GetComponent<RawImage>().texture;
+                Assert.AreEqual(1672, atlas.width);
+                Assert.AreEqual(941, atlas.height);
+                var title = ui.GetComponentInChildren<RawImage>();
+                var paper = art.transform.parent.Find("Painted Paper").GetComponent<RawImage>();
+                Assert.AreSame(atlas, title.texture);
+                Assert.AreSame(atlas, paper.texture);
+                Assert.AreEqual("Survive/Menu Paper", paper.material.shader.name);
+                Assert.AreSame(paper.material.shader, title.material.shader);
+                Assert.AreEqual(1f, title.material.GetFloat("_Title"));
+                Assert.AreEqual(0f, paper.material.GetFloat("_Title"));
                 var view = ui.GetComponentInChildren<MainMenuView>();
                 Assert.IsNotNull(view.transform.parent.GetComponent<SafeAreaFitter>());
                 Assert.AreEqual(ViewPath, PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(view.gameObject));
@@ -74,4 +89,5 @@ namespace Survive.Menus.Tests
         }
     }
 }
+
 

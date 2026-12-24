@@ -484,3 +484,13 @@ Read this file at the start of each Survive chat. After substantive work, append
 - Art direction for later integration is the more intense Mina radio preview without the sweat drop, with the studio logo and version separate at bottom right. The current solid background is temporary.
 - Unity 2022.1.24f1 isolated runner in Logs/BarricadeAppearancePlayMode-12fbbc. ./Logs/MenuTests.ps1 Build generated the scene and prefabs (exit 0). ./Logs/MenuTests.ps1 EditMode passed 135/135 (exit 0, menus-EditMode.xml) after replacing an unavailable preview API with additive scene loading. Android layout and touch unverified.
 - ./Logs/MenuTests.ps1 PlayMode passed 26/26 (exit 0, menus-PlayMode.xml). Verified the first action stays in the same position, hidden Continue rejects activation, each destination returns home, and menu use preserves the test save. Both suites had zero skips. As in the preceding run, separate Arash preview suites were excluded.
+
+## Main menu artwork integrated
+
+- Replaced placeholder visuals in Assets/Features/Menus/Scenes/MainMenu.unity and linked prefabs. Approved LastBroadcast.png supplies the scenery, title and brush texture via separate regions. Persian labels remain editable bold B Mitra text. Red Ninja and version remain separate. No startup or save changes. Destination screens remain placeholders.
+- ./Logs/MenuArt.ps1 Build, PlayMode and EditMode each exited 0 in Unity 2022.1.24f1 after correcting material shader binding and requiring CanvasRenderer on the fades. Menu tests passed 2/2 Play Mode and 20/20 Edit Mode with zero skips. Six fresh/returning renders at 1280, 1544 and 960 by 720 under Logs/BarricadeAppearancePlayMode-12fbbc/Logs/MenuReview. Verified copied menu files match the runner by hash. Device touch and Android rendering remain untested.
+
+## Painted menu and skyline smoke
+
+- Reused unprinted texture from the approved artwork behind all buttons and masked the YALDA lettering to remove its rectangular backing. Two smoke plumes drift above the fires. Adjust Smoke density in Assets/Features/Menus/Theme/Smoke.mat.
+- Unity 2022.1.24f1 isolated runner ./Logs/MenuArt.ps1 Build, PlayMode and EditMode all exited 0. Menu tests passed 2/2 Play Mode and 21/21 Edit Mode with zero skips. Compared rendered frames 1.2 seconds apart for motion confined to the skyline and checked the menu texture. All integrated menu files match the tested copies by hash. Android performance remains unverified.
