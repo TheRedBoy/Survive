@@ -111,8 +111,12 @@ namespace Survive.Menus.Tests
             var skyline = Region(916, 74, 1187, 332);
             var distantFire = Region(1438, 208, 1496, 278);
             var plume = Region(930, 100, 1050, 208);
+            var upperPlume = Region(935, 100, 1010, 157);
+            var outerEdge = Region(1005, 145, 1040, 185);
+            var secondPlume = Region(1090, 165, 1155, 216);
             var flames = Region(970, 220, 1052, 277);
             var secondFire = Region(1124, 216, 1170, 257);
+            int upperChanges = 0, edgeChanges = 0, secondPlumeChanges = 0;
             int textureMin = 255, textureMax = 0;
             for (int i = 1; i < frames.Length; i++)
             {
@@ -133,6 +137,13 @@ namespace Survive.Menus.Tests
                     if (!skyline.Contains(point) && !distantFire.Contains(point))
                         Assert.Fail($"Unexpected movement outside skyline at {x},{y} in frame {i}");
                     if (change >= 12 && plume.Contains(point)) smoke++;
+                    // Count strong changes across all intervals so a passing gap in the smoke is allowed.
+                    if (change >= 48)
+                    {
+                        if (upperPlume.Contains(point)) upperChanges++;
+                        if (outerEdge.Contains(point)) edgeChanges++;
+                        if (secondPlume.Contains(point)) secondPlumeChanges++;
+                    }
                     if (change >= 24 && flames.Contains(point)) fire++;
                     if (change >= 24 && secondFire.Contains(point)) secondary++;
                 }
@@ -140,6 +151,9 @@ namespace Survive.Menus.Tests
                 Assert.Greater(fire, 50, $"Main flames should flicker in frame {i}");
                 Assert.Greater(secondary, 15, $"Secondary flames should flicker in frame {i}");
             }
+            Assert.Greater(upperChanges, 150, "Smoke should drift above the main fire");
+            Assert.Greater(edgeChanges, 25, "The outer silhouette of the main plume should shift");
+            Assert.Greater(secondPlumeChanges, 100, "Smoke should drift above the secondary fire");
             Assert.Greater(textureMax - textureMin, 4, "Painted menu background is flat");
         }
 

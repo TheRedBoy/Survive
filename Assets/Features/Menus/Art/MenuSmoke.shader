@@ -46,30 +46,42 @@ Shader "Survive/Menu Smoke"
                 return lerp(rows.x, rows.y, f.y);
             }
 
-            // Spread and curl each column as it rises, letting the leading
-            // edge spill into the sky instead of just darkening painted smoke.
-            half3 Plume(half3 sky, float2 p, bool distant, float time)
+            // Blend in clear sky from the same window pane underneath the moving
+            // columns. Otherwise the original illustrated smoke stays visible.
+            half3 Plume(half3 art, float2 p, bool distant, float time)
             {
                 float2 source = distant ? float2(1145, 248) : float2(1020, 257);
-                float rise = (source.y - p.y) * (distant ? 1.65 : 1);
-                float offset = (p.x - source.x) * (distant ? 1.65 : 1) + .47 * rise;
-                float age = rise - time * _RiseSpeed * (distant ? 49 : 42);
-                float2 flow = float2(offset, age) / 31;
+                float2 local = (p - source) * (distant ? 1.65 : 1);
+                float rise = -local.y;
+                float offset = local.x + .39 * rise;
+                float glass = smoothstep(920, 928, p.x) * smoothstep(770, 779, p.x - p.y);
+                glass *= distant ? smoothstep(1066, 1080, p.x) * (1 - smoothstep(1166, 1184, p.x))
+                                 : 1 - smoothstep(1051, 1066, p.x);
+
+                float2 skyPixel = float2(1236 + (p.x - (distant ? 1066 : 918)) * .48, min(p.y, 210));
+                half3 sky = tex2D(_MainTex, float2(skyPixel.x / 1672, 1 - skyPixel.y / 941)).rgb;
+                float clearMask = smoothstep(18, 50, rise) * (1 - smoothstep(142, 178, rise));
+                clearMask *= 1 - smoothstep(44, 64, abs(offset - 6));
+                half3 background = lerp(art, sky, clearMask * glass);
+
+                // Transport the turbulent edge and the shading together so each
+                // billow moves from the roof to the top of the column.
+                float age = rise - time * _RiseSpeed * (distant ? 59 : 51);
+                float2 flow = float2(offset, age) / 32;
                 flow.x += distant ? 13 : 0;
-                float swirl = CloudNoise(flow * .73) - .5;
-                flow.x += swirl * .85;
-                float mass = CloudNoise(flow);
-                float detail = CloudNoise(flow * 2.7 + float2(0, age * .008));
-                float radius = 19 + .27 * rise;
-                float edge = abs(offset + swirl * 36) / radius;
-                float coverage = 1 - smoothstep(.32, 1.1, edge + .44 - .88 * mass);
-                coverage *= smoothstep(0, 26, rise) * (1 - smoothstep(105, 179, rise));
-                coverage *= smoothstep(774, 784, p.x - p.y) * smoothstep(920, 937, p.x);
-                coverage *= 1 - smoothstep(1046, 1066, p.x) + smoothstep(1066, 1085, p.x);
-                half shade = smoothstep(.22, .83, mass * .68 + detail * .32);
-                half3 ash = lerp(half3(.004, .006, .012), half3(.073, .095, .14), shade);
-                ash += half3(.20, .04, .006) * saturate(1 - rise / 72) * shade;
-                return lerp(sky, ash, saturate(_Density * 1.55 * coverage));
+                float curl = CloudNoise(flow * .71) - .5;
+                flow.x += curl * .94;
+                float body = CloudNoise(flow);
+                float detail = CloudNoise(float2(flow.x + flow.y, flow.y - flow.x) * 1.83);
+                float turbulence = body * .67 + detail * .33;
+                float radius = 16 + .31 * rise;
+                float edge = abs(offset + curl * 46) / radius;
+                float coverage = 1 - smoothstep(.47, 1.06, edge + (.5 - turbulence) * 1.28);
+                coverage *= smoothstep(0, 27, rise) * (1 - smoothstep(124, 178, rise));
+                half shade = smoothstep(.18, .83, turbulence);
+                half3 ash = lerp(half3(.048, .066, .098), half3(.003, .005, .010), shade);
+                ash += half3(.22, .052, .012) * saturate(1 - rise / 76) * (.9 - .65 * shade);
+                return lerp(background, ash, saturate(_Density * 1.8 * glass * coverage));
             }
 
             // Advect noise through a tapered envelope. Keep the rooftop silhouettes

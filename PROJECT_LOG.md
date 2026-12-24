@@ -499,3 +499,8 @@ Read this file at the start of each Survive chat. After substantive work, append
 
 - Animated five skyline fire areas and two rising smoke plumes in MenuSmoke.shader. The existing Smoke material exposes rise speed, flame strength and smoke density. Open MainMenu.unity and press Play.
 - Unity 2022.1.24f1 isolated runner ./Logs/MenuArt.ps1 PlayMode passed 2/2 and ./Logs/MenuArt.ps1 EditMode passed 21/21, both exit 0 with zero skips. Four captures 0.8 seconds apart verified changing flames in two separate areas and rising smoke throughout, with static surroundings. Reviewed the rendered scene and verified the shader and tests match the runner by hash. Android performance remains unverified.
+
+## Moving smoke silhouettes
+
+- Blended clear sky from the existing window artwork underneath both animated plumes in MenuSmoke.shader to cover painted smoke. The plume edges now follow the rising turbulence. Verified the flame function and fire placement remain identical to d17997a.
+- Unity 2022.1.24f1 isolated runner ./Logs/MenuArt.ps1 PlayMode passed 2/2 and ./Logs/MenuArt.ps1 EditMode passed 21/21, both exit 0 with zero skips. Four captures 0.8 seconds apart now check upper and outer main plume movement and the distant plume separately. Reviewed frames and verified source hashes. Android performance remains untested.
