@@ -494,3 +494,8 @@ Read this file at the start of each Survive chat. After substantive work, append
 
 - Reused unprinted texture from the approved artwork behind all buttons and masked the YALDA lettering to remove its rectangular backing. Two smoke plumes drift above the fires. Adjust Smoke density in Assets/Features/Menus/Theme/Smoke.mat.
 - Unity 2022.1.24f1 isolated runner ./Logs/MenuArt.ps1 Build, PlayMode and EditMode all exited 0. Menu tests passed 2/2 Play Mode and 21/21 Edit Mode with zero skips. Compared rendered frames 1.2 seconds apart for motion confined to the skyline and checked the menu texture. All integrated menu files match the tested copies by hash. Android performance remains unverified.
+
+## Continuous skyline fire and smoke
+
+- Animated five skyline fire areas and two rising smoke plumes in MenuSmoke.shader. The existing Smoke material exposes rise speed, flame strength and smoke density. Open MainMenu.unity and press Play.
+- Unity 2022.1.24f1 isolated runner ./Logs/MenuArt.ps1 PlayMode passed 2/2 and ./Logs/MenuArt.ps1 EditMode passed 21/21, both exit 0 with zero skips. Four captures 0.8 seconds apart verified changing flames in two separate areas and rising smoke throughout, with static surroundings. Reviewed the rendered scene and verified the shader and tests match the runner by hash. Android performance remains unverified.

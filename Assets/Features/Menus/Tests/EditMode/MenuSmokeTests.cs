@@ -15,7 +15,11 @@ namespace Survive.Menus.Tests
             Assert.IsFalse(ShaderUtil.ShaderHasError(material.shader));
             Assert.IsTrue(material.HasProperty("_MainTex"));
             Assert.IsTrue(material.HasProperty("_Density"));
-            Assert.Greater(material.GetFloat("_Density"), 0f);
+            foreach (string property in new[] { "_Density", "_RiseSpeed", "_FlameStrength" })
+            {
+                Assert.IsTrue(material.HasProperty(property));
+                Assert.Greater(material.GetFloat(property), 0f);
+            }
         }
     }
 }

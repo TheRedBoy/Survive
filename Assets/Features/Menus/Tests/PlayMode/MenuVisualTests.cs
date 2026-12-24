@@ -60,9 +60,15 @@ namespace Survive.Menus.Tests
                             CheckPixels(pixels, width, bounds[0], path);
                             if (width == 1280 && state == "fresh")
                             {
-                                yield return new WaitForSecondsRealtime(1.2f);
-                                var later = Capture(camera, target, Path.Combine(output.FullName, "smoke-later.png"));
-                                CheckSmokeAndPaper(pixels, later, width);
+                                var art = Object.FindObjectOfType<MenuBackdrop>().GetComponent<RawImage>();
+                                var frames = new Color32[4][];
+                                frames[0] = pixels;
+                                for (int i = 1; i < frames.Length; i++)
+                                {
+                                    yield return new WaitForSecondsRealtime(.8f);
+                                    frames[i] = Capture(camera, target, Path.Combine(output.FullName, $"fresh-{width}-{i}.png"));
+                                }
+                                CheckSkylineAndPaper(frames, width, art, camera);
                             }
                         }
                         finally
@@ -85,26 +91,55 @@ namespace Survive.Menus.Tests
             }
         }
 
-        private static void CheckSmokeAndPaper(Color32[] first, Color32[] later, int width)
+        private static void CheckSkylineAndPaper(Color32[][] frames, int width, RawImage art, Camera camera)
         {
-            int moving = 0;
-            int textureMin = 255, textureMax = 0;
-            for (int y = 0; y < Height; y++)
-            for (int x = 0; x < width; x++)
+            var screen = ScreenBounds(art, camera, width);
+            // Atlas coordinates start at the top left. ReadPixels starts at the bottom left.
+            Vector2 ToScreen(float x, float y)
             {
-                int index = y * width + x;
-                Color32 a = first[index], b = later[index];
-                if (x >= 20 && x < 90 && y > 30 && y < 680)
-                {
-                    textureMin = Mathf.Min(textureMin, a.b);
-                    textureMax = Mathf.Max(textureMax, a.b);
-                }
-                if (Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b) <= 3) continue;
-                if (x < 650 || x > 930 || y < 500)
-                    Assert.Fail($"Unexpected movement outside smoke at {x},{y}");
-                moving++;
+                var uv = new Vector2(x / art.texture.width, 1f - y / art.texture.height);
+                return Rect.NormalizedToPoint(screen, Rect.PointToNormalized(art.uvRect, uv));
             }
-            Assert.Greater(moving, 100, "Smoke should drift above the fires");
+
+            Rect Region(int left, int top, int right, int bottom)
+            {
+                var min = ToScreen(left, bottom);
+                var max = ToScreen(right, top);
+                return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+            }
+
+            var skyline = Region(916, 74, 1187, 332);
+            var distantFire = Region(1438, 208, 1496, 278);
+            var plume = Region(930, 100, 1050, 208);
+            var flames = Region(970, 220, 1052, 277);
+            var secondFire = Region(1124, 216, 1170, 257);
+            int textureMin = 255, textureMax = 0;
+            for (int i = 1; i < frames.Length; i++)
+            {
+                int smoke = 0, fire = 0, secondary = 0;
+                for (int y = 0; y < Height; y++)
+                for (int x = 0; x < width; x++)
+                {
+                    int index = y * width + x;
+                    Color32 a = frames[i - 1][index], b = frames[i][index];
+                    if (i == 1 && x >= 20 && x < 90 && y > 30 && y < 680)
+                    {
+                        textureMin = Mathf.Min(textureMin, a.b);
+                        textureMax = Mathf.Max(textureMax, a.b);
+                    }
+                    int change = Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b);
+                    if (change <= 3) continue;
+                    var point = new Vector2(x + .5f, y + .5f);
+                    if (!skyline.Contains(point) && !distantFire.Contains(point))
+                        Assert.Fail($"Unexpected movement outside skyline at {x},{y} in frame {i}");
+                    if (change >= 12 && plume.Contains(point)) smoke++;
+                    if (change >= 24 && flames.Contains(point)) fire++;
+                    if (change >= 24 && secondFire.Contains(point)) secondary++;
+                }
+                Assert.Greater(smoke, 100, $"Smoke should visibly drift in frame {i}");
+                Assert.Greater(fire, 50, $"Main flames should flicker in frame {i}");
+                Assert.Greater(secondary, 15, $"Secondary flames should flicker in frame {i}");
+            }
             Assert.Greater(textureMax - textureMin, 4, "Painted menu background is flat");
         }
 
@@ -127,14 +162,15 @@ namespace Survive.Menus.Tests
             }
         }
 
-        private static Rect ScreenBounds(Button button, Camera camera, int width)
+        private static Rect ScreenBounds(Component element, Camera camera, int width)
         {
             var corners = new Vector3[4];
-            ((RectTransform)button.transform).GetWorldCorners(corners);
+            ((RectTransform)element.transform).GetWorldCorners(corners);
             var min = camera.WorldToScreenPoint(corners[0]);
             var max = camera.WorldToScreenPoint(corners[2]);
-            Assert.IsTrue(min.x >= 0 && min.y >= 0 && max.x <= width && max.y <= Height,
-                $"{button.name} outside {width}x{Height} at {min} to {max}");
+            if (element is Button)
+                Assert.IsTrue(min.x >= 0 && min.y >= 0 && max.x <= width && max.y <= Height,
+                    $"{element.name} outside {width}x{Height} at {min} to {max}");
             return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
         }
 
