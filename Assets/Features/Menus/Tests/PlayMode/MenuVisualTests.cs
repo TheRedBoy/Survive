@@ -154,6 +154,22 @@ namespace Survive.Menus.Tests
             Assert.Greater(upperChanges, 150, "Smoke should drift above the main fire");
             Assert.Greater(edgeChanges, 25, "The outer silhouette of the main plume should shift");
             Assert.Greater(secondPlumeChanges, 100, "Smoke should drift above the secondary fire");
+            // Follow the plume's lean. Detached puffs leave sky in one or more bands.
+            for (int top = 182; top < 222; top += 5)
+            {
+                int center = Mathf.RoundToInt(1145f - .43f * (248f - (top + 2.5f)));
+                var band = Region(center - 15, top, center + 15, top + 5);
+                for (int i = 0; i < frames.Length; i++)
+                {
+                    int darkPixels = 0;
+                    for (int y = Mathf.CeilToInt(band.yMin - .5f); y + .5f < band.yMax; y++)
+                    for (int x = Mathf.CeilToInt(band.xMin - .5f); x + .5f < band.xMax; x++)
+                    {
+                        if (frames[i][y * width + x].b < 70) darkPixels++;
+                    }
+                    Assert.GreaterOrEqual(darkPixels, 3, $"Secondary smoke gap at atlas y={top} in frame {i}");
+                }
+            }
             Assert.Greater(textureMax - textureMin, 4, "Painted menu background is flat");
         }
 

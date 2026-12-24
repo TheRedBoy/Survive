@@ -64,24 +64,56 @@ Shader "Survive/Menu Smoke"
                 clearMask *= 1 - smoothstep(44, 64, abs(offset - 6));
                 half3 background = lerp(art, sky, clearMask * glass);
 
-                // Transport the turbulent edge and the shading together so each
-                // billow moves from the roof to the top of the column.
-                float age = rise - time * _RiseSpeed * (distant ? 59 : 51);
-                float2 flow = float2(offset, age) / 32;
-                flow.x += distant ? 13 : 0;
-                float curl = CloudNoise(flow * .71) - .5;
-                flow.x += curl * .94;
-                float body = CloudNoise(flow);
-                float detail = CloudNoise(float2(flow.x + flow.y, flow.y - flow.x) * 1.83);
-                float turbulence = body * .67 + detail * .33;
-                float radius = 16 + .31 * rise;
-                float edge = abs(offset + curl * 46) / radius;
-                float coverage = 1 - smoothstep(.47, 1.06, edge + (.5 - turbulence) * 1.28);
-                coverage *= smoothstep(0, 27, rise) * (1 - smoothstep(124, 178, rise));
-                half shade = smoothstep(.18, .83, turbulence);
-                half3 ash = lerp(half3(.048, .066, .098), half3(.003, .005, .010), shade);
-                ash += half3(.22, .052, .012) * saturate(1 - rise / 76) * (.9 - .65 * shade);
-                return lerp(background, ash, saturate(_Density * 1.8 * glass * coverage));
+                // Each parcel expands as it rises. Adjacent parcels overlap, but
+                // their centers drift independently in the crosswind.
+                float seconds = time * _RiseSpeed;
+                float speed = distant ? 39 : 34;
+                float travel = seconds * speed + (distant ? 159 : 0);
+                float age = rise - travel;
+                float spread = saturate(rise / 150);
+                float wind = CloudNoise(float2(distant ? 7 : 3, age / 63)) - .5;
+                float crosswind = offset + wind * (7 + 34 * spread);
+                float radius = 16 + 39 * spread;
+
+                // The center climbs faster than the margins. Curl the density field
+                // on either side and carry the smaller folds along with the flow.
+                float2 flow = float2(crosswind, age) / 22;
+                float2 curl = float2(CloudNoise(flow * .68), CloudNoise(flow * .68 + 7.3)) - .5;
+                flow += curl * (1.1 + spread);
+                flow.y += .44 * abs(crosswind) / radius;
+                float coarse = CloudNoise(flow);
+                float2 diagonal = float2(flow.x + flow.y, flow.y - flow.x);
+                float fine = CloudNoise(diagonal * 1.53 + coarse * 1.6);
+                float grain = CloudNoise(flow * 5.2 + fine * .75);
+                float folds = .43 * coarse + .37 * fine + .20 * grain;
+
+                float column = 1 - smoothstep(.18, .94, abs(crosswind) / radius);
+                float thickness = column * (.85 - .42 * spread);
+                float parcel = floor(age / 30 + .5);
+                [unroll]
+                for (int j = -1; j <= 1; j++)
+                {
+                    float id = parcel + j;
+                    float h = travel + 30 * id;
+                    float expansion = saturate(h / 150);
+                    float drift = (CloudNoise(float2(id, 17)) - .5) * (15 + 44 * expansion);
+                    float2 delta = float2(crosswind - drift + .22 * (h - rise), rise - h);
+                    delta += curl * (8 + 14 * spread);
+                    delta /= float2(19 + 37 * expansion, 22 + 13 * expansion);
+                    float d = length(delta) + (.5 - folds) * 1.12;
+                    float puff = 1 - smoothstep(.53, 1.12, d);
+                    thickness += puff * (1 - smoothstep(32, 45, abs(rise - h)));
+                }
+                float density = thickness * (.36 + 1.43 * folds);
+                float opacity = 1 - exp2(-3.45 * _Density * density);
+                opacity *= smoothstep(0, 26, rise) * (1 - smoothstep(105, 177, rise));
+
+                // Thin edges scatter cool skylight. The fire lights the lower
+                // smoke from below and loses intensity rapidly with height.
+                float light = saturate(.84 - .32 * density + .74 * (fine - .5) + .36 * (grain - .5));
+                half3 ash = lerp(half3(.004, .007, .012), half3(.062, .082, .117), light * light);
+                ash += half3(.38, .083, .016) * exp2(-max(0, rise) / 14) * (.44 + light);
+                return lerp(background, ash, glass * opacity);
             }
 
             // Advect noise through a tapered envelope. Keep the rooftop silhouettes

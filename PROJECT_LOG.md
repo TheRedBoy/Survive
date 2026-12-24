@@ -504,3 +504,8 @@ Read this file at the start of each Survive chat. After substantive work, append
 
 - Blended clear sky from the existing window artwork underneath both animated plumes in MenuSmoke.shader to cover painted smoke. The plume edges now follow the rising turbulence. Verified the flame function and fire placement remain identical to d17997a.
 - Unity 2022.1.24f1 isolated runner ./Logs/MenuArt.ps1 PlayMode passed 2/2 and ./Logs/MenuArt.ps1 EditMode passed 21/21, both exit 0 with zero skips. Four captures 0.8 seconds apart now check upper and outer main plume movement and the distant plume separately. Reviewed frames and verified source hashes. Android performance remains untested.
+
+## Smoke quality and continuity
+
+- The owner recording showed detached dark patches above the smaller fire. MenuSmoke.shader now layers expanding, wind-driven billows over a continuous core, with cool edges and warm light near the roof. Flame code unchanged. Added coverage for gaps across eight bands in four frames.
+- In the Unity 2022.1.24f1 isolated runner ./Logs/MenuArt.ps1 PlayMode passed 3/3 including two menu tests and a temporary recording harness. ./Logs/MenuArt.ps1 EditMode passed 21/21. Both exited 0 without skips. The first realism pass failed the outer movement check. Adjusted plume expansion and detail and passed without changing the threshold. Reviewed the 100-frame 20 fps capture in Logs/SkylinePreview.gif. The recording harness was archived outside Assets. Android performance remains unverified.
