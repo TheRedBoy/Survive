@@ -2,6 +2,8 @@
 
 ## Current checkpoint — YALDA main menu
 
+- MenuBackdrop fits the full height of LastBroadcast on wide phones, aligning the scenery to the right and moving the left fade and paper with it. Narrow screens retain the horizontal crop. The studio logo overlaps part of Mina's hand. Reviewed the 1544×720 capture in `Logs/MenuFraming/Logs/MenuReview/returning-1544.png`. Unity 2022.1.24f1 passed 31/31 Edit Mode and 8/8 Play Mode tests via `./Logs/MenuFraming/Run.ps1 EditMode` and `./Logs/MenuFraming/Run.ps1 PlayMode` (both exit 0). The visual test checks fresh and returning menus at 4:3, 16:9, 1544×720 and 20:9. Device Simulator and Android hardware remain unverified.
+
 - Resume from the tip of `main` (Unity 2022.1.24f1). Open `Assets/Features/Menus/Scenes/MainMenu.unity`. Builds start with Unity → RED DEV GAMES → menu. Continue appears only with progress and restores the saved shelter at wave preparation. New Game, Endless, Store, Settings and Credits still open placeholders. The opening comic is separate.
 - The Persian menu uses the approved Mina illustration, a textured background, live version, Red Ninja logo and animated fire and smoke. Preserve the approved flames. Local previews are `Logs/SkylinePreview.gif` and `Logs/DeskPreview.gif`.
 - The radio is silent. Its light first flashes after 0.6 seconds and repeats every 1–3 seconds. Adjust the timing on Mina's MenuRadio component. The lamp dims irregularly and larger illuminated dust motes drift at varied speeds inside the beam. MenuLamp.cginc and MenuRadio.cginc use the original illustration coordinates. MenuBuilder recreates the scene wiring without a radio AudioSource.

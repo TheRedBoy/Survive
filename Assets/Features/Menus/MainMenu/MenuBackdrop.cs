@@ -3,11 +3,13 @@ using UnityEngine.UI;
 
 namespace Survive.Menus
 {
-    // Only the right part of the approved atlas is scenery. Keep Mina in frame
-    // on tablets and retain the skyline when cropping for wide phones.
+    // Only the right part of the approved atlas is scenery.
     [ExecuteAlways, DisallowMultipleComponent, RequireComponent(typeof(RawImage))]
     public sealed class MenuBackdrop : MonoBehaviour
     {
+        [SerializeField] private RectTransform _leftFade;
+        [SerializeField] private RectTransform _paper;
+
         private RawImage _image;
         private Material _original;
 
@@ -15,10 +17,10 @@ namespace Survive.Menus
 
         private void OnEnable()
         {
+            _image = GetComponent<RawImage>();
             Fit();
             if (!Application.IsPlaying(gameObject)) return;
 
-            _image = GetComponent<RawImage>();
             _original = _image.material;
             RuntimeMaterial = new Material(_original);
             _image.material = RuntimeMaterial;
@@ -39,16 +41,33 @@ namespace Survive.Menus
 
         private void Fit()
         {
-            var art = GetComponent<RawImage>();
-            if (!art || !art.texture) return;
-            Rect bounds = art.rectTransform.rect;
+            if (!_image || !_image.texture) return;
+            var art = _image.rectTransform;
+            if (!(art.parent is RectTransform parent)) return;
+            Rect bounds = parent.rect;
             if (bounds.height <= 0 || bounds.width <= 0) return;
-            float sourceWidth = art.texture.width - 566;
-            float aspect = bounds.width / bounds.height;
-            float width = Mathf.Min(sourceWidth, art.texture.height * aspect);
-            float height = width / aspect;
-            art.uvRect = new Rect((566 + (sourceWidth - width) * .53f) / art.texture.width,
-                (1 - height / art.texture.height) * .94f, width / art.texture.width, height / art.texture.height);
+
+            const float sceneryStart = 566;
+            var atlas = _image.texture;
+            float sourceWidth = atlas.width - sceneryStart;
+            float availableWidth = bounds.width * (art.anchorMax.x - art.anchorMin.x);
+            float fullWidth = bounds.height * sourceWidth / atlas.height;
+            float excess = Mathf.Max(0, availableWidth - fullWidth);
+
+            // Changing the artwork offset can trigger another dimensions callback.
+            if (art.sizeDelta.x != -excess)
+            {
+                art.sizeDelta = new Vector2(-excess, art.sizeDelta.y);
+                art.anchoredPosition = new Vector2(excess * (1 - art.pivot.x), art.anchoredPosition.y);
+            }
+            if (_leftFade && _leftFade.anchoredPosition.x != excess)
+                _leftFade.anchoredPosition = new Vector2(excess, _leftFade.anchoredPosition.y);
+            if (_paper && _paper.sizeDelta.x != excess)
+                _paper.offsetMax = new Vector2(excess, _paper.offsetMax.y);
+
+            float width = Mathf.Min(sourceWidth, atlas.height * availableWidth / bounds.height);
+            _image.uvRect = new Rect((sceneryStart + (sourceWidth - width) * .53f) / atlas.width,
+                0, width / atlas.width, 1);
         }
     }
 }

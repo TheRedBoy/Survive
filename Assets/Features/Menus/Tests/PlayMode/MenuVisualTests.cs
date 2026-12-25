@@ -26,6 +26,7 @@ namespace Survive.Menus.Tests
             Object.FindObjectOfType<MenuPower>().enabled = false;
             var camera = Camera.main;
             var view = Object.FindObjectOfType<MainMenuView>();
+            var art = Object.FindObjectOfType<MenuBackdrop>().GetComponent<RawImage>();
             var stack = view.GetComponentInChildren<VerticalLayoutGroup>();
             var overlays = Object.FindObjectsOfType<Canvas>()
                 .Where(c => c.isRootCanvas && c.renderMode == RenderMode.ScreenSpaceOverlay).ToArray();
@@ -47,7 +48,7 @@ namespace Survive.Menus.Tests
                     view.Refresh(store);
                     var buttons = stack.GetComponentsInChildren<Button>();
                     Assert.AreEqual(state == "fresh" ? "NewGameButton" : "ContinueButton", buttons[0].name);
-                    foreach (int width in new[] { 1280, 1544, 960 })
+                    foreach (int width in new[] { 1280, 1544, 1600, 960 })
                     {
                         var target = RenderTexture.GetTemporary(width, Height, 24);
                         try
@@ -58,11 +59,11 @@ namespace Survive.Menus.Tests
                             Canvas.ForceUpdateCanvases();
                             string path = Path.Combine(output.FullName, $"{state}-{width}.png");
                             var pixels = Capture(camera, target, path);
+                            CheckFraming(art, camera, width);
                             var bounds = buttons.Select(b => ScreenBounds(b, camera, width)).ToArray();
                             CheckPixels(pixels, width, bounds[0], path);
                             if (width == 1280 && state == "fresh")
                             {
-                                var art = Object.FindObjectOfType<MenuBackdrop>().GetComponent<RawImage>();
                                 var frames = new Color32[4][];
                                 frames[0] = pixels;
                                 for (int i = 1; i < frames.Length; i++)
@@ -95,6 +96,27 @@ namespace Survive.Menus.Tests
                 if (File.Exists(store.SavePath)) File.Delete(store.SavePath);
                 if (Directory.Exists(directory)) Directory.Delete(directory);
             }
+        }
+
+        private static void CheckFraming(RawImage art, Camera camera, int width)
+        {
+            var screen = ScreenBounds(art, camera, width);
+            var fade = ScreenBounds(art.transform.parent.Find("Left Fade"), camera, width);
+            var paper = ScreenBounds(art.transform.parent.Find("Painted Paper"), camera, width);
+            var uv = art.uvRect;
+            float sourceWidth = art.texture.width - 566;
+            float expectedWidth = Mathf.Min(width * .675f, Height * sourceWidth / art.texture.height);
+            Assert.AreEqual(0, uv.yMin);
+            Assert.AreEqual(1, uv.yMax);
+            Assert.AreEqual(0, screen.yMin, .5f);
+            Assert.AreEqual(Height, screen.yMax, .5f);
+            Assert.AreEqual(width, screen.xMax, .5f);
+            Assert.AreEqual(expectedWidth, screen.width, .5f);
+            Assert.AreEqual(screen.width / screen.height, uv.width * art.texture.width / art.texture.height, .001f);
+            Assert.AreEqual(566 + (sourceWidth - uv.width * art.texture.width) * .53f, uv.xMin * art.texture.width, .5f);
+            Assert.AreEqual(screen.xMin, fade.xMin, .5f);
+            Assert.AreEqual(width * .125f, fade.width, .5f);
+            Assert.AreEqual(screen.xMin + width * .095f, paper.xMax, .5f);
         }
 
         private static void CheckPowerDip(Color32[] normal, Color32[] dimmed, int width, Rect primary)
