@@ -62,9 +62,6 @@ namespace Survive.Menus
             Region(art, atlas, 566, 0, 1106, 941);
             art.GetComponent<RawImage>().material = smoke;
             art.gameObject.AddComponent<MenuBackdrop>();
-            var radio = art.gameObject.AddComponent<AudioSource>();
-            radio.playOnAwake = false;
-            radio.spatialBlend = 0f;
             art.gameObject.AddComponent<MenuRadio>();
             var fade = Stretch("Left Fade", background);
             fade.anchorMin = new Vector2(.325f, 0);

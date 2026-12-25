@@ -16,7 +16,7 @@ namespace Survive.Menus.Tests
             gray.SetPixel(0, 0, Color.gray);
             gray.Apply();
             var target = RenderTexture.GetTemporary(1672, 941, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
-            var crop = new Texture2D(400, 180, TextureFormat.RGBA32, false, true);
+            var frame = new Texture2D(target.width, target.height, TextureFormat.RGBA32, false, true);
             var previous = RenderTexture.active;
             try
             {
@@ -25,40 +25,40 @@ namespace Survive.Menus.Tests
                     material.SetFloat("_LampTimeOverride", time);
                     Graphics.Blit(gray, target, material);
                     RenderTexture.active = target;
-                    crop.ReadPixels(new Rect(750, 941 - 545, crop.width, crop.height), 0, 0, false);
-                    return crop.GetPixels32();
+                    frame.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0, false);
+                    return frame.GetPixels32();
                 }
 
                 var first = Render(0);
                 var second = Render(.8f);
-                int Difference(int x, int y)
-                {
-                    int index = (544 - y) * crop.width + x - 750;
-                    return second[index].r - first[index].r;
-                }
+                int Index(int x, int y) => (target.height - 1 - y) * target.width + x;
 
-                Assert.That(Difference(928, 412), Is.InRange(3, 20));
-                Assert.AreEqual(0, Difference(780, 410));
-                Assert.AreEqual(0, Difference(928, 543));
+                int rim = Index(928, 412);
+                Assert.That((int)first[rim].r, Is.InRange(100, 110));
+                Assert.That(second[rim].r - first[rim].r, Is.InRange(24, 38));
+                Assert.AreEqual(first[Index(780, 410)], second[Index(780, 410)]);
+                Assert.AreEqual(first[Index(928, 543)], second[Index(928, 543)]);
 
-                // A gentle brightness change alone cannot create both large
-                // positive and negative differences in the same interval.
+                // On gray, red minus blue isolates warm motes from the flicker.
+                // Require visible coverage in both directions as they move.
+                int Warmth(Color32 pixel) => pixel.r - pixel.b;
                 int arriving = 0, departing = 0;
                 for (int y = 425; y < 510; y++)
                 for (int x = 840; x < 1070; x++)
                 {
-                    int change = Difference(x, y);
-                    if (change > 22) arriving++;
-                    if (change < -15) departing++;
+                    int index = Index(x, y);
+                    int change = Warmth(second[index]) - Warmth(first[index]);
+                    if (change > 24) arriving++;
+                    if (change < -24) departing++;
                 }
-                Assert.Greater(arriving, 4);
-                Assert.Greater(departing, 4);
+                Assert.Greater(arriving, 65);
+                Assert.Greater(departing, 65);
             }
             finally
             {
                 RenderTexture.active = previous;
                 RenderTexture.ReleaseTemporary(target);
-                Object.DestroyImmediate(crop);
+                Object.DestroyImmediate(frame);
                 Object.DestroyImmediate(gray);
                 Object.DestroyImmediate(material);
             }

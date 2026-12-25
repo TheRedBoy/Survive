@@ -13,8 +13,9 @@ half3 ApplyLamp(half3 art, float2 p, float time)
     UNITY_BRANCH
     if (beam <= 0) return art;
 
-    float flicker = .11 * (CloudNoise(float2(time * 1.25, 0)) - .5)
-                  + .043 * (CloudNoise(float2(time * 11.25, 0)) - .5);
+    // Bias the slower fluctuations toward dimming to retain the painted highlights.
+    float flicker = .24 * (CloudNoise(float2(time * 1.25, 0)) - .65)
+                  + .07 * (CloudNoise(float2(time * 11.25, 0)) - .55);
 
     // Move the grid with the updraft. Each mote stays inside its cell
     // as it sways, so adjacent cells never need sampling.
@@ -23,10 +24,10 @@ half3 ApplyLamp(half3 art, float2 p, float time)
     float3 h = frac(seed * float3(.1031, .11369, .13787));
     h *= h + 33.33;
     h = frac(h * (h + h));
-    float2 delta = frac(grid) - .5 - .58 * (h.xy - .5);
-    delta.x += .11 * sin(time * 1.3 + h.z * 6.28);
-    float radius = .045 + .042 * h.z;
+    float2 delta = frac(grid) - .5 - .48 * (h.xy - .5);
+    delta += float2(.12, .09) * sin(time * (.9 + h.yx) + h.zx * 6.28);
+    float radius = .065 + .055 * h.z;
     float dust = 1 - smoothstep(0, radius * radius, dot(delta, delta));
-    dust *= smoothstep(10, 34, depth) * (.08 + .25 * h.z);
+    dust *= smoothstep(10, 34, depth) * (.16 + .34 * h.z) * (1 + flicker);
     return art * (1 + beam * flicker) + half3(1, .68, .28) * (beam * dust);
 }
