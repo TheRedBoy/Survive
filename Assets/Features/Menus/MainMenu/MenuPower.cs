@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Survive.Menus
 {
-    [DisallowMultipleComponent, RequireComponent(typeof(MenuRadio))]
+    [DisallowMultipleComponent, RequireComponent(typeof(MenuBackdrop))]
     public sealed class MenuPower : MonoBehaviour
     {
         private static readonly int PowerDip = Shader.PropertyToID("_PowerDip");
@@ -17,27 +17,27 @@ namespace Survive.Menus
         [SerializeField, Min(0)] private float _firstDelay = 5f;
         [SerializeField] private Vector2 _interval = new Vector2(14f, 28f);
 
-        private MenuRadio _radio;
+        private MenuBackdrop _backdrop;
         private float _start;
 
-        private void Awake() => _radio = GetComponent<MenuRadio>();
+        private void Awake() => _backdrop = GetComponent<MenuBackdrop>();
 
         private void OnEnable() => _start = Time.unscaledTime + _firstDelay;
 
         private void Update()
         {
             float elapsed = Time.unscaledTime - _start;
-            if (elapsed < 0f || !_radio || !_radio.RuntimeMaterial) return;
+            if (elapsed < 0f || !_backdrop || !_backdrop.RuntimeMaterial) return;
 
-            _radio.RuntimeMaterial.SetFloat(PowerDip, Dip.Evaluate(elapsed));
+            _backdrop.RuntimeMaterial.SetFloat(PowerDip, Dip.Evaluate(elapsed));
             if (elapsed >= Duration)
                 _start += Random.Range(_interval.x, _interval.y);
         }
 
         private void OnDisable()
         {
-            if (_radio && _radio.RuntimeMaterial)
-                _radio.RuntimeMaterial.SetFloat(PowerDip, 0f);
+            if (_backdrop && _backdrop.RuntimeMaterial)
+                _backdrop.RuntimeMaterial.SetFloat(PowerDip, 0f);
         }
     }
 }

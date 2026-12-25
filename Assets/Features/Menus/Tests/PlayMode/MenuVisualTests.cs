@@ -140,6 +140,9 @@ namespace Survive.Menus.Tests
             var distantFire = Region(1438, 208, 1496, 278);
             var lamp = Region(758, 368, 1142, 542);
             var radio = Region(1044, 556, 1102, 614);
+            var mina = Region(1110, 198, 1672, 710);
+            var shoulder = Region(1470, 385, 1630, 510);
+            int shoulderMotion = 0;
             var plume = Region(930, 100, 1050, 208);
             var upperPlume = Region(935, 100, 1010, 157);
             var outerEdge = Region(1005, 145, 1040, 185);
@@ -165,8 +168,9 @@ namespace Survive.Menus.Tests
                     if (change <= 3) continue;
                     var point = new Vector2(x + .5f, y + .5f);
                     if (!skyline.Contains(point) && !distantFire.Contains(point) &&
-                        !lamp.Contains(point) && !radio.Contains(point))
+                        !lamp.Contains(point) && !radio.Contains(point) && !mina.Contains(point))
                         Assert.Fail($"Unexpected movement outside animated regions at {x},{y} in frame {i}");
+                    if (change >= 20 && shoulder.Contains(point)) shoulderMotion++;
                     if (change >= 12 && plume.Contains(point)) smoke++;
                     // Count strong changes across all intervals so a passing gap in the smoke is allowed.
                     if (change >= 48)
@@ -182,6 +186,7 @@ namespace Survive.Menus.Tests
                 Assert.Greater(fire, 50, $"Main flames should flicker in frame {i}");
                 Assert.Greater(secondary, 15, $"Secondary flames should flicker in frame {i}");
             }
+            Assert.Greater(shoulderMotion, 150, "Mina's shoulder should rise with her breath");
             Assert.Greater(upperChanges, 150, "Smoke should drift above the main fire");
             Assert.Greater(edgeChanges, 25, "The outer silhouette of the main plume should shift");
             Assert.Greater(secondPlumeChanges, 100, "Smoke should drift above the secondary fire");

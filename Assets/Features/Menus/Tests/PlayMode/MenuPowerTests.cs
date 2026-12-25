@@ -12,7 +12,7 @@ namespace Survive.Menus.Tests
     public sealed class MenuPowerTests
     {
         [UnityTest]
-        public IEnumerator PowerDipsAndRecoversOnTheRadioMaterialWhilePaused()
+        public IEnumerator PowerDipsAndRecoversWhilePausedWithRadioDisabled()
         {
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
                 "Assets/Features/Menus/Scenes/MainMenu.unity", new LoadSceneParameters(LoadSceneMode.Single));
@@ -20,17 +20,19 @@ namespace Survive.Menus.Tests
             var power = radio.GetComponent<MenuPower>();
             Assert.IsNotNull(power);
             var art = radio.GetComponent<RawImage>();
+            var backdrop = art.GetComponent<MenuBackdrop>();
+            backdrop.enabled = false;
+            var shared = art.material;
+            backdrop.enabled = true;
             var runtime = art.material;
             Assert.IsTrue(runtime.HasProperty("_PowerDip"));
-            radio.enabled = false;
-            var shared = art.material;
-            radio.enabled = true;
             Assert.AreNotSame(runtime, shared);
 
             float previousScale = Time.timeScale;
             try
             {
                 Time.timeScale = 0f;
+                radio.enabled = false;
                 power.enabled = false;
                 power.enabled = true;
                 float start = Time.unscaledTime;
@@ -50,6 +52,7 @@ namespace Survive.Menus.Tests
             finally
             {
                 Time.timeScale = previousScale;
+                radio.enabled = true;
             }
         }
     }

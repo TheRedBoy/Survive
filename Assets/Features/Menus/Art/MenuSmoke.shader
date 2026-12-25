@@ -8,6 +8,8 @@ Shader "Survive/Menu Smoke"
         _Density ("Smoke density", Range(0, 1)) = 0.55
         [HideInInspector] _RadioPulse ("Radio pulse", Range(0, 1)) = 0
         [HideInInspector] _PowerDip ("Room power dip", Range(0, 1)) = 0
+        [HideInInspector] _MinaPose ("Breath, follow, grip, attention", Vector) = (0,0,0,0)
+        [HideInInspector] _MinaFace ("Blink and gaze", Vector) = (0,0,0,0)
         [HideInInspector] _LampTimeOverride ("Lamp preview time", Float) = -1
     }
     SubShader
@@ -27,6 +29,7 @@ Shader "Survive/Menu Smoke"
             half _Density, _RiseSpeed, _FlameStrength;
             half _RadioPulse;
             half _PowerDip;
+            float4 _MinaPose, _MinaFace;
             float _LampTimeOverride;
             struct Varyings { float4 position : SV_POSITION; float2 uv : TEXCOORD0; fixed4 tint : COLOR; };
 
@@ -147,6 +150,8 @@ Shader "Survive/Menu Smoke"
 
             #include "MenuLamp.cginc"
             #include "MenuRadio.cginc"
+            #include "MenuMinaBody.cginc"
+            #include "MenuMinaEyes.cginc"
 
             // Distances in original artwork pixels, positive inside the window.
             float WindowLight(float2 p)
@@ -183,14 +188,21 @@ Shader "Survive/Menu Smoke"
 
             fixed4 frag(Varyings i) : SV_Target
             {
-                fixed4 art = tex2D(_MainTex, i.uv) * i.tint;
                 float2 p = float2(i.uv.x, 1 - i.uv.y) * float2(1672, 941);
+                // Pose in artwork space so cropping never changes the rig or lighting.
+                float2 source = MinaSourcePixel(p, _MinaPose);
+                float2 uv = i.uv + (source - p) / float2(1672, -941);
+                fixed4 art = tex2D(_MainTex, uv);
+                UNITY_BRANCH
+                if (any(_MinaFace.xyz != 0))
+                    art.rgb = ApplyMinaEyes(art.rgb, source, _MinaFace.x, _MinaFace.yz);
+                art *= i.tint;
                 float time = _Time.y;
                 if (p.y > 330 && p.y < 550)
                     art.rgb = ApplyLamp(art.rgb, p, _LampTimeOverride < 0 ? time : _LampTimeOverride);
                 UNITY_BRANCH
                 if (_PowerDip > 0)
-                    art.rgb = ApplyPowerDip(art.rgb, p);
+                    art.rgb = ApplyPowerDip(art.rgb, source);
                 UNITY_BRANCH
                 if (p.y > 330)
                 {

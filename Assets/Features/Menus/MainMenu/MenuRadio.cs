@@ -1,9 +1,8 @@
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Survive.Menus
 {
-    [DisallowMultipleComponent, RequireComponent(typeof(RawImage))]
+    [DisallowMultipleComponent, RequireComponent(typeof(MenuBackdrop))]
     public sealed class MenuRadio : MonoBehaviour
     {
         private static readonly int RadioPulse = Shader.PropertyToID("_RadioPulse");
@@ -13,31 +12,21 @@ namespace Survive.Menus
         [SerializeField, Min(0)] private float _firstDelay = .6f;
         [SerializeField] private Vector2 _interval = new Vector2(1f, 3f);
 
-        private RawImage _image;
-        private Material _original;
-        private Material _material;
+        private MenuBackdrop _backdrop;
         private float _nextPulse;
         private float _fadeEnd;
 
-        internal Material RuntimeMaterial => _material;
-
-        private void Awake()
-        {
-            _image = GetComponent<RawImage>();
-            _original = _image.material;
-            _material = new Material(_original);
-        }
+        private void Awake() => _backdrop = GetComponent<MenuBackdrop>();
 
         private void OnEnable()
         {
-            _material.SetFloat(RadioPulse, 0f);
-            _image.material = _material;
             _nextPulse = Time.unscaledTime + _firstDelay;
             _fadeEnd = 0f;
         }
 
         private void Update()
         {
+            if (!_backdrop || !_backdrop.RuntimeMaterial) return;
             float now = Time.unscaledTime;
             if (now >= _nextPulse)
             {
@@ -46,18 +35,14 @@ namespace Survive.Menus
             }
 
             if (_fadeEnd == 0f) return;
-            _material.SetFloat(RadioPulse, Mathf.Clamp01((_fadeEnd - now) / FadeDuration));
+            _backdrop.RuntimeMaterial.SetFloat(RadioPulse, Mathf.Clamp01((_fadeEnd - now) / FadeDuration));
             if (now >= _fadeEnd) _fadeEnd = 0f;
         }
 
         private void OnDisable()
         {
-            if (_image && _image.material == _material) _image.material = _original;
-        }
-
-        private void OnDestroy()
-        {
-            Destroy(_material);
+            if (_backdrop && _backdrop.RuntimeMaterial)
+                _backdrop.RuntimeMaterial.SetFloat(RadioPulse, 0f);
         }
     }
 }
