@@ -7,6 +7,7 @@ Shader "Survive/Menu Smoke"
         _FlameStrength ("Flame strength", Range(0, 1)) = 0.9
         _Density ("Smoke density", Range(0, 1)) = 0.55
         [HideInInspector] _RadioPulse ("Radio pulse", Range(0, 1)) = 0
+        [HideInInspector] _PowerDip ("Room power dip", Range(0, 1)) = 0
         [HideInInspector] _LampTimeOverride ("Lamp preview time", Float) = -1
     }
     SubShader
@@ -25,6 +26,7 @@ Shader "Survive/Menu Smoke"
             sampler2D _MainTex;
             half _Density, _RiseSpeed, _FlameStrength;
             half _RadioPulse;
+            half _PowerDip;
             float _LampTimeOverride;
             struct Varyings { float4 position : SV_POSITION; float2 uv : TEXCOORD0; fixed4 tint : COLOR; };
 
@@ -146,17 +148,53 @@ Shader "Survive/Menu Smoke"
             #include "MenuLamp.cginc"
             #include "MenuRadio.cginc"
 
+            // Distances in original artwork pixels, positive inside the window.
+            float WindowLight(float2 p)
+            {
+                float glass = min(min(p.x - 744, 1494 - p.x), 351 + .068 * (p.x - 744) - p.y);
+
+                // Follow Mina's hair, hood and sloping shoulder across the right pane.
+                float2 h = p - float2(1332, 216);
+                float hood = max(-h.y, max(-.34 * h.x - h.y - 14, .44 * h.x - h.y - 17));
+                hood = max(hood, max(-1.13 * h.x - h.y - 70, .83 * h.x - h.y - 38));
+                hood = max(hood, max(-h.x - .43 * h.y - 116, -h.x - 159));
+                glass = min(glass, hood);
+
+                // The lamp shade and pivot overlap the bottom of the glass.
+                float2 shade = (p - float2(928, 412)) / float2(84, 82);
+                glass = min(glass, (dot(shade, shade) - 1) * 40);
+                float2 pivot = (p - float2(892, 326)) / float2(36, 44);
+                glass = min(glass, (dot(pivot, pivot) - 1) * 20);
+                return smoothstep(-8, 8, glass);
+            }
+
+            half3 ApplyPowerDip(half3 art, float2 p)
+            {
+                float room = p.y < 415 ? 1 - WindowLight(p) : 1;
+                // Retain cool ambient light, but extinguish the painted bulb and spill.
+                float2 local = p - float2(928, 412);
+                float2 glow = float2(local.x, local.y + .35 * local.x) / float2(139, 94);
+                float lamp = 1 - smoothstep(.34, 1.65, dot(glow, glow));
+                float2 led = p - float2(1073, 585);
+                room *= smoothstep(9 * 9, 23 * 23, dot(led, led));
+                half3 residual = half3(.18, .27, .39) * (1 - .96 * lamp);
+                return lerp(art, art * residual, _PowerDip * room);
+            }
+
             fixed4 frag(Varyings i) : SV_Target
             {
                 fixed4 art = tex2D(_MainTex, i.uv) * i.tint;
                 float2 p = float2(i.uv.x, 1 - i.uv.y) * float2(1672, 941);
                 float time = _Time.y;
+                if (p.y > 330 && p.y < 550)
+                    art.rgb = ApplyLamp(art.rgb, p, _LampTimeOverride < 0 ? time : _LampTimeOverride);
+                UNITY_BRANCH
+                if (_PowerDip > 0)
+                    art.rgb = ApplyPowerDip(art.rgb, p);
                 UNITY_BRANCH
                 if (p.y > 330)
                 {
-                    if (p.y < 550)
-                        art.rgb = ApplyLamp(art.rgb, p, _LampTimeOverride < 0 ? time : _LampTimeOverride);
-                    else
+                    if (p.y >= 550)
                         art.rgb = ApplyRadio(art.rgb, p, _RadioPulse);
                     return art;
                 }

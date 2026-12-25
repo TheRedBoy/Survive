@@ -19,6 +19,8 @@ namespace Survive.Menus
         private float _nextPulse;
         private float _fadeEnd;
 
+        internal Material RuntimeMaterial => _material;
+
         private void Awake()
         {
             _image = GetComponent<RawImage>();

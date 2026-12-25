@@ -22,6 +22,8 @@ namespace Survive.Menus.Tests
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
                 "Assets/Features/Menus/Scenes/MainMenu.unity", new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
+            // Hold normal power during the skyline comparison, even on a slow runner.
+            Object.FindObjectOfType<MenuPower>().enabled = false;
             var camera = Camera.main;
             var view = Object.FindObjectOfType<MainMenuView>();
             var stack = view.GetComponentInChildren<VerticalLayoutGroup>();
@@ -69,6 +71,10 @@ namespace Survive.Menus.Tests
                                     frames[i] = Capture(camera, target, Path.Combine(output.FullName, $"fresh-{width}-{i}.png"));
                                 }
                                 CheckSkylineAndPaper(frames, width, art, camera);
+                                art.material.SetFloat("_PowerDip", 1f);
+                                var dimmed = Capture(camera, target, Path.Combine(output.FullName, "power-dip.png"));
+                                art.material.SetFloat("_PowerDip", 0f);
+                                CheckPowerDip(frames[3], dimmed, width, bounds[0]);
                             }
                         }
                         finally
@@ -89,6 +95,28 @@ namespace Survive.Menus.Tests
                 if (File.Exists(store.SavePath)) File.Delete(store.SavePath);
                 if (Directory.Exists(directory)) Directory.Delete(directory);
             }
+        }
+
+        private static void CheckPowerDip(Color32[] normal, Color32[] dimmed, int width, Rect primary)
+        {
+            for (int y = (int)primary.yMin; y < primary.yMax; y += 3)
+            for (int x = (int)primary.xMin; x < primary.xMax; x += 3)
+            {
+                int index = y * width + x;
+                if (!normal[index].Equals(dimmed[index]))
+                    Assert.Fail($"Power dip affected the primary button at {x},{y}");
+            }
+
+            // The desk and Mina occupy the lower right of this 16:9 capture.
+            int before = 0, after = 0;
+            for (int y = Height / 8; y < Height / 3; y += 4)
+            for (int x = width / 2; x < width * 9 / 10; x += 4)
+            {
+                int index = y * width + x;
+                before += normal[index].r;
+                after += dimmed[index].r;
+            }
+            Assert.Less(after, before * .9f, "Room did not visibly dim");
         }
 
         private static void CheckSkylineAndPaper(Color32[][] frames, int width, RawImage art, Camera camera)

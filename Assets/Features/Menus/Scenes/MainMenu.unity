@@ -240,6 +240,7 @@ GameObject:
   - component: {fileID: 158011697}
   - component: {fileID: 158011696}
   - component: {fileID: 1995237855}
+  - component: {fileID: 1995237856}
   m_Layer: 0
   m_Name: Mina
   m_TagString: Untagged
@@ -261,6 +262,20 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   _firstDelay: 0.6
   _interval: {x: 1, y: 3}
+--- !u!114 &1995237856
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 158011694}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 10eba7b5ca354b78b42efa366a26f9d1, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  _firstDelay: 5
+  _interval: {x: 14, y: 28}
 --- !u!224 &158011695
 RectTransform:
   m_ObjectHideFlags: 0

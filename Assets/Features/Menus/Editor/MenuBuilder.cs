@@ -63,6 +63,7 @@ namespace Survive.Menus
             art.GetComponent<RawImage>().material = smoke;
             art.gameObject.AddComponent<MenuBackdrop>();
             art.gameObject.AddComponent<MenuRadio>();
+            art.gameObject.AddComponent<MenuPower>();
             var fade = Stretch("Left Fade", background);
             fade.anchorMin = new Vector2(.325f, 0);
             fade.anchorMax = new Vector2(.45f, 1);
