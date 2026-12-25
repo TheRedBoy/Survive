@@ -79,6 +79,15 @@ namespace Survive.Menus
             var battle = AssetDatabase.LoadAssetAtPath<AudioClip>(streetPath);
             if (!battle) throw new System.IO.FileNotFoundException("Missing street ambience", streetPath);
             camera.gameObject.AddComponent<MenuStreetAmbience>().Configure(mina, battle);
+            using var radio = new SerializedObject(mina);
+            foreach (var cue in new[] { ("_press", "RadioPress"), ("_release", "RadioRelease") })
+            {
+                string path = $"{Root}/Audio/{cue.Item2}.wav";
+                var signal = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+                if (!signal) throw new System.IO.FileNotFoundException("Missing radio signal", path);
+                radio.FindProperty(cue.Item1).objectReferenceValue = signal;
+            }
+            radio.ApplyModifiedPropertiesWithoutUndo();
             var fade = Stretch("Left Fade", background);
             fade.anchorMin = new Vector2(.325f, 0);
             fade.anchorMax = new Vector2(.45f, 1);

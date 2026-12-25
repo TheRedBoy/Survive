@@ -17,6 +17,11 @@ namespace Survive.Menus
         [SerializeField] private FacialActing _acting = new FacialActing();
         [SerializeField, Min(.001f)] private float _expressionResponse = .095f;
         [SerializeField, Min(.001f)] private float _mouthResponse = .024f;
+        [Header("Push to talk")]
+        [SerializeField] private AudioClip _press;
+        [SerializeField] private AudioClip _release;
+        [SerializeField, Range(0f, 1f)] private float _signalVolume = .45f;
+
         [Header("Radio fault (fractions of clip length)")]
         [SerializeField, Range(0f, 1f)] private float _firstCut = .071f;
         [SerializeField, Range(0f, 1f)] private float _secondCut = .626f;
@@ -68,6 +73,8 @@ namespace Survive.Menus
         private Vector4 _expression;
         private MenuBackdrop _backdrop;
         private AudioSource _voice;
+        private AudioSource _signals;
+        private bool _keyed;
         private float _start;
         private float _blink;
         private float _glance;
@@ -139,6 +146,8 @@ namespace Survive.Menus
 
             UpdateReceiver(t);
             float squeeze = Mathf.SmoothStep(0f, 1f, _gesture / _gripLead);
+            if (_selected && !_keyed && t >= _lowerAt)
+                squeeze *= 1f - Mathf.SmoothStep(0f, 1f, (t - _lowerAt) / _gripLead);
             float grip = Mathf.SmoothStep(0f, 1f, (_gesture - _gripLead) / _raiseSeconds);
             float signal = 0f;
             bool playing = _performing != null && _voice && _voice.isPlaying;
@@ -214,8 +223,24 @@ namespace Survive.Menus
         public void SetSpeaking(bool speaking)
         {
             _speaking = speaking;
+            if (_signals) _signals.Stop();
             ClearPerformance();
             ReleaseVoice();
+        }
+
+        private void PlaySignal(AudioClip cue)
+        {
+            if (!cue) return;
+            if (!_signals)
+            {
+                var child = new GameObject("Radio Signals");
+                child.transform.SetParent(transform, false);
+                _signals = child.AddComponent<AudioSource>();
+                _signals.playOnAwake = false;
+            }
+            _signals.volume = _signalVolume;
+            _signals.clip = cue;
+            _signals.Play();
         }
 
         private void UpdateReceiver(float t)
@@ -237,8 +262,15 @@ namespace Survive.Menus
                 _performing = _selected ? _lastLine : null;
                 _frames = _performing?.FramesFor(_selected);
             }
+            // Key once per message. A mid-line radio check is only a visual reaction.
+            if (_selected && !_keyed && float.IsPositiveInfinity(_lowerAt) &&
+                t >= _broadcastStart + _gripLead && !(_signals && _signals.isPlaying))
+            {
+                _keyed = true;
+                PlaySignal(_press);
+            }
             float playAt = _broadcastStart + duration + _preRoll;
-            if (float.IsPositiveInfinity(_lowerAt) && t >= playAt)
+            if (float.IsPositiveInfinity(_lowerAt) && t >= playAt && !(_signals && _signals.isPlaying))
             {
                 var clip = _selected;
                 if (clip)
@@ -262,6 +294,11 @@ namespace Survive.Menus
             }
 
             float lowering = t - _lowerAt;
+            if (_keyed && lowering >= 0f && !(_voice && _voice.isPlaying))
+            {
+                _keyed = false;
+                PlaySignal(_release);
+            }
             if (lowering >= _lowerSeconds + _gripLead)
             {
                 ClearPerformance();
@@ -279,6 +316,7 @@ namespace Survive.Menus
 
         private void ClearPerformance()
         {
+            _keyed = false;
             _selected = null;
             _performing = null;
             _frames = null;
@@ -328,6 +366,7 @@ namespace Survive.Menus
 
         private void OnDisable()
         {
+            if (_signals) _signals.Stop();
             ReleaseVoice();
             ClearPerformance();
             _mouth = _expression = Vector4.zero;

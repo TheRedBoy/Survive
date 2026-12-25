@@ -326,6 +326,9 @@ MonoBehaviour:
     _crying: {x: 0.5, y: 0.84, z: -0.15, w: -0.95}
   _expressionResponse: 0.095
   _mouthResponse: 0.024
+  _press: {fileID: 8300000, guid: 8490526f44ba41869750086c9cdcc980, type: 3}
+  _release: {fileID: 8300000, guid: cc18e0f9214c499ea35ef7e107eec4f0, type: 3}
+  _signalVolume: 0.45
   _firstCut: 0.071
   _secondCut: 0.626
   _signalLoss:
