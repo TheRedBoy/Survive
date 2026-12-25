@@ -2,10 +2,11 @@
 
 ## Current checkpoint — YALDA main menu
 
-- Resume from `main` at `b59415d` (Unity 2022.1.24f1). Open `Assets/Features/Menus/Scenes/MainMenu.unity`. Builds start with Unity → RED DEV GAMES → menu. Continue appears only with progress and restores the saved shelter at wave preparation. New Game, Endless, Store, Settings and Credits still open placeholders. The opening comic is separate.
-- The Persian menu uses the approved Mina illustration, a textured background, live version, Red Ninja logo and animated fire and smoke. Preserve the approved flames. Local animation preview is `Logs/SkylinePreview.gif`.
-- Latest startup checks passed 27/27 Edit Mode and 3/3 Play Mode. Windows build succeeded. Native splash playback and Android device behavior remain unverified.
-- **Await owner direction before implementation.** Last discussion only explored Mina breathing, blinking, speaking in colloquial Tehran Farsi (provisional Leda voice), and a blinking radio light with a transmission beep. No character animation, menu voice or radio effects were implemented. Check with the owner for source assets before generating artwork.
+- Resume from the tip of `main` (Unity 2022.1.24f1). Open `Assets/Features/Menus/Scenes/MainMenu.unity`. Builds start with Unity → RED DEV GAMES → menu. Continue appears only with progress and restores the saved shelter at wave preparation. New Game, Endless, Store, Settings and Credits still open placeholders. The opening comic is separate.
+- The Persian menu uses the approved Mina illustration, a textured background, live version, Red Ninja logo and animated fire and smoke. Preserve the approved flames. Local previews are `Logs/SkylinePreview.gif` and `Logs/DeskPreview.gif`.
+- The radio now lights up with a soft 180 ms beep after 2 seconds and every 9–16 seconds thereafter. Adjust the timing on Mina's MenuRadio component. The desk lamp flickers gently and dust drifts through its beam. MenuLamp.cginc and MenuRadio.cginc use the original illustration coordinates. MenuBuilder recreates the scene wiring.
+- The isolated Unity runner passed MenuBuilder.Build, 28/28 graphics-enabled Edit Mode checks and 4/4 Play Mode checks plus one local preview capture (Logs/MenuEffects.ps1, exit 0). The lamp rendering test requires graphics. Native splash playback, audible output and Android device behavior remain unverified.
+- Mina breathing, blinking and speaking in colloquial Tehran Farsi (provisional Leda voice) remain discussion only. Check with the owner for source assets before generating artwork.
 
 ## 2026-12-24 GitHub setup
 

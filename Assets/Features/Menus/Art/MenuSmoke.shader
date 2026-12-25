@@ -6,6 +6,8 @@ Shader "Survive/Menu Smoke"
         _RiseSpeed ("Smoke rise speed", Range(0, 2)) = 1
         _FlameStrength ("Flame strength", Range(0, 1)) = 0.9
         _Density ("Smoke density", Range(0, 1)) = 0.55
+        [HideInInspector] _RadioPulse ("Radio pulse", Range(0, 1)) = 0
+        [HideInInspector] _LampTimeOverride ("Lamp preview time", Float) = -1
     }
     SubShader
     {
@@ -22,6 +24,8 @@ Shader "Survive/Menu Smoke"
 
             sampler2D _MainTex;
             half _Density, _RiseSpeed, _FlameStrength;
+            half _RadioPulse;
+            float _LampTimeOverride;
             struct Varyings { float4 position : SV_POSITION; float2 uv : TEXCOORD0; fixed4 tint : COLOR; };
 
             Varyings vert(appdata_full v)
@@ -139,11 +143,23 @@ Shader "Survive/Menu Smoke"
                 return lerp(art, result, mask * _FlameStrength);
             }
 
+            #include "MenuLamp.cginc"
+            #include "MenuRadio.cginc"
+
             fixed4 frag(Varyings i) : SV_Target
             {
                 fixed4 art = tex2D(_MainTex, i.uv) * i.tint;
                 float2 p = float2(i.uv.x, 1 - i.uv.y) * float2(1672, 941);
                 float time = _Time.y;
+                UNITY_BRANCH
+                if (p.y > 330)
+                {
+                    if (p.y < 550)
+                        art.rgb = ApplyLamp(art.rgb, p, _LampTimeOverride < 0 ? time : _LampTimeOverride);
+                    else
+                        art.rgb = ApplyRadio(art.rgb, p, _RadioPulse);
+                    return art;
+                }
                 UNITY_BRANCH
                 if (p.x >= 1440 && p.x <= 1494 && p.y >= 210 && p.y <= 276)
                 {
@@ -151,7 +167,7 @@ Shader "Survive/Menu Smoke"
                     return art;
                 }
                 UNITY_BRANCH
-                if (p.x < 918 || p.x > 1185 || p.y < 76 || p.y > 330) return art;
+                if (p.x < 918 || p.x > 1185 || p.y < 76) return art;
 
                 if (p.y < 257 && (p.x < 1066 || p.y > 138))
                     art.rgb = Plume(art.rgb, p, p.x > 1066, time);

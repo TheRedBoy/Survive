@@ -110,6 +110,8 @@ namespace Survive.Menus.Tests
 
             var skyline = Region(916, 74, 1187, 332);
             var distantFire = Region(1438, 208, 1496, 278);
+            var lamp = Region(758, 368, 1142, 542);
+            var radio = Region(1044, 556, 1102, 614);
             var plume = Region(930, 100, 1050, 208);
             var upperPlume = Region(935, 100, 1010, 157);
             var outerEdge = Region(1005, 145, 1040, 185);
@@ -134,8 +136,9 @@ namespace Survive.Menus.Tests
                     int change = Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b);
                     if (change <= 3) continue;
                     var point = new Vector2(x + .5f, y + .5f);
-                    if (!skyline.Contains(point) && !distantFire.Contains(point))
-                        Assert.Fail($"Unexpected movement outside skyline at {x},{y} in frame {i}");
+                    if (!skyline.Contains(point) && !distantFire.Contains(point) &&
+                        !lamp.Contains(point) && !radio.Contains(point))
+                        Assert.Fail($"Unexpected movement outside animated regions at {x},{y} in frame {i}");
                     if (change >= 12 && plume.Contains(point)) smoke++;
                     // Count strong changes across all intervals so a passing gap in the smoke is allowed.
                     if (change >= 48)
