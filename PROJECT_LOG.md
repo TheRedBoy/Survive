@@ -1,5 +1,12 @@
 # Survive project log
 
+## Current checkpoint — YALDA main menu
+
+- Resume from `main` at `b59415d` (Unity 2022.1.24f1). Open `Assets/Features/Menus/Scenes/MainMenu.unity`. Builds start with Unity → RED DEV GAMES → menu. Continue appears only with progress and restores the saved shelter at wave preparation. New Game, Endless, Store, Settings and Credits still open placeholders. The opening comic is separate.
+- The Persian menu uses the approved Mina illustration, a textured background, live version, Red Ninja logo and animated fire and smoke. Preserve the approved flames. Local animation preview is `Logs/SkylinePreview.gif`.
+- Latest startup checks passed 27/27 Edit Mode and 3/3 Play Mode. Windows build succeeded. Native splash playback and Android device behavior remain unverified.
+- **Await owner direction before implementation.** Last discussion only explored Mina breathing, blinking, speaking in colloquial Tehran Farsi (provisional Leda voice), and a blinking radio light with a transmission beep. No character animation, menu voice or radio effects were implemented. Check with the owner for source assets before generating artwork.
+
 ## 2026-12-24 GitHub setup
 
 - The owner requested commits in every session that changes Survive. The standing workflow in `AGENTS.md` includes pushing to GitHub and verifying the remote commit.
