@@ -75,6 +75,10 @@ namespace Survive.Menus
                 new VoiceLine(Voice("04-deny-door-lite"), VoiceEmotion.Determined, VoiceEmotion.Angry),
                 new VoiceLine(Voice("05-radio-cutout-raw"), VoiceEmotion.Confused, VoiceEmotion.Frustrated, checkRadio: true),
                 new VoiceLine(Voice("08-flank-warning-lite"), VoiceEmotion.Alarmed, VoiceEmotion.Urgent));
+            const string streetPath = Root + "/Audio/StreetBattle.mp3";
+            var battle = AssetDatabase.LoadAssetAtPath<AudioClip>(streetPath);
+            if (!battle) throw new System.IO.FileNotFoundException("Missing street ambience", streetPath);
+            camera.gameObject.AddComponent<MenuStreetAmbience>().Configure(mina, battle);
             var fade = Stretch("Left Fade", background);
             fade.anchorMin = new Vector2(.325f, 0);
             fade.anchorMax = new Vector2(.45f, 1);

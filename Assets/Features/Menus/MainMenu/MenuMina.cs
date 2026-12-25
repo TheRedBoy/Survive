@@ -80,6 +80,9 @@ namespace Survive.Menus
         private bool _first;
         private bool? _speaking;
 
+        // Make room for the first syllable as the receiver comes up.
+        internal bool IsBroadcasting => isActiveAndEnabled && (_speaking ?? (_selected && _gesture > 0f));
+
         private void Awake()
         {
             _backdrop = GetComponent<MenuBackdrop>();
