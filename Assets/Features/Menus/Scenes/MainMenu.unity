@@ -292,11 +292,40 @@ MonoBehaviour:
   _lines:
   - _takes:
     - {fileID: 8300000, guid: a2dbcb5d6ecdaf348b4910f4b6f299c4, type: 3}
+    _emotion: 1
+    _intensity: 1
+    _accent: 4
+    _checkRadio: 0
+    _tracks: []
   - _takes:
     - {fileID: 8300000, guid: 0fab0895bb72e2642a10ce49c5cdbb7b, type: 3}
+    _emotion: 2
+    _intensity: 1
+    _accent: 5
+    _checkRadio: 1
+    _tracks: []
   - _takes:
     - {fileID: 8300000, guid: e26203ca0688a554e970fcbd10a05e6d, type: 3}
-  _radioCutout: {fileID: 8300000, guid: 0fab0895bb72e2642a10ce49c5cdbb7b, type: 3}
+    _emotion: 3
+    _intensity: 1
+    _accent: 6
+    _checkRadio: 0
+    _tracks: []
+  _acting:
+    _emphasisWeight: 0.26
+    _determined: {x: -0.38, y: 0.52, z: 0, w: -0.34}
+    _confused: {x: 0.24, y: 0.28, z: 0.9, w: 0.12}
+    _alarmed: {x: 0.78, y: 0.18, z: 0.08, w: 0.85}
+    _angry: {x: -0.78, y: 1, z: -0.12, w: -0.55}
+    _frustrated: {x: -0.32, y: 0.8, z: 0.42, w: -0.68}
+    _urgent: {x: 0.08, y: 0.77, z: 0.12, w: 0.48}
+    _calm: {x: 0.12, y: 0, z: 0, w: -0.16}
+    _sad: {x: 0.35, y: 0.48, z: -0.1, w: -0.4}
+    _scared: {x: 0.7, y: 0.62, z: -0.18, w: 0.66}
+    _shocked: {x: 1, y: 0, z: 0, w: 1}
+    _crying: {x: 0.5, y: 0.84, z: -0.15, w: -0.95}
+  _expressionResponse: 0.095
+  _mouthResponse: 0.024
   _firstCut: 0.071
   _secondCut: 0.626
   _signalLoss:

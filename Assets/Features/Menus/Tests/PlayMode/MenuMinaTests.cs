@@ -44,8 +44,10 @@ namespace Survive.Menus.Tests
             var mina = Object.FindObjectOfType<MenuMina>();
             var art = mina.GetComponent<RawImage>().material;
             using var settings = new SerializedObject(mina);
-            var clip = (AudioClip)settings.FindProperty("_radioCutout").objectReferenceValue;
-            mina.ConfigureLines(new[] { new[] { clip } });
+            var lines = settings.FindProperty("_lines");
+            var clip = (AudioClip)lines.GetArrayElementAtIndex(1).FindPropertyRelative("_takes")
+                .GetArrayElementAtIndex(0).objectReferenceValue;
+            mina.ConfigureLines(new VoiceLine(clip, VoiceEmotion.Confused, VoiceEmotion.Frustrated, true));
             float deadline = Time.unscaledTime + 5f;
             AudioSource voice;
             do
@@ -57,6 +59,7 @@ namespace Survive.Menus.Tests
 
             int drops = 0, checks = 0;
             int lastSample = 0;
+            bool spoke = false, paused = false, resumed = false, expressive = false;
             deadline = Time.unscaledTime + clip.length + 1f;
             while (voice.isPlaying)
             {
@@ -69,6 +72,12 @@ namespace Survive.Menus.Tests
                 lastSample = sample;
                 var face = art.GetVector("_MinaFace");
                 var hand = art.GetVector("_MinaHands");
+                var speech = art.GetVector("_MinaSpeech");
+                Assert.AreEqual(1f, speech.w);
+                if (speech.x > .4f) spoke = true;
+                if (spoke && speech.x < .03f) paused = true;
+                if (paused && speech.x > .4f) resumed = true;
+                if (art.GetVector("_MinaExpression").z > .3f) expressive = true;
                 if (face.w < -.95f && drops == checks)
                     drops++;
                 if (face.w > .95f && checks < drops)
@@ -82,11 +91,16 @@ namespace Survive.Menus.Tests
                 yield return null;
             }
             Assert.Greater(lastSample, clip.samples * .95f, "Playback ended early");
+            Assert.IsTrue(resumed, "Mouth should close in a pause and resume with the recording");
+            Assert.IsTrue(expressive, "Confusion should lift one eyebrow");
             Assert.AreEqual(2, drops);
             Assert.AreEqual(2, checks);
             Assert.AreEqual(1f, voice.volume);
             Assert.AreEqual(0f, art.GetVector("_MinaHands").w, .001f);
             Assert.AreEqual(0f, art.GetVector("_MinaFace").w);
+            mina.enabled = false;
+            Assert.AreEqual(Vector4.zero, art.GetVector("_MinaSpeech"));
+            Assert.AreEqual(Vector4.zero, art.GetVector("_MinaExpression"));
         }
 
         [UnityTest]
@@ -107,7 +121,15 @@ namespace Survive.Menus.Tests
                 clips[i] = (AudioClip)takes.GetArrayElementAtIndex(0).objectReferenceValue;
                 Assert.AreEqual($"Assets/Features/Menus/Voice/mina-menu-{expected[i]}.wav", AssetDatabase.GetAssetPath(clips[i]));
             }
-            Assert.AreEqual(clips[1], settings.FindProperty("_radioCutout").objectReferenceValue);
+            var emotions = new[] { VoiceEmotion.Determined, VoiceEmotion.Confused, VoiceEmotion.Alarmed };
+            var accents = new[] { VoiceEmotion.Angry, VoiceEmotion.Frustrated, VoiceEmotion.Urgent };
+            for (int i = 0; i < lines.arraySize; i++)
+            {
+                var line = lines.GetArrayElementAtIndex(i);
+                Assert.AreEqual((int)emotions[i], line.FindPropertyRelative("_emotion").intValue);
+                Assert.AreEqual((int)accents[i], line.FindPropertyRelative("_accent").intValue);
+                Assert.AreEqual(i == 1, line.FindPropertyRelative("_checkRadio").boolValue);
+            }
 
             // Exercise many cycles deterministically without waiting for real-time playback.
             var next = typeof(MenuMina).GetMethod("NextClip", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -155,7 +177,7 @@ namespace Survive.Menus.Tests
                 Time.timeScale = 0f;
                 radio.enabled = false;
                 mina.enabled = false;
-                mina.ConfigureLines(new AudioClip[][] { null, new AudioClip[] { null } });
+                mina.ConfigureLines(null, new VoiceLine(null));
                 mina.enabled = true;
                 float start = Time.unscaledTime;
                 Vector4 peak = Vector4.zero;
@@ -253,7 +275,7 @@ namespace Survive.Menus.Tests
                 settings.FindProperty("_lowerSeconds").floatValue = lower;
                 settings.FindProperty("_broadcastGap").vector2Value = Vector2.zero;
                 settings.ApplyModifiedPropertiesWithoutUndo();
-                mina.ConfigureLines(new[] { new[] { shortLine } });
+                mina.ConfigureLines(new VoiceLine(shortLine));
                 mina.enabled = true;
                 float start = Time.unscaledTime;
                 foreach (var clip in new[] { shortLine, longLine })
@@ -270,7 +292,7 @@ namespace Survive.Menus.Tests
                     Assert.GreaterOrEqual(played - start, grip + raise + before - .001f);
                     Assert.AreEqual(1f, source.pitch);
                     Assert.IsFalse(source.loop);
-                    mina.ConfigureLines(new[] { new[] { longLine } });
+                    mina.ConfigureLines(new VoiceLine(longLine));
                     Assert.IsTrue(mina.enabled);
                     float lowerAt = played + clip.length + after;
                     do

@@ -10,6 +10,8 @@ Shader "Survive/Menu Smoke"
         [HideInInspector] _PowerDip ("Room power dip", Range(0, 1)) = 0
         [HideInInspector] _MinaPose ("Breath, follow, grip, attention", Vector) = (0,0,0,0)
         [HideInInspector] _MinaFace ("Blink, gaze and radio response", Vector) = (0,0,0,0)
+        [HideInInspector] _MinaSpeech ("Jaw, rounding, spread, enabled", Vector) = (0,0,0,0)
+        [HideInInspector] _MinaExpression ("Lift, furrow, asymmetry, widening", Vector) = (0,0,0,0)
         [HideInInspector] _MinaHands ("Mic squeeze, map index, map middle, mic lowering", Vector) = (0,0,0,0)
         [HideInInspector] _LampTimeOverride ("Lamp preview time", Float) = -1
     }
@@ -31,6 +33,7 @@ Shader "Survive/Menu Smoke"
             half _RadioPulse;
             half _PowerDip;
             float4 _MinaPose, _MinaFace, _MinaHands;
+            float4 _MinaSpeech, _MinaExpression;
             float _LampTimeOverride;
             struct Varyings { float4 position : SV_POSITION; float2 uv : TEXCOORD0; fixed4 tint : COLOR; };
 
@@ -153,6 +156,7 @@ Shader "Survive/Menu Smoke"
             #include "MenuRadio.cginc"
             #include "MenuMinaBody.cginc"
             #include "MenuMinaEyes.cginc"
+            #include "MenuMinaSpeech.cginc"
 
             // Distances in original artwork pixels, positive inside the window.
             float WindowLight(float2 p)
@@ -192,8 +196,18 @@ Shader "Survive/Menu Smoke"
                 float2 p = float2(i.uv.x, 1 - i.uv.y) * float2(1672, 941);
                 // Pose in artwork space so cropping never changes the rig or lighting.
                 float2 source = MinaSourcePixel(p, _MinaPose, _MinaHands);
+                half facialLight = 1;
+                float2 lip = 0;
+                UNITY_BRANCH
+                if (_MinaSpeech.w > 0 && source.x > 1216 && source.x < 1336 &&
+                    source.y > 335 && source.y < 501)
+                    source = MinaSpeechPixel(source, _MinaSpeech.xyz, _MinaExpression, facialLight, lip);
                 float2 uv = i.uv + (source - p) / float2(1672, -941);
                 fixed4 art = tex2D(_MainTex, uv);
+                UNITY_BRANCH
+                if (lip.x > 0)
+                    art.rgb = lerp(art.rgb, MinaArtSample(float2(1275, lip.y)), lip.x);
+                art.rgb *= facialLight;
                 UNITY_BRANCH
                 if (any(_MinaFace.xyz != 0))
                     art.rgb = ApplyMinaEyes(art.rgb, source, _MinaFace.x, _MinaFace.yz);

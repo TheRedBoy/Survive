@@ -1,5 +1,5 @@
 // All distances refer to the unposed, top-left pixel coordinates of LastBroadcast.
-half3 MinaEyeSample(float2 p)
+half3 MinaArtSample(float2 p)
 {
     return tex2Dlod(_MainTex, float4(p.x / 1672, 1 - p.y / 941, 0, 0)).rgb;
 }
@@ -27,7 +27,7 @@ half3 ApplyMinaEyes(half3 art, float2 p, float blink, float2 gaze)
     // catchlight travel together while the surrounding whites absorb the shift.
     float aperture = min(p.y - upper, lower - p.y);
     float motion = smoothstep(0, 4, aperture) * smoothstep(0, 5, edge);
-    half3 eye = MinaEyeSample(p - gaze * (distant ? .72 : 1) * motion);
+    half3 eye = MinaArtSample(p - gaze * (distant ? .72 : 1) * motion);
     art = lerp(art, eye, saturate(motion * 8));
     UNITY_BRANCH
     if (blink <= 0) return art;
@@ -45,7 +45,7 @@ half3 ApplyMinaEyes(half3 art, float2 p, float blink, float2 gaze)
 
     // Borrow painted skin from the cheek, preserving local grain under the
     // shadow of the brow. Taper the ink stroke toward the corners.
-    half3 skin = MinaEyeSample(float2(p.x + (distant ? 18 : 0), 418 + .65 * (p.y - 391)));
+    half3 skin = MinaArtSample(float2(p.x + (distant ? 18 : 0), 418 + .65 * (p.y - 391)));
     float ridge = smoothstep(-2, 6, p.y - upper) * smoothstep(0, 5, edge);
     skin *= lerp(half3(.13, .08, .08), half3(.7, .52, .43), ridge);
     float stroke = 1 - smoothstep(thickness - .7, thickness + .65, abs(p.y - lash));
