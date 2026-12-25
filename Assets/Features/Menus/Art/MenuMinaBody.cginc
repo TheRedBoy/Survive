@@ -10,7 +10,38 @@ float MinaFingerWeight(float2 offset, float2 axis)
         * (1 - smoothstep(8, 17, abs(across)));
 }
 
-float2 MinaSourcePixel(float2 p, float4 pose, float3 hands)
+float2 MinaLowerReceiver(float2 p, float amount)
+{
+    // The wrist swings outward midway through the lift, then rolls the
+    // grille toward the lips. Keep the receiver rigid relative to the grip.
+    float arc = 4 * amount * (1 - amount);
+    float2 wristTravel = float2(-5 * amount - 5 * arc, 27 * amount);
+    float2 joint = p - float2(1214, 584) - wristTravel;
+    float s = .125 * amount * amount;
+    float c = sqrt(1 - s * s);
+    float2 travel = wristTravel + (1 - c) * joint + s * float2(joint.y, -joint.x);
+    // Project travel onto the top and bevels of the mic. Expand only the
+    // narrow shadow outside each edge into the gap below the hair and chin.
+    // A fixed-width fade here would drag the mouth or leave a second grille.
+    float top = (p.y - 443) / (8 + travel.y);
+    float bevel = (p.y - 454 + .6 * (p.x - 1195)) / (6 + travel.y + .6 * travel.x);
+    float chin = (1243 + .63 * (p.y - 451) - p.x) / (2 + .63 * travel.y - travel.x);
+    float side = (1295 - p.x) / (22 - travel.x);
+    float grip = saturate(min(min(top, bevel), min(chin, side)));
+
+    // Keep the books clear of the wrist. The cable moves with its plug
+    // then compresses toward the desk alongside the planted forearm.
+    float wrist = smoothstep(550, 588, p.y);
+    float left = smoothstep(1140 + 26 * wrist, 1160 + 25 * wrist, p.x);
+    float cuff = lerp(574, 634, smoothstep(1178, 1235, p.x));
+    float blend = smoothstep(cuff, 698, p.y);
+    float2 elbow = p - float2(1176, 690);
+    float2 forearm = float2(-elbow.y, elbow.x) * (wristTravel.x / 106);
+    travel = lerp(travel, forearm, blend);
+    return p - travel * (grip * left * (1 - smoothstep(655, 707, p.y)));
+}
+
+float2 MinaSourcePixel(float2 p, float4 pose, float4 hands)
 {
     UNITY_BRANCH
     if (p.y >= 755 && p.y < 850 && p.x >= 1325 && p.x < 1518)
@@ -23,6 +54,10 @@ float2 MinaSourcePixel(float2 p, float4 pose, float3 hands)
 
     UNITY_BRANCH
     if (p.x < 1110 || p.y < 198 || p.y >= 710) return p;
+
+    UNITY_BRANCH
+    if (hands.w > 0 && p.x > 1140 && p.x < 1295 && p.y > 443)
+        p = MinaLowerReceiver(p, hands.w);
 
     // Trace the two arcs at the top of the hood and shoulder. Fade through
     // their outlines so the hard vertical lines in the window stay straight.

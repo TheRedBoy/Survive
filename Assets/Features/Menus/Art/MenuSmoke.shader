@@ -10,7 +10,7 @@ Shader "Survive/Menu Smoke"
         [HideInInspector] _PowerDip ("Room power dip", Range(0, 1)) = 0
         [HideInInspector] _MinaPose ("Breath, follow, grip, attention", Vector) = (0,0,0,0)
         [HideInInspector] _MinaFace ("Blink and gaze", Vector) = (0,0,0,0)
-        [HideInInspector] _MinaHands ("Mic squeeze, map index and middle", Vector) = (0,0,0,0)
+        [HideInInspector] _MinaHands ("Mic squeeze, map index, map middle, mic lowering", Vector) = (0,0,0,0)
         [HideInInspector] _LampTimeOverride ("Lamp preview time", Float) = -1
     }
     SubShader
@@ -191,7 +191,7 @@ Shader "Survive/Menu Smoke"
             {
                 float2 p = float2(i.uv.x, 1 - i.uv.y) * float2(1672, 941);
                 // Pose in artwork space so cropping never changes the rig or lighting.
-                float2 source = MinaSourcePixel(p, _MinaPose, _MinaHands.xyz);
+                float2 source = MinaSourcePixel(p, _MinaPose, _MinaHands);
                 float2 uv = i.uv + (source - p) / float2(1672, -941);
                 fixed4 art = tex2D(_MainTex, uv);
                 UNITY_BRANCH
