@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using Survive.Persistence;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Survive.Menus
@@ -17,6 +18,7 @@ namespace Survive.Menus
         [SerializeField] private Text _version;
 
         private MenuNavigator _navigator;
+        private ProgressStore _store;
         private static readonly MenuScreenId[] Screens =
         {
             MenuScreenId.Continue, MenuScreenId.NewGame, MenuScreenId.Endless,
@@ -52,6 +54,7 @@ namespace Survive.Menus
 
         public void Refresh(ProgressStore store)
         {
+            _store = store;
             try
             {
                 var status = store.Load(out var snapshot);
@@ -72,7 +75,17 @@ namespace Survive.Menus
 
         private void Open(int index)
         {
-            if (!_navigator.Open(Screens[index])) return;
+            if (_navigator.Current != MenuScreenId.Home) return;
+            var screen = Screens[index];
+            if (screen == MenuScreenId.Continue)
+                Refresh(_store);
+            if (!_navigator.Open(screen)) return;
+            if (screen == MenuScreenId.Continue)
+            {
+                SceneManager.LoadSceneAsync("ShelterDefense", LoadSceneMode.Single);
+                return;
+            }
+
             _heading.text = _actions[index].GetComponentInChildren<Text>().text;
             _home.SetActive(false);
             _panel.SetActive(true);
@@ -85,7 +98,7 @@ namespace Survive.Menus
 
         private void Back()
         {
-            if (_navigator.Back()) ShowHome();
+            if (_navigator.Current != MenuScreenId.Continue && _navigator.Back()) ShowHome();
         }
 
         private void ShowHome()

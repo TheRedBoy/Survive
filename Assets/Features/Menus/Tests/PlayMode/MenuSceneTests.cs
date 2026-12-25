@@ -2,9 +2,9 @@
 using System.Collections;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using Survive.Persistence;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -17,8 +17,8 @@ namespace Survive.Menus.Tests
         [UnityTest]
         public IEnumerator FirstActionTracksActualProgressAndBackRestoresHome()
         {
-            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
-                "Assets/Features/Menus/Scenes/MainMenu.unity", new LoadSceneParameters(LoadSceneMode.Single));
+            yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
+            Assert.AreEqual("MainMenu", SceneManager.GetActiveScene().name);
             yield return null;
             var view = Object.FindObjectOfType<MainMenuView>();
             var stack = view.GetComponentInChildren<VerticalLayoutGroup>();
@@ -52,7 +52,8 @@ namespace Survive.Menus.Tests
                 Assert.AreEqual(primary, buttons[0].image.color);
                 Assert.AreNotEqual(primary, buttons[1].image.color);
                 Assert.Less(Vector3.Distance(firstPosition, buttons[0].transform.position), 1f);
-                foreach (var button in buttons)
+                Assert.Greater(buttons[0].GetComponentInChildren<Text>().cachedTextGenerator.vertexCount, 4);
+                foreach (var button in buttons.Skip(1))
                 {
                     Assert.Greater(button.GetComponentInChildren<Text>().cachedTextGenerator.vertexCount, 4);
                     button.onClick.Invoke();
@@ -63,12 +64,69 @@ namespace Survive.Menus.Tests
                     Assert.IsTrue(stack.isActiveAndEnabled);
                 }
                 Assert.AreEqual(original, File.ReadAllText(store.SavePath));
+
+                File.Delete(store.SavePath);
+                buttons[0].onClick.Invoke();
+                Assert.IsFalse(buttons[0].gameObject.activeSelf);
+                Assert.IsTrue(stack.isActiveAndEnabled);
+                Assert.IsFalse(File.Exists(store.SavePath));
             }
             finally
             {
                 if (File.Exists(store.SavePath)) File.Delete(store.SavePath);
                 string folder = Path.GetDirectoryName(store.SavePath);
                 if (Directory.Exists(folder)) Directory.Delete(folder);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ContinueRestoresSavedShelterWithoutChangingProgress()
+        {
+            var controller = System.Type.GetType("Survive.Waves.FirstWaveController, Assembly-CSharp", true);
+            var saveOverride = controller.GetField("_saveDirectoryOverride", BindingFlags.Static | BindingFlags.NonPublic);
+            var previous = saveOverride.GetValue(null);
+            string directory = Path.Combine(Application.temporaryCachePath, System.Guid.NewGuid().ToString("N"));
+            var store = new ProgressStore(directory);
+            saveOverride.SetValue(null, directory);
+            try
+            {
+                store.Save(new ProgressSnapshot(73, 4, new[] { "floor-2" }, hasBarbedWire: true,
+                    hasHiredFloor2Defender: true, isFloor2DefenderAssigned: true));
+                var original = File.ReadAllBytes(store.SavePath);
+                yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
+                var view = Object.FindObjectOfType<MainMenuView>();
+                view.Refresh(store);
+                var button = view.GetComponentInChildren<VerticalLayoutGroup>().GetComponentInChildren<Button>();
+                Assert.AreEqual("ContinueButton", button.name);
+                button.onClick.Invoke();
+                button.onClick.Invoke();
+
+                float deadline = Time.realtimeSinceStartup + 20f;
+                while (SceneManager.GetActiveScene().name != "ShelterDefense")
+                {
+                    Assert.Less(Time.realtimeSinceStartup, deadline, "Continue did not load ShelterDefense.");
+                    yield return null;
+                }
+
+                Assert.IsTrue(view == null);
+                var wave = Object.FindObjectOfType(controller);
+                Assert.IsNotNull(wave);
+                object Read(string name) => controller.GetProperty(name).GetValue(wave);
+                Assert.AreEqual("Ready", Read("State").ToString());
+                Assert.AreEqual(4, Read("CurrentWave"));
+                Assert.AreEqual(73, Read("Balance"));
+                Assert.AreEqual(true, Read("IsRoomCleared"));
+                Assert.AreEqual(true, Read("HasBarbedWire"));
+                Assert.AreEqual(true, Read("HasHiredFloor2Defender"));
+                Assert.AreEqual(true, Read("IsFloor2DefenderAssigned"));
+                CollectionAssert.AreEqual(original, File.ReadAllBytes(store.SavePath));
+                yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
+            }
+            finally
+            {
+                saveOverride.SetValue(null, previous);
+                if (File.Exists(store.SavePath)) File.Delete(store.SavePath);
+                if (Directory.Exists(directory)) Directory.Delete(directory);
             }
         }
     }
