@@ -1,7 +1,26 @@
 // Inverse skinning in LastBroadcast's top-left pixel coordinates. The painted
 // silhouette shares its texture with the window, cabinet and desk behind it.
-float2 MinaSourcePixel(float2 p, float4 pose)
+// Local axes follow each painted finger from its tip toward the knuckle.
+// Feather across the outline and contact shadow before reaching the map ink.
+float MinaFingerWeight(float2 offset, float2 axis)
 {
+    float along = dot(offset, axis);
+    float across = dot(offset, float2(-axis.y, axis.x));
+    return smoothstep(-16, -6, along) * (1 - smoothstep(9, 47, along))
+        * (1 - smoothstep(8, 17, abs(across)));
+}
+
+float2 MinaSourcePixel(float2 p, float4 pose, float3 hands)
+{
+    UNITY_BRANCH
+    if (p.y >= 755 && p.y < 850 && p.x >= 1325 && p.x < 1518)
+    {
+        float indexCurl = MinaFingerWeight(p - float2(1347, 809), float2(.707, -.707));
+        float middleCurl = MinaFingerWeight(p - float2(1375, 826), float2(.6, -.8));
+        return p - float2(3, -2) * (hands.y * indexCurl)
+            - float2(2, -3) * (hands.z * middleCurl);
+    }
+
     UNITY_BRANCH
     if (p.x < 1110 || p.y < 198 || p.y >= 710) return p;
 
@@ -32,7 +51,7 @@ float2 MinaSourcePixel(float2 p, float4 pose)
     float sleeve = smoothstep(1510, 1575, p.x) * smoothstep(510, 631, p.y);
     motion *= 1 - sleeve;
 
-    // Keep the receiver and fingers on one bone. Rotate the forearm around
+    // Move the receiver and fingers together. Rotate the forearm around
     // the planted elbow by a small angle, blending at the wrist and cuff.
     float2 grip = float2(2 * pose.z, -pose.y);
     float2 elbow = p - float2(1176, 690);
@@ -41,5 +60,14 @@ float2 MinaSourcePixel(float2 p, float4 pose)
     float edge = min(1272, 1244 + .67 * (p.y - 452));
     float hand = smoothstep(431, 452, p.y) * (1 - smoothstep(-3, 10, p.x - edge));
     motion = lerp(motion, arm, hand);
-    return p - weight * motion;
+    float2 source = p - weight * motion;
+
+    // Squeeze in receiver space so the fingertip follows the moving grip.
+    UNITY_BRANCH
+    if (source.x > 1195 && source.x < 1270 && source.y > 480 && source.y < 514)
+    {
+        float squeeze = MinaFingerWeight(source - float2(1248, 497), float2(-1, 0));
+        source.y -= 2 * hands.x * squeeze;
+    }
+    return source;
 }

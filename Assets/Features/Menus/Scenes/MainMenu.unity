@@ -294,6 +294,7 @@ MonoBehaviour:
   _blinkInterval: {x: 3, y: 7}
   _glanceInterval: {x: 6, y: 11}
   _gripInterval: {x: 9, y: 16}
+  _mapFlexInterval: {x: 7, y: 13}
 --- !u!224 &158011695
 RectTransform:
   m_ObjectHideFlags: 0

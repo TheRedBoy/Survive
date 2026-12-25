@@ -141,6 +141,7 @@ namespace Survive.Menus.Tests
             var lamp = Region(758, 368, 1142, 542);
             var radio = Region(1044, 556, 1102, 614);
             var mina = Region(1110, 198, 1672, 710);
+            var mapFingers = Region(1325, 755, 1518, 850);
             var shoulder = Region(1470, 385, 1630, 510);
             int shoulderMotion = 0;
             var plume = Region(930, 100, 1050, 208);
@@ -168,7 +169,8 @@ namespace Survive.Menus.Tests
                     if (change <= 3) continue;
                     var point = new Vector2(x + .5f, y + .5f);
                     if (!skyline.Contains(point) && !distantFire.Contains(point) &&
-                        !lamp.Contains(point) && !radio.Contains(point) && !mina.Contains(point))
+                        !lamp.Contains(point) && !radio.Contains(point) && !mina.Contains(point) &&
+                        !mapFingers.Contains(point))
                         Assert.Fail($"Unexpected movement outside animated regions at {x},{y} in frame {i}");
                     if (change >= 20 && shoulder.Contains(point)) shoulderMotion++;
                     if (change >= 12 && plume.Contains(point)) smoke++;

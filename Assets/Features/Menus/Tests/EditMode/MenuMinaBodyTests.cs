@@ -66,6 +66,15 @@ namespace Survive.Menus.Tests
                 Check(peak, "Radio", new RectInt(860, 552, 240, 145), 0, 0);
                 Check(peak, "Elbow and desk", new RectInt(1120, 710, 210, 45), 0, 0);
                 Check(peak, "Watch and map hand", new RectInt(1335, 712, 230, 143), 0, 0);
+
+                material.SetVector("_MinaHands", new Vector4(1, 1, 1, 0));
+                var flex = Render(Vector4.zero);
+                Check(flex, "Mic squeeze", new RectInt(1240, 490, 14, 14), 0, 2);
+                Check(flex, "Receiver stays rigid", new RectInt(1190, 455, 50, 23), 0, 0);
+                Check(flex, "Index fingertip", new RectInt(1344, 805, 8, 8), 3, -2);
+                Check(flex, "Middle fingertip", new RectInt(1372, 822, 8, 8), 2, -3);
+                Check(flex, "Watch and wrist", new RectInt(1490, 710, 80, 60), 0, 0);
+                Check(flex, "Map route", new RectInt(1200, 764, 125, 70), 0, 0);
             }
             finally
             {

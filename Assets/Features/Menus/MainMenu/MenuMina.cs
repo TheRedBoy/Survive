@@ -7,12 +7,14 @@ namespace Survive.Menus
     {
         private static readonly int Pose = Shader.PropertyToID("_MinaPose");
         private static readonly int Face = Shader.PropertyToID("_MinaFace");
+        private static readonly int Hands = Shader.PropertyToID("_MinaHands");
 
         [SerializeField, Min(1f)] private float _breathSeconds = 2.4f;
         [SerializeField, Min(0f)] private float _firstBlink = 1.8f;
         [SerializeField] private Vector2 _blinkInterval = new Vector2(3f, 7f);
         [SerializeField] private Vector2 _glanceInterval = new Vector2(6f, 11f);
         [SerializeField] private Vector2 _gripInterval = new Vector2(9f, 16f);
+        [SerializeField] private Vector2 _mapFlexInterval = new Vector2(7f, 13f);
 
         private readonly System.Random _random = new System.Random();
         private MenuBackdrop _backdrop;
@@ -20,6 +22,7 @@ namespace Survive.Menus
         private float _blink;
         private float _glance;
         private float _grip;
+        private float _mapFlex;
         private bool _secondBlink;
         private Vector2 _target;
 
@@ -33,6 +36,7 @@ namespace Survive.Menus
             _glance = 3.2f;
             _target = new Vector2(2f, -.8f);
             _grip = 5.75f;
+            _mapFlex = 1.15f;
         }
 
         private void Update()
@@ -52,14 +56,22 @@ namespace Survive.Menus
             }
             if (t >= _grip + 1.45f)
                 _grip = t + Interval(_gripInterval, 1.45f);
+            if (t >= _mapFlex + 1.45f)
+                _mapFlex = t + Interval(_mapFlexInterval, 1.45f);
 
             // The eyes lead a small turn of the head, then return to the broadcast.
             Vector2 gaze = _target * Pulse(t - _glance, .09f, .68f, .8f);
             float attention = Pulse(t - _glance - .08f, .32f, .65f, 1.07f);
             float grip = Pulse(t - _grip, .36f, .67f, 1.45f);
             float blink = Pulse(t - _blink, .07f, .14f, .27f);
+
+            // Tighten the fingers before lifting the mic. The map hand flexes independently.
+            float squeeze = Pulse(t - _grip + .16f, .26f, .56f, 1.42f);
+            float index = Pulse(t - _mapFlex, .38f, .57f, 1.15f);
+            float middle = Pulse(t - _mapFlex - .18f, .44f, .62f, 1.27f);
             _backdrop.RuntimeMaterial.SetVector(Pose, new Vector4(Breath(t), Breath(t - .14f), grip, attention));
             _backdrop.RuntimeMaterial.SetVector(Face, new Vector4(blink, gaze.x, gaze.y, 0f));
+            _backdrop.RuntimeMaterial.SetVector(Hands, new Vector4(squeeze, index, middle, 0f));
         }
 
         private float Breath(float seconds)
@@ -83,6 +95,7 @@ namespace Survive.Menus
             if (!_backdrop || !_backdrop.RuntimeMaterial) return;
             _backdrop.RuntimeMaterial.SetVector(Pose, Vector4.zero);
             _backdrop.RuntimeMaterial.SetVector(Face, Vector4.zero);
+            _backdrop.RuntimeMaterial.SetVector(Hands, Vector4.zero);
         }
     }
 }
