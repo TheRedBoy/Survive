@@ -1,5 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -12,6 +14,70 @@ namespace Survive.Menus.Tests
 {
     public sealed class MenuMinaTests
     {
+        [UnityTest]
+        public IEnumerator MainMenuPlaysARecordingWithReceiverRaisedUntilOverride()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
+                "Assets/Features/Menus/Scenes/MainMenu.unity", new LoadSceneParameters(LoadSceneMode.Single));
+            var mina = Object.FindObjectOfType<MenuMina>();
+            float deadline = Time.unscaledTime + 5f;
+            AudioSource voice;
+            do
+            {
+                yield return null;
+                voice = mina.GetComponent<AudioSource>();
+                Assert.Less(Time.unscaledTime, deadline, "Missing first broadcast");
+            } while (!voice || !voice.isPlaying);
+
+            Assert.IsTrue(AssetDatabase.Contains(voice.clip));
+            Assert.AreEqual(0f, mina.GetComponent<RawImage>().material.GetVector("_MinaHands").w, .001f);
+            mina.SetSpeaking(false);
+            yield return null;
+            Assert.IsNull(mina.GetComponent<AudioSource>());
+        }
+
+        [UnityTest]
+        public IEnumerator EachCycleShufflesFiveLinesWithoutRepeatingAcrossCyclesAndUsesAlternateTakes()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
+                "Assets/Features/Menus/Scenes/MainMenu.unity", new LoadSceneParameters(LoadSceneMode.Single));
+            var mina = Object.FindObjectOfType<MenuMina>();
+            using var settings = new SerializedObject(mina);
+            var lines = settings.FindProperty("_lines");
+            Assert.AreEqual(5, lines.arraySize);
+            var lineOf = new Dictionary<AudioClip, int>();
+            for (int i = 0; i < lines.arraySize; i++)
+            {
+                var takes = lines.GetArrayElementAtIndex(i).FindPropertyRelative("_takes");
+                for (int j = 0; j < takes.arraySize; j++)
+                    lineOf.Add((AudioClip)takes.GetArrayElementAtIndex(j).objectReferenceValue, i);
+            }
+            Assert.AreEqual(7, lineOf.Count);
+
+            // Exercise many cycles deterministically without waiting for real-time playback.
+            var next = typeof(MenuMina).GetMethod("NextClip", BindingFlags.Instance | BindingFlags.NonPublic);
+            var args = new object[] { new System.Random(42) };
+            var heard = new HashSet<AudioClip>();
+            var openers = new HashSet<int>();
+            int previous = -1;
+            for (int cycle = 0; cycle < 20; cycle++)
+            {
+                var played = new HashSet<int>();
+                for (int i = 0; i < lines.arraySize; i++)
+                {
+                    var clip = (AudioClip)next.Invoke(mina, args);
+                    int line = lineOf[clip];
+                    Assert.AreNotEqual(previous, line);
+                    Assert.IsTrue(played.Add(line), "Repeated a line before the cycle completed");
+                    if (i == 0) openers.Add(line);
+                    heard.Add(clip);
+                    previous = line;
+                }
+            }
+            Assert.Greater(openers.Count, 2);
+            CollectionAssert.AreEquivalent(lineOf.Keys, heard);
+        }
+
         [UnityTest]
         public IEnumerator IdleAndBroadcastGestureRunWhilePausedWithRadioDisabled()
         {
@@ -37,6 +103,7 @@ namespace Survive.Menus.Tests
                 Time.timeScale = 0f;
                 radio.enabled = false;
                 mina.enabled = false;
+                mina.ConfigureLines(new AudioClip[][] { null, new AudioClip[] { null } });
                 mina.enabled = true;
                 float start = Time.unscaledTime;
                 Vector4 peak = Vector4.zero;
@@ -96,6 +163,7 @@ namespace Survive.Menus.Tests
                 Assert.IsTrue(middleFlexed, "Expected the middle finger to follow the index finger on the map");
                 Assert.IsTrue(squeezeLed, "Expected the fingers to tighten before the microphone rises");
                 Assert.IsTrue(lifting && speaking && lowering, "Expected lift, sustained speech and return");
+                Assert.IsNull(mina.GetComponent<AudioSource>());
                 Assert.AreEqual(listening, runtime.GetVector("_MinaHands"));
                 mina.enabled = false;
                 Assert.AreSame(runtime, art.material);
@@ -132,8 +200,8 @@ namespace Survive.Menus.Tests
                 settings.FindProperty("_postRoll").floatValue = after;
                 settings.FindProperty("_lowerSeconds").floatValue = lower;
                 settings.FindProperty("_broadcastGap").vector2Value = Vector2.zero;
-                settings.FindProperty("_speakingClip").objectReferenceValue = shortLine;
                 settings.ApplyModifiedPropertiesWithoutUndo();
+                mina.ConfigureLines(new[] { new[] { shortLine } });
                 mina.enabled = true;
                 float start = Time.unscaledTime;
                 foreach (var clip in new[] { shortLine, longLine })
@@ -150,10 +218,7 @@ namespace Survive.Menus.Tests
                     Assert.GreaterOrEqual(played - start, grip + raise + before - .001f);
                     Assert.AreEqual(1f, source.pitch);
                     Assert.IsFalse(source.loop);
-                    // Refresh the serialized enabled flag after activating Mina above.
-                    settings.Update();
-                    settings.FindProperty("_speakingClip").objectReferenceValue = longLine;
-                    settings.ApplyModifiedPropertiesWithoutUndo();
+                    mina.ConfigureLines(new[] { new[] { longLine } });
                     Assert.IsTrue(mina.enabled);
                     float lowerAt = played + clip.length + after;
                     do

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Survive.Menus
@@ -9,8 +10,8 @@ namespace Survive.Menus
         private static readonly int Face = Shader.PropertyToID("_MinaFace");
         private static readonly int Hands = Shader.PropertyToID("_MinaHands");
 
+        [SerializeField] private Line[] _lines;
         [Header("Broadcast (seconds)")]
-        [SerializeField] private AudioClip _speakingClip;
         [SerializeField, Min(0f)] private float _firstBroadcast = 1.64f;
         [SerializeField, Min(.01f)] private float _gripLead = .16f;
         [SerializeField, Min(.01f)] private float _raiseSeconds = .54f;
@@ -46,6 +47,8 @@ namespace Survive.Menus
         [SerializeField] private Motion _middleMotion = new Motion(.44f, .18f, .65f);
 
         private readonly System.Random _random = new System.Random();
+        private readonly List<Line> _remaining = new List<Line>();
+        private Line _lastLine;
         private MenuBackdrop _backdrop;
         private AudioSource _voice;
         private float _start;
@@ -110,6 +113,39 @@ namespace Survive.Menus
             _backdrop.RuntimeMaterial.SetVector(Hands, new Vector4(squeeze, index, middle, 1f - grip));
         }
 
+        public void ConfigureLines(AudioClip[][] lines)
+        {
+            _lines = lines == null ? null : System.Array.ConvertAll(lines, takes => new Line(takes));
+            _remaining.Clear();
+            _lastLine = null;
+        }
+
+        private AudioClip NextClip(System.Random random)
+        {
+            if (_lines == null) return null;
+            if (_remaining.Count == 0)
+            {
+                _remaining.AddRange(_lines);
+                // Put the previous line last so we can exclude it until another line plays.
+                if (_lastLine != null && _remaining.Remove(_lastLine))
+                    _remaining.Add(_lastLine);
+            }
+
+            while (_remaining.Count > 0)
+            {
+                int choices = _remaining.Count;
+                if (choices > 1 && _remaining[choices - 1] == _lastLine) choices--;
+                int index = random.Next(choices);
+                var line = _remaining[index];
+                _remaining.RemoveAt(index);
+                var clip = line?.PickTake(random);
+                if (!clip) continue;
+                _lastLine = line;
+                return clip;
+            }
+            return null;
+        }
+
         // Once connected, the caller owns speech and playback for this instance.
         public void SetSpeaking(bool speaking)
         {
@@ -133,7 +169,8 @@ namespace Survive.Menus
             if (float.IsPositiveInfinity(_lowerAt) && t >= playAt)
             {
                 // Pick the clip once per broadcast. Inspector changes apply to the next line.
-                if (_speakingClip)
+                var clip = NextClip(_random);
+                if (clip)
                 {
                     if (!_voice)
                     {
@@ -141,9 +178,9 @@ namespace Survive.Menus
                         _voice.playOnAwake = false;
                         _voice.pitch = 1f;
                     }
-                    _voice.clip = _speakingClip;
+                    _voice.clip = clip;
                     _voice.Play();
-                    _lowerAt = t + _speakingClip.length + _postRoll;
+                    _lowerAt = t + clip.length + _postRoll;
                 }
                 else
                 {
@@ -187,6 +224,26 @@ namespace Survive.Menus
 
         private float Interval(Vector2 range) =>
             Mathf.Max(0f, Mathf.Lerp(range.x, range.y, (float)_random.NextDouble()));
+
+        [System.Serializable]
+        private sealed class Line
+        {
+            [SerializeField] private AudioClip[] _takes;
+
+            public Line(AudioClip[] takes) => _takes = takes;
+
+            public AudioClip PickTake(System.Random random)
+            {
+                if (_takes == null) return null;
+                // Reservoir sampling gives every assigned take equal odds, ignoring empty slots.
+                AudioClip selected = null;
+                int count = 0;
+                foreach (var take in _takes)
+                    if (take && random.Next(++count) == 0)
+                        selected = take;
+                return selected;
+            }
+        }
 
         [System.Serializable]
         private struct Motion

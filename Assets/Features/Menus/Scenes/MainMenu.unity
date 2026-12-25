@@ -289,7 +289,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8c43a89c870a48388c70b496899a0303, type: 3}
   m_Name:
   m_EditorClassIdentifier:
-  _speakingClip: {fileID: 0}
+  _lines:
+  - _takes:
+    - {fileID: 8300000, guid: f74ef5b7efc937c40ab914ea19f4c55f, type: 3}
+    - {fileID: 8300000, guid: 544cecac6450217458e3abd266f32619, type: 3}
+  - _takes:
+    - {fileID: 8300000, guid: a2dbcb5d6ecdaf348b4910f4b6f299c4, type: 3}
+    - {fileID: 8300000, guid: 4ae330bf7f1216f42afab4e0ceb3f1c0, type: 3}
+  - _takes:
+    - {fileID: 8300000, guid: 0fab0895bb72e2642a10ce49c5cdbb7b, type: 3}
+  - _takes:
+    - {fileID: 8300000, guid: ccfda4db6e9e3464cbbed33c4235bd51, type: 3}
+  - _takes:
+    - {fileID: 8300000, guid: e26203ca0688a554e970fcbd10a05e6d, type: 3}
   _firstBroadcast: 1.64
   _gripLead: 0.16
   _raiseSeconds: 0.54

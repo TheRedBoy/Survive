@@ -61,9 +61,17 @@ namespace Survive.Menus
             art.anchorMin = new Vector2(.325f, 0);
             Region(art, atlas, 566, 0, 1106, 941);
             art.GetComponent<RawImage>().material = smoke;
+            var menuBackdrop = art.gameObject.AddComponent<MenuBackdrop>();
             art.gameObject.AddComponent<MenuRadio>();
             art.gameObject.AddComponent<MenuPower>();
-            art.gameObject.AddComponent<MenuMina>();
+            art.gameObject.AddComponent<MenuMina>().ConfigureLines(new[]
+            {
+                new[] { Voice("01-breach-lite"), Voice("01-breach-raw") },
+                new[] { Voice("04-deny-door-lite"), Voice("04-deny-door-raw") },
+                new[] { Voice("05-radio-cutout-raw") },
+                new[] { Voice("07-generator-dip-lite") },
+                new[] { Voice("08-flank-warning-lite") }
+            });
             var fade = Stretch("Left Fade", background);
             fade.anchorMin = new Vector2(.325f, 0);
             fade.anchorMax = new Vector2(.45f, 1);
@@ -72,7 +80,7 @@ namespace Survive.Menus
             surface.anchorMax = new Vector2(.42f, 1);
             Region(surface, atlas, 0, 0, atlas.width, atlas.height);
             surface.GetComponent<RawImage>().material = paper;
-            var backdrop = new SerializedObject(art.gameObject.AddComponent<MenuBackdrop>());
+            using var backdrop = new SerializedObject(menuBackdrop);
             backdrop.FindProperty("_leftFade").objectReferenceValue = fade;
             backdrop.FindProperty("_paper").objectReferenceValue = surface;
             backdrop.ApplyModifiedPropertiesWithoutUndo();
@@ -92,6 +100,14 @@ namespace Survive.Menus
             AssetDatabase.SaveAssets();
             if (!EditorSceneManager.SaveScene(scene, Root + "/Scenes/MainMenu.unity"))
                 throw new System.IO.IOException("Could not save MainMenu.unity");
+        }
+
+        private static AudioClip Voice(string take)
+        {
+            string path = $"{Root}/Voice/mina-menu-{take}.wav";
+            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+            if (!clip) throw new System.IO.FileNotFoundException("Missing Mina recording", path);
+            return clip;
         }
 
         private static Material MenuMaterial(string name, string shaderName)
