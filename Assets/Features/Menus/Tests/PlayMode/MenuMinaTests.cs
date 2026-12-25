@@ -90,14 +90,14 @@ namespace Survive.Menus.Tests
         }
 
         [UnityTest]
-        public IEnumerator EachCycleShufflesFourSelectedRecordingsWithoutRepeatingAcrossCycles()
+        public IEnumerator EachCycleShufflesThreeSelectedRecordingsWithoutRepeatingAcrossCycles()
         {
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
                 "Assets/Features/Menus/Scenes/MainMenu.unity", new LoadSceneParameters(LoadSceneMode.Single));
             var mina = Object.FindObjectOfType<MenuMina>();
             using var settings = new SerializedObject(mina);
             var lines = settings.FindProperty("_lines");
-            var expected = new[] { "01-breach-lite", "04-deny-door-lite", "05-radio-cutout-raw", "08-flank-warning-lite" };
+            var expected = new[] { "04-deny-door-lite", "05-radio-cutout-raw", "08-flank-warning-lite" };
             Assert.AreEqual(expected.Length, lines.arraySize);
             var clips = new AudioClip[expected.Length];
             for (int i = 0; i < lines.arraySize; i++)
@@ -107,7 +107,7 @@ namespace Survive.Menus.Tests
                 clips[i] = (AudioClip)takes.GetArrayElementAtIndex(0).objectReferenceValue;
                 Assert.AreEqual($"Assets/Features/Menus/Voice/mina-menu-{expected[i]}.wav", AssetDatabase.GetAssetPath(clips[i]));
             }
-            Assert.AreEqual(clips[2], settings.FindProperty("_radioCutout").objectReferenceValue);
+            Assert.AreEqual(clips[1], settings.FindProperty("_radioCutout").objectReferenceValue);
 
             // Exercise many cycles deterministically without waiting for real-time playback.
             var next = typeof(MenuMina).GetMethod("NextClip", BindingFlags.Instance | BindingFlags.NonPublic);

@@ -291,8 +291,6 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   _lines:
   - _takes:
-    - {fileID: 8300000, guid: f74ef5b7efc937c40ab914ea19f4c55f, type: 3}
-  - _takes:
     - {fileID: 8300000, guid: a2dbcb5d6ecdaf348b4910f4b6f299c4, type: 3}
   - _takes:
     - {fileID: 8300000, guid: 0fab0895bb72e2642a10ce49c5cdbb7b, type: 3}

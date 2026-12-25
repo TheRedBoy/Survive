@@ -68,7 +68,6 @@ namespace Survive.Menus
             var radioCutout = Voice("05-radio-cutout-raw");
             mina.ConfigureLines(new[]
             {
-                new[] { Voice("01-breach-lite") },
                 new[] { Voice("04-deny-door-lite") },
                 new[] { radioCutout },
                 new[] { Voice("08-flank-warning-lite") }
