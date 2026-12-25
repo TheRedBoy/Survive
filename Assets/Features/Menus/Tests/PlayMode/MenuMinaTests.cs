@@ -37,45 +37,93 @@ namespace Survive.Menus.Tests
         }
 
         [UnityTest]
-        public IEnumerator EachCycleShufflesFiveLinesWithoutRepeatingAcrossCyclesAndUsesAlternateTakes()
+        public IEnumerator RadioCutoutDropsTwiceAndMinaChecksTheReceiverBetweenPhrases()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
+                "Assets/Features/Menus/Scenes/MainMenu.unity", new LoadSceneParameters(LoadSceneMode.Single));
+            var mina = Object.FindObjectOfType<MenuMina>();
+            var art = mina.GetComponent<RawImage>().material;
+            using var settings = new SerializedObject(mina);
+            var clip = (AudioClip)settings.FindProperty("_radioCutout").objectReferenceValue;
+            mina.ConfigureLines(new[] { new[] { clip } });
+            float deadline = Time.unscaledTime + 5f;
+            AudioSource voice;
+            do
+            {
+                yield return null;
+                voice = mina.GetComponent<AudioSource>();
+                Assert.Less(Time.unscaledTime, deadline);
+            } while (!voice || !voice.isPlaying);
+
+            int drops = 0, checks = 0;
+            deadline = Time.unscaledTime + clip.length + 1f;
+            while (voice.isPlaying)
+            {
+                Assert.Less(Time.unscaledTime, deadline);
+                var face = art.GetVector("_MinaFace");
+                var hand = art.GetVector("_MinaHands");
+                if (voice.volume < .01f && drops == checks)
+                {
+                    Assert.Less(face.w, -.95f);
+                    drops++;
+                }
+                if (face.w > .95f && checks < drops)
+                {
+                    Assert.AreEqual(1f, voice.volume);
+                    Assert.Less(face.y, -1.5f);
+                    Assert.Greater(face.z, 1.5f);
+                    Assert.Greater(hand.w, .2f);
+                    Assert.Less(hand.x, .2f);
+                    checks++;
+                }
+                yield return null;
+            }
+            Assert.AreEqual(2, drops);
+            Assert.AreEqual(2, checks);
+            Assert.AreEqual(1f, voice.volume);
+            Assert.AreEqual(0f, art.GetVector("_MinaHands").w, .001f);
+            Assert.AreEqual(0f, art.GetVector("_MinaFace").w);
+        }
+
+        [UnityTest]
+        public IEnumerator EachCycleShufflesFourSelectedRecordingsWithoutRepeatingAcrossCycles()
         {
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
                 "Assets/Features/Menus/Scenes/MainMenu.unity", new LoadSceneParameters(LoadSceneMode.Single));
             var mina = Object.FindObjectOfType<MenuMina>();
             using var settings = new SerializedObject(mina);
             var lines = settings.FindProperty("_lines");
-            Assert.AreEqual(5, lines.arraySize);
-            var lineOf = new Dictionary<AudioClip, int>();
+            var expected = new[] { "01-breach-lite", "04-deny-door-lite", "05-radio-cutout-raw", "08-flank-warning-lite" };
+            Assert.AreEqual(expected.Length, lines.arraySize);
+            var clips = new AudioClip[expected.Length];
             for (int i = 0; i < lines.arraySize; i++)
             {
                 var takes = lines.GetArrayElementAtIndex(i).FindPropertyRelative("_takes");
-                for (int j = 0; j < takes.arraySize; j++)
-                    lineOf.Add((AudioClip)takes.GetArrayElementAtIndex(j).objectReferenceValue, i);
+                Assert.AreEqual(1, takes.arraySize);
+                clips[i] = (AudioClip)takes.GetArrayElementAtIndex(0).objectReferenceValue;
+                Assert.AreEqual($"Assets/Features/Menus/Voice/mina-menu-{expected[i]}.wav", AssetDatabase.GetAssetPath(clips[i]));
             }
-            Assert.AreEqual(7, lineOf.Count);
+            Assert.AreEqual(clips[2], settings.FindProperty("_radioCutout").objectReferenceValue);
 
             // Exercise many cycles deterministically without waiting for real-time playback.
             var next = typeof(MenuMina).GetMethod("NextClip", BindingFlags.Instance | BindingFlags.NonPublic);
             var args = new object[] { new System.Random(42) };
-            var heard = new HashSet<AudioClip>();
-            var openers = new HashSet<int>();
-            int previous = -1;
+            var openers = new HashSet<AudioClip>();
+            AudioClip previous = null;
             for (int cycle = 0; cycle < 20; cycle++)
             {
-                var played = new HashSet<int>();
+                var played = new AudioClip[clips.Length];
                 for (int i = 0; i < lines.arraySize; i++)
                 {
                     var clip = (AudioClip)next.Invoke(mina, args);
-                    int line = lineOf[clip];
-                    Assert.AreNotEqual(previous, line);
-                    Assert.IsTrue(played.Add(line), "Repeated a line before the cycle completed");
-                    if (i == 0) openers.Add(line);
-                    heard.Add(clip);
-                    previous = line;
+                    Assert.AreNotEqual(previous, clip);
+                    played[i] = clip;
+                    previous = clip;
                 }
+                openers.Add(played[0]);
+                CollectionAssert.AreEquivalent(clips, played);
             }
             Assert.Greater(openers.Count, 2);
-            CollectionAssert.AreEquivalent(lineOf.Keys, heard);
         }
 
         [UnityTest]

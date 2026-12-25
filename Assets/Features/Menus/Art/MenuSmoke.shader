@@ -9,7 +9,7 @@ Shader "Survive/Menu Smoke"
         [HideInInspector] _RadioPulse ("Radio pulse", Range(0, 1)) = 0
         [HideInInspector] _PowerDip ("Room power dip", Range(0, 1)) = 0
         [HideInInspector] _MinaPose ("Breath, follow, grip, attention", Vector) = (0,0,0,0)
-        [HideInInspector] _MinaFace ("Blink and gaze", Vector) = (0,0,0,0)
+        [HideInInspector] _MinaFace ("Blink, gaze and radio response", Vector) = (0,0,0,0)
         [HideInInspector] _MinaHands ("Mic squeeze, map index, map middle, mic lowering", Vector) = (0,0,0,0)
         [HideInInspector] _LampTimeOverride ("Lamp preview time", Float) = -1
     }
@@ -208,7 +208,7 @@ Shader "Survive/Menu Smoke"
                 if (p.y > 330)
                 {
                     if (p.y >= 550)
-                        art.rgb = ApplyRadio(art.rgb, p, _RadioPulse);
+                        art.rgb = ApplyRadio(art.rgb, p, saturate(_RadioPulse + _MinaFace.w));
                     return art;
                 }
                 UNITY_BRANCH

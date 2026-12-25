@@ -11,6 +11,13 @@ namespace Survive.Menus
         private static readonly int Hands = Shader.PropertyToID("_MinaHands");
 
         [SerializeField] private Line[] _lines;
+        [Header("Radio fault (fractions of clip length)")]
+        [SerializeField] private AudioClip _radioCutout;
+        [SerializeField, Range(0f, 1f)] private float _firstCut = .071f;
+        [SerializeField, Range(0f, 1f)] private float _secondCut = .626f;
+        [SerializeField] private Motion _signalLoss = new Motion(.004f, .015f, .004f);
+        [SerializeField] private Motion _checkRadio = new Motion(.022f, .055f, .038f);
+
         [Header("Broadcast (seconds)")]
         [SerializeField, Min(0f)] private float _firstBroadcast = 1.64f;
         [SerializeField, Min(.01f)] private float _gripLead = .16f;
@@ -106,10 +113,26 @@ namespace Survive.Menus
             UpdateReceiver(t);
             float squeeze = Mathf.SmoothStep(0f, 1f, _gesture / _gripLead);
             float grip = Mathf.SmoothStep(0f, 1f, (_gesture - _gripLead) / _raiseSeconds);
+            float signal = 0f;
+            if (_radioCutout && _voice && _voice.clip == _radioCutout && _voice.isPlaying)
+            {
+                float progress = (float)_voice.timeSamples / _radioCutout.samples;
+                float elapsed = progress - (progress >= _secondCut ? _secondCut : _firstCut);
+                float loss = _signalLoss.Sample(elapsed);
+                _voice.volume = 1f - loss;
+
+                // Follow the interruption with a glance and a small release of the push-to-talk grip.
+                float check = _checkRadio.Sample(elapsed - _signalLoss.Duration);
+                gaze = Vector2.Lerp(gaze, new Vector2(-2f, 2f), check);
+                attention = Mathf.Lerp(attention, 1f, check);
+                grip *= 1f - .32f * check;
+                squeeze *= 1f - .9f * check;
+                signal = check - loss;
+            }
             float index = _indexMotion.Sample(t - _mapFlex);
             float middle = _middleMotion.Sample(t - _mapFlex - _middleDelay);
             _backdrop.RuntimeMaterial.SetVector(Pose, new Vector4(Breath(t), Breath(t - _scarfDelay), grip, attention));
-            _backdrop.RuntimeMaterial.SetVector(Face, new Vector4(blink, gaze.x, gaze.y, 0f));
+            _backdrop.RuntimeMaterial.SetVector(Face, new Vector4(blink, gaze.x, gaze.y, signal));
             _backdrop.RuntimeMaterial.SetVector(Hands, new Vector4(squeeze, index, middle, 1f - grip));
         }
 
@@ -179,6 +202,7 @@ namespace Survive.Menus
                         _voice.pitch = 1f;
                     }
                     _voice.clip = clip;
+                    _voice.volume = 1f;
                     _voice.Play();
                     _lowerAt = t + clip.length + _postRoll;
                 }
@@ -248,9 +272,9 @@ namespace Survive.Menus
         [System.Serializable]
         private struct Motion
         {
-            [SerializeField, Min(.01f)] private float _rise;
+            [SerializeField, Min(.001f)] private float _rise;
             [SerializeField, Min(0f)] private float _hold;
-            [SerializeField, Min(.01f)] private float _fall;
+            [SerializeField, Min(.001f)] private float _fall;
 
             public Motion(float rise, float hold, float fall)
             {

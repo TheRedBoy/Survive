@@ -64,14 +64,18 @@ namespace Survive.Menus
             var menuBackdrop = art.gameObject.AddComponent<MenuBackdrop>();
             art.gameObject.AddComponent<MenuRadio>();
             art.gameObject.AddComponent<MenuPower>();
-            art.gameObject.AddComponent<MenuMina>().ConfigureLines(new[]
+            var mina = art.gameObject.AddComponent<MenuMina>();
+            var radioCutout = Voice("05-radio-cutout-raw");
+            mina.ConfigureLines(new[]
             {
-                new[] { Voice("01-breach-lite"), Voice("01-breach-raw") },
-                new[] { Voice("04-deny-door-lite"), Voice("04-deny-door-raw") },
-                new[] { Voice("05-radio-cutout-raw") },
-                new[] { Voice("07-generator-dip-lite") },
+                new[] { Voice("01-breach-lite") },
+                new[] { Voice("04-deny-door-lite") },
+                new[] { radioCutout },
                 new[] { Voice("08-flank-warning-lite") }
             });
+            using var minaSettings = new SerializedObject(mina);
+            minaSettings.FindProperty("_radioCutout").objectReferenceValue = radioCutout;
+            minaSettings.ApplyModifiedPropertiesWithoutUndo();
             var fade = Stretch("Left Fade", background);
             fade.anchorMin = new Vector2(.325f, 0);
             fade.anchorMax = new Vector2(.45f, 1);
