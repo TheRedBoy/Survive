@@ -39,6 +39,12 @@ namespace Survive.Menus
             var atlas = AssetDatabase.LoadAssetAtPath<Texture2D>(atlasPath);
             if (atlas.width != 1672 || atlas.height != 941) throw new System.IO.InvalidDataException(atlasPath);
             var smoke = MenuMaterial("Smoke", "Survive/Menu Smoke");
+            const string expressionsPath = Root + "/Art/MinaExpressions.png";
+            var expressions = AssetDatabase.LoadAssetAtPath<Texture2D>(expressionsPath);
+            if (!expressions || expressions.width != 960 || expressions.height != 540)
+                throw new System.IO.InvalidDataException(expressionsPath);
+            smoke.SetTexture("_MinaExpressions", expressions);
+            EditorUtility.SetDirty(smoke);
             var paper = MenuMaterial("Paper", "Survive/Menu Paper");
             var title = MenuMaterial("Title", "Survive/Menu Paper");
             title.SetFloat("_Title", 1);

@@ -3,6 +3,7 @@ Shader "Survive/Menu Smoke"
     Properties
     {
         [PerRendererData] _MainTex ("Menu artwork", 2D) = "white" {}
+        [NoScaleOffset] _MinaExpressions ("Mina mouth poses", 2D) = "white" {}
         _RiseSpeed ("Smoke rise speed", Range(0, 2)) = 1
         _FlameStrength ("Flame strength", Range(0, 1)) = 0.9
         _Density ("Smoke density", Range(0, 1)) = 0.55
@@ -28,7 +29,7 @@ Shader "Survive/Menu Smoke"
             #pragma target 3.0
             #include "UnityCG.cginc"
 
-            sampler2D _MainTex;
+            sampler2D _MainTex, _MinaExpressions;
             half _Density, _RiseSpeed, _FlameStrength;
             half _RadioPulse;
             half _PowerDip;
@@ -196,18 +197,16 @@ Shader "Survive/Menu Smoke"
                 float2 p = float2(i.uv.x, 1 - i.uv.y) * float2(1672, 941);
                 // Pose in artwork space so cropping never changes the rig or lighting.
                 float2 source = MinaSourcePixel(p, _MinaPose, _MinaHands);
-                half facialLight = 1;
-                float2 lip = 0;
                 UNITY_BRANCH
                 if (_MinaSpeech.w > 0 && source.x > 1216 && source.x < 1336 &&
-                    source.y > 335 && source.y < 501)
-                    source = MinaSpeechPixel(source, _MinaSpeech.xyz, _MinaExpression, facialLight, lip);
+                    source.y > 335 && source.y < 420)
+                    source = MinaExpressionPixel(source, _MinaExpression);
                 float2 uv = i.uv + (source - p) / float2(1672, -941);
                 fixed4 art = tex2D(_MainTex, uv);
                 UNITY_BRANCH
-                if (lip.x > 0)
-                    art.rgb = lerp(art.rgb, MinaArtSample(float2(1275, lip.y)), lip.x);
-                art.rgb *= facialLight;
+                if (_MinaSpeech.w > 0 && source.x > 1254 && source.x < 1309 &&
+                    source.y > 451 && source.y < 500)
+                    art.rgb = ApplyMinaMouth(art.rgb, source, _MinaSpeech.xyz);
                 UNITY_BRANCH
                 if (any(_MinaFace.xyz != 0))
                     art.rgb = ApplyMinaEyes(art.rgb, source, _MinaFace.x, _MinaFace.yz);

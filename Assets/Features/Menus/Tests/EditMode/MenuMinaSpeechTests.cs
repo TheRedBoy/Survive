@@ -39,21 +39,58 @@ namespace Survive.Menus.Tests
                 }
 
                 var closed = Render(new Vector4(0, 0, 0, 1));
+                var barelyOpen = Render(new Vector4(.08f, 0, 0, 1));
                 var open = Render(new Vector4(1, 0, 0, 1));
-                var rounded = Render(new Vector4(1, 1, 0, 1));
-                var spread = Render(new Vector4(1, 0, 1, 1));
-                // A vertical yellow streak used to bridge the lip and chin at closure.
+                var rounded = Render(new Vector4(.75f, .8f, 0, 1));
+                var speaking = Render(new Vector4(.6f, 0, .4f, 1));
                 var parting = Render(new Vector4(.25f, .2f, 0, 1));
-                foreach (var pose in new[] { closed, parting })
+                var sheet = AssetDatabase.LoadAssetAtPath<Texture2D>(root + "Art/MinaExpressions.png");
+                Assert.AreEqual(sheet, material.GetTexture("_MinaExpressions"));
+                Assert.AreEqual(960, sheet.width);
+                Assert.AreEqual(540, sheet.height);
+
+                // Compare the entire contact zone, including the chin and the painted
+                // highlights. The artist's parting pose intentionally has a bright glint.
+                var reference = RenderTexture.GetTemporary(960, 540, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
+                try
                 {
-                    for (int y = 474; y <= 479; y++)
-                    for (int x = 1267; x <= 1270; x++)
-                        Assert.Less(pose[(940 - y) * 1672 + x].g, 120, $"Lip glint at {x},{y}");
+                    Graphics.Blit(sheet, reference);
+                    RenderTexture.active = reference;
+                    frame.ReadPixels(new Rect(0, 0, 960, 540), 0, 0, false);
+                    var samples = frame.GetPixels32();
+                    var poses = new[] { closed, parting, speaking, rounded, open };
+                    for (int i = 0; i < poses.Length; i++)
+                    {
+                        int worst = 0;
+                        for (int y = 459; y <= 488; y++)
+                        for (int x = 1261; x <= 1298; x++)
+                        {
+                            if (x < 1259 + .52f * (y - 461)) continue;
+                            var expected = samples[(539 - (y - 330)) * 1672 + (i + 1) * 160 + x - 1200];
+                            var actual = poses[i][(940 - y) * 1672 + x];
+                            worst = Mathf.Max(worst, Mathf.Abs(actual.r - expected.r));
+                            worst = Mathf.Max(worst, Mathf.Abs(actual.g - expected.g));
+                            worst = Mathf.Max(worst, Mathf.Abs(actual.b - expected.b));
+                        }
+                        Assert.LessOrEqual(worst, 3, $"Artwork mismatch in mouth column {i + 1}");
+                    }
+                }
+                finally
+                {
+                    RenderTexture.active = previous;
+                    RenderTexture.ReleaseTemporary(reference);
+                }
+                foreach (var pose in new[] { closed, barelyOpen, parting })
+                {
+                    int row = (940 - 482) * 1672;
+                    int skin = Mathf.Min(pose[row + 1269].r, pose[row + 1275].r);
+                    for (int x = 1270; x <= 1274; x++)
+                        Assert.Greater(pose[row + x].r, skin * .45f, $"Chin notch at {x},482");
                 }
                 int Teeth(Color32[] pixels) => Blue(pixels, 1272, 465, 10, 3);
                 Assert.Greater(Teeth(open), 0);
                 Assert.Less(Teeth(closed), Teeth(open) * .35f);
-                Assert.Less(Teeth(rounded), Teeth(spread) * .65f);
+                Assert.Less(Teeth(barelyOpen), Teeth(open) * .35f);
                 Assert.Less(Blue(open, 1275, 470, 7, 4), Blue(closed, 1275, 470, 7, 4));
 
                 var alarm = new Vector4(1, 0, .3f, 1);
