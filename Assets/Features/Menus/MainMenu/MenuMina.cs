@@ -119,9 +119,8 @@ namespace Survive.Menus
                 float progress = (float)_voice.timeSamples / _radioCutout.samples;
                 float elapsed = progress - (progress >= _secondCut ? _secondCut : _firstCut);
                 float loss = _signalLoss.Sample(elapsed);
-                _voice.volume = 1f - loss;
 
-                // Follow the interruption with a glance and a small release of the push-to-talk grip.
+                // Follow the LED dip with a glance and a small release of the push-to-talk grip.
                 float check = _checkRadio.Sample(elapsed - _signalLoss.Duration);
                 gaze = Vector2.Lerp(gaze, new Vector2(-2f, 2f), check);
                 attention = Mathf.Lerp(attention, 1f, check);
@@ -202,7 +201,6 @@ namespace Survive.Menus
                         _voice.pitch = 1f;
                     }
                     _voice.clip = clip;
-                    _voice.volume = 1f;
                     _voice.Play();
                     _lowerAt = t + clip.length + _postRoll;
                 }

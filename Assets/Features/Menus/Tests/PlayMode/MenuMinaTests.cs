@@ -37,7 +37,7 @@ namespace Survive.Menus.Tests
         }
 
         [UnityTest]
-        public IEnumerator RadioCutoutDropsTwiceAndMinaChecksTheReceiverBetweenPhrases()
+        public IEnumerator RadioCutoutPlaysAtFullVolumeWhileMinaChecksTheReceiverTwice()
         {
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
                 "Assets/Features/Menus/Scenes/MainMenu.unity", new LoadSceneParameters(LoadSceneMode.Single));
@@ -56,20 +56,23 @@ namespace Survive.Menus.Tests
             } while (!voice || !voice.isPlaying);
 
             int drops = 0, checks = 0;
+            int lastSample = 0;
             deadline = Time.unscaledTime + clip.length + 1f;
             while (voice.isPlaying)
             {
                 Assert.Less(Time.unscaledTime, deadline);
+                Assert.AreSame(clip, voice.clip);
+                Assert.IsFalse(voice.mute);
+                Assert.AreEqual(1f, voice.volume);
+                int sample = voice.timeSamples;
+                Assert.GreaterOrEqual(sample, lastSample);
+                lastSample = sample;
                 var face = art.GetVector("_MinaFace");
                 var hand = art.GetVector("_MinaHands");
-                if (voice.volume < .01f && drops == checks)
-                {
-                    Assert.Less(face.w, -.95f);
+                if (face.w < -.95f && drops == checks)
                     drops++;
-                }
                 if (face.w > .95f && checks < drops)
                 {
-                    Assert.AreEqual(1f, voice.volume);
                     Assert.Less(face.y, -1.5f);
                     Assert.Greater(face.z, 1.5f);
                     Assert.Greater(hand.w, .2f);
@@ -78,6 +81,7 @@ namespace Survive.Menus.Tests
                 }
                 yield return null;
             }
+            Assert.Greater(lastSample, clip.samples * .95f, "Playback ended early");
             Assert.AreEqual(2, drops);
             Assert.AreEqual(2, checks);
             Assert.AreEqual(1f, voice.volume);
