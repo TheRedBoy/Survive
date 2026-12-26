@@ -403,6 +403,9 @@ MonoBehaviour:
   _broadcastGap: {x: 5, y: 11}
   _breathSeconds: 2.4
   _scarfDelay: 0.14
+  _hairSwayPixels: 1.4
+  _hairFlinchPixels: 3.8
+  _hairResponse: 0.24
   _firstBlink: 1.8
   _blinkInterval: {x: 3, y: 7}
   _blinkMotion:

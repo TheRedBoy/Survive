@@ -24,7 +24,9 @@ float2 MinaLowerReceiver(float2 p, float amount)
     // narrow shadow outside each edge into the gap below the hair and chin.
     // A fixed-width fade here would drag the mouth or leave a second grille.
     float top = (p.y - 443) / (8 + travel.y);
-    float bevel = (p.y - 454 + .6 * (p.x - 1195)) / (6 + travel.y + .6 * travel.x);
+    // Keep the bevel's stretch inside the shadow below the swinging curl.
+    float gap = 5 * (1 - smoothstep(1179, 1196, p.x));
+    float bevel = (p.y - 454 - gap + .6 * (p.x - 1195)) / (6 - gap + travel.y + .6 * travel.x);
     float chin = (1243 + .63 * (p.y - 451) - p.x) / (2 + .63 * travel.y - travel.x);
     float side = (1295 - p.x) / (22 - travel.x);
     float grip = saturate(min(min(top, bevel), min(chin, side)));
@@ -39,6 +41,30 @@ float2 MinaLowerReceiver(float2 p, float amount)
     float2 forearm = float2(-elbow.y, elbow.x) * (wristTravel.x / 106);
     travel = lerp(travel, forearm, blend);
     return p - travel * (grip * left * (1 - smoothstep(655, 707, p.y)));
+}
+
+// Work in the painted head's coordinates so the roots follow every pose.
+float2 MinaHairPixel(float2 p, float4 travel)
+{
+    if (p.x < 1220)
+    {
+        // The rim-lit curl bends back towards the mic above the loose tip.
+        float bend = smoothstep(300, 444, p.y);
+        float outer = smoothstep(1160, 1176, p.x);
+        float inner = 1220 - 26 * smoothstep(410, 451, p.y);
+        float weight = outer * (1 - smoothstep(inner - 11, inner, p.x));
+        return p - travel.xy * (bend * weight * (1 - smoothstep(460, 478, p.y)));
+    }
+
+    // The swept fringe runs just above her eyebrow. Its free end has less
+    // travel than the hanging lock at the ear.
+    float fringeY = min(359, 311 + .95 * (p.x - 1260));
+    float fringe = smoothstep(1260, 1314, p.x) * (1 - smoothstep(1320, 1360, p.x));
+    fringe *= 1 - smoothstep(3, 14, abs(p.y - fringeY));
+    float templeX = 1342 + 48 * smoothstep(355, 435, p.y);
+    float temple = smoothstep(345, 440, p.y) * (1 - smoothstep(450, 480, p.y));
+    temple *= 1 - smoothstep(12, 30, abs(p.x - templeX));
+    return p - travel.zw * (temple + .32 * fringe);
 }
 
 float2 MinaSourcePixel(float2 p, float4 pose, float4 hands)

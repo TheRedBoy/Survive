@@ -85,6 +85,16 @@ namespace Survive.Menus.Tests
                 Check(peak, "Elbow and desk", new RectInt(1120, 710, 210, 45), 0, 0);
                 Check(peak, "Watch and map hand", new RectInt(1335, 712, 230, 143), 0, 0);
 
+                material.SetVector("_MinaHair", new Vector4(3, -1, -2, 1));
+                var sway = Render(Vector4.zero);
+                Landmark(sway, "Loose curl tip", 1182, 447, 3, -1);
+                Landmark(sway, "Temple lock", 1390, 441, -2, 1);
+                Check(sway, "Hair roots", new RectInt(1210, 265, 85, 35), 0, 0);
+                Check(sway, "Eyes and lips", new RectInt(1225, 376, 99, 114), 0, 0);
+                Check(sway, "Headscarf", new RectInt(1422, 356, 49, 100), 0, 0);
+                Check(sway, "Mic", new RectInt(1194, 455, 44, 32), 0, 0);
+                material.SetVector("_MinaHair", Vector4.zero);
+
                 material.SetVector("_MinaHands", new Vector4(1, 1, 1, 0));
                 var flex = Render(Vector4.zero);
                 Check(flex, "Mic squeeze", new RectInt(1240, 490, 14, 14), 0, 2);
@@ -104,7 +114,7 @@ namespace Survive.Menus.Tests
                 Landmark(listen, "Lowered fingers", 1221, 559, -11.3f, 25f);
                 Landmark(listen, "Cord plug", 1245, 617, -3.9f, 22.5f);
                 Check(listen, "Mouth", new RectInt(1269, 452, 39, 33), 0, 0);
-                Check(listen, "Loose curl", new RectInt(1170, 423, 14, 36), 0, 0);
+                Check(listen, "Loose curl", new RectInt(1170, 423, 14, 43), 0, 0);
                 Check(listen, "Elbow and cable base", new RectInt(1110, 710, 155, 32), 0, 0);
                 Check(listen, "Watch and map hand", new RectInt(1335, 712, 230, 143), 0, 0);
 
