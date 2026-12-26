@@ -159,8 +159,8 @@ Shader "Survive/Menu Smoke"
             #include "MenuLamp.cginc"
             #include "MenuRadio.cginc"
             #include "MenuDebris.cginc"
-            #include "MenuMinaBody.cginc"
             #include "MenuMinaEyes.cginc"
+            #include "MenuMinaBody.cginc"
             #include "MenuMinaSpeech.cginc"
 
             // Distances in original artwork pixels, positive inside the window.
@@ -219,7 +219,8 @@ Shader "Survive/Menu Smoke"
             fixed4 ShadeBackdrop(Varyings i, float2 pixel, float2 p, half dip)
             {
                 // Pose in artwork space so cropping never changes the rig or lighting.
-                float2 source = MinaSourcePixel(p, _MinaPose, _MinaHands);
+                float2 receiver;
+                float2 source = MinaSourcePixel(p, _MinaPose, _MinaHands, receiver);
                 UNITY_BRANCH
                 if (_Blast.z != 0 && p.x > 585 && p.x < 960 && p.y > 735 && p.y < 907)
                     source = RattleBrass(p, _Blast.z);
@@ -237,6 +238,9 @@ Shader "Survive/Menu Smoke"
                 UNITY_BRANCH
                 if (blink > 0 || any(_MinaFace.yz != 0))
                     art.rgb = ApplyMinaEyes(art.rgb, source, blink, _MinaFace.yz);
+                UNITY_BRANCH
+                if (p.x > 1140 && p.x < 1295 && p.y > 430 && p.y < 585)
+                    art.rgb = CompositeReceiver(art.rgb, source, receiver);
                 art *= i.tint;
                 float time = _Time.y;
                 if (p.y > 330 && p.y < 550)

@@ -20,15 +20,6 @@ float2 MinaLowerReceiver(float2 p, float amount)
     float s = .125 * amount * amount;
     float c = sqrt(1 - s * s);
     float2 travel = wristTravel + (1 - c) * joint + s * float2(joint.y, -joint.x);
-    // Project travel onto the top and bevels of the mic. Expand only the
-    // narrow shadow outside each edge into the gap below the hair and chin.
-    // A fixed-width fade here would drag the mouth or leave a second grille.
-    float top = (p.y - 443) / (8 + travel.y);
-    float bevel = (p.y - 454 + .6 * (p.x - 1195)) / (6 + travel.y + .6 * travel.x);
-    float chin = (1243 + .63 * (p.y - 451) - p.x) / (2 + .63 * travel.y - travel.x);
-    float side = (1295 - p.x) / (22 - travel.x);
-    float grip = saturate(min(min(top, bevel), min(chin, side)));
-
     // Keep the books clear of the wrist. The cable moves with its plug
     // then compresses toward the desk alongside the planted forearm.
     float wrist = smoothstep(550, 588, p.y);
@@ -38,11 +29,12 @@ float2 MinaLowerReceiver(float2 p, float amount)
     float2 elbow = p - float2(1176, 690);
     float2 forearm = float2(-elbow.y, elbow.x) * (wristTravel.x / 106);
     travel = lerp(travel, forearm, blend);
-    return p - travel * (grip * left * (1 - smoothstep(655, 707, p.y)));
+    return p - travel * (left * (1 - smoothstep(655, 707, p.y)));
 }
 
-float2 MinaSourcePixel(float2 p, float4 pose, float4 hands)
+float2 MinaSourcePixel(float2 p, float4 pose, float4 hands, out float2 receiver)
 {
+    receiver = p;
     UNITY_BRANCH
     if (p.y >= 755 && p.y < 850 && p.x >= 1325 && p.x < 1518)
     {
@@ -54,10 +46,6 @@ float2 MinaSourcePixel(float2 p, float4 pose, float4 hands)
 
     UNITY_BRANCH
     if (p.x < 1110 || p.y < 198 || p.y >= 710) return p;
-
-    UNITY_BRANCH
-    if (hands.w > 0 && p.x > 1140 && p.x < 1295 && p.y > 443)
-        p = MinaLowerReceiver(p, hands.w);
 
     // Trace the two arcs at the top of the hood and shoulder. Fade through
     // their outlines so the hard vertical lines in the window stay straight.
@@ -93,25 +81,65 @@ float2 MinaSourcePixel(float2 p, float4 pose, float4 hands)
     float sleeve = smoothstep(1510, 1575, p.x) * smoothstep(510, 631, p.y);
     motion *= 1 - sleeve;
 
-    // Move the receiver and fingers together. Rotate the forearm around
-    // the planted elbow by a small angle, blending at the wrist and cuff.
-    float2 grip = float2(2 * pose.z, -pose.y);
-    float2 elbow = p - float2(1176, 690);
-    float2 forearm = float2(-elbow.y, elbow.x) * (.018 * pose.z);
-    float2 arm = lerp(grip, forearm, smoothstep(580, 665, p.y));
-    // Track the receiver bevel during a flinch so it cannot pull down the upper lip.
-    float2 bevelPoint = p - float2(-3, 3) * _Blast.w;
-    float edge = min(1272, 1244 + .67 * (bevelPoint.y - 452));
-    float hand = smoothstep(431, 452, p.y) * (1 - smoothstep(-3, 10, bevelPoint.x - edge));
-    motion = lerp(motion, arm, hand);
-    float2 source = p - weight * motion;
-
-    // Squeeze in receiver space so the fingertip follows the moving grip.
+    float2 body = p - weight * motion;
     UNITY_BRANCH
-    if (source.x > 1195 && source.x < 1270 && source.y > 480 && source.y < 514)
+    if (p.x <= 1140 || p.x >= 1295 || p.y <= 430) return body;
+
+    // Keep the forearm and grip on a separate sampling path. Lowering the
+    // radio must never change where we sample the face or the scarf.
+    float2 q = hands.w > 0 ? MinaLowerReceiver(p, hands.w) : p;
+    float2 grip = float2(2 * pose.z, -pose.y);
+    float2 elbow = q - float2(1176, 690);
+    float2 forearm = float2(-elbow.y, elbow.x) * (.018 * pose.z);
+    float2 arm = lerp(grip, forearm, smoothstep(580, 665, q.y));
+    receiver = q - arm * (1 - smoothstep(603, 710, q.y));
+    if (receiver.x > 1195 && receiver.x < 1270 && receiver.y > 480 && receiver.y < 514)
     {
-        float squeeze = MinaFingerWeight(source - float2(1248, 497), float2(-1, 0));
-        source.y -= 2 * hands.x * squeeze;
+        float squeeze = MinaFingerWeight(receiver - float2(1248, 497), float2(-1, 0));
+        receiver.y -= 2 * hands.x * squeeze;
     }
-    return source;
+
+    // Below the fingers the sleeve rejoins the jacket at the planted elbow.
+    float sleeveBlend = smoothstep(1140, 1160, p.x) * (1 - smoothstep(1273, 1295, p.x));
+    return lerp(body, receiver, sleeveBlend * smoothstep(553, 585, p.y));
+}
+
+// Signed inset of the microphone cap, grille and gripping hand. Trace the
+// painted contour in receiver coordinates so the matte rotates with it.
+float ReceiverInset(float2 p)
+{
+    float top = max(450.4, 451.6 - .21 * (p.x - 1220));
+    top = max(top, 456.8 - .49 * (p.x - 1200));
+    float cap = min(p.y - top, .83 * (p.x - 1191) + .55 * (p.y - 462));
+    float left = 1185.4 + .011 * (p.y - 479) * (p.y - 479);
+    left = min(left, max(1177, 1190 - 1.15 * (p.y - 502)));
+    float right = min(1239 + 1.8 * (p.y - 451), 1246 + .63 * (p.y - 455));
+    right = min(right, 1272);
+    return min(cap, min(p.x - left, right - p.x));
+}
+
+half3 CompositeReceiver(half3 art, float2 body, float2 receiver)
+{
+    float front = ReceiverInset(receiver);
+    float cover = smoothstep(-.8, .8, front);
+    cover = max(cover, smoothstep(515, 545, receiver.y) *
+        smoothstep(1140, 1160, receiver.x) * (1 - smoothstep(1272, 1295, receiver.x)));
+
+    // Continue the painted scarf fold through the part hidden in the atlas.
+    // The fold follows the portrait, even when the grip passes in front.
+    float hole = smoothstep(-2, -.3, ReceiverInset(body));
+    if (hole > 0 && cover < 1)
+    {
+        float depth = max(0, body.y - 448);
+        float2 fold = float2(body.x - depth * (.42 + .003 * depth), 448 - .08 * depth);
+        fold.x = clamp(fold.x, 1196, 1239 - .05 * depth);
+        half3 cloth = MinaArtSample(fold);
+        half3 wall = MinaArtSample(float2(1157 + .45 * (body.x - 1177), body.y));
+        cloth = lerp(wall, cloth, smoothstep(1186, 1216, body.x));
+        half3 jacket = MinaArtSample(float2(1280 + .22 * max(-20, body.x - 1250), 534 + .46 * (body.y - 506)));
+        float hem = body.y - .54 * max(-10, body.x - 1250);
+        cloth = lerp(cloth, jacket, smoothstep(485, 520, hem));
+        art = lerp(art, cloth * lerp(.45, .92, smoothstep(0, 12, -front)), hole);
+    }
+    return lerp(art, MinaArtSample(receiver), cover);
 }
