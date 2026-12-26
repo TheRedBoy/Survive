@@ -9,8 +9,6 @@ namespace Survive.Menus
         private static readonly int Pose = Shader.PropertyToID("_MinaPose");
         private static readonly int Face = Shader.PropertyToID("_MinaFace");
         private static readonly int Hands = Shader.PropertyToID("_MinaHands");
-        private static readonly int Hair = Shader.PropertyToID("_MinaHair");
-        private static readonly int Blast = Shader.PropertyToID("_Blast");
 
         private static readonly int Speech = Shader.PropertyToID("_MinaSpeech");
         private static readonly int Expression = Shader.PropertyToID("_MinaExpression");
@@ -47,11 +45,6 @@ namespace Survive.Menus
         [SerializeField, Min(1f)] private float _breathSeconds = 2.4f;
         [SerializeField, Min(0f)] private float _scarfDelay = .14f;
 
-        [Header("Hair")]
-        [SerializeField, Range(0f, 4f)] private float _hairSwayPixels = 1.4f;
-        [SerializeField, Range(0f, 4f)] private float _hairFlinchPixels = 3.8f;
-        [SerializeField, Range(.05f, .5f)] private float _hairResponse = .24f;
-
         [Header("Eyes and head (seconds)")]
         [SerializeField, Min(0f)] private float _firstBlink = 1.8f;
         [SerializeField] private Vector2 _blinkInterval = new Vector2(3f, 7f);
@@ -78,8 +71,6 @@ namespace Survive.Menus
         private Vector4[] _frames;
         private Vector4 _mouth;
         private Vector4 _expression;
-        private Vector2 _curl, _temple;
-        private Vector2 _curlVelocity, _templeVelocity;
         private MenuBackdrop _backdrop;
         private AudioSource _voice;
         private AudioSource _signals;
@@ -177,31 +168,9 @@ namespace Survive.Menus
             }
             float index = _indexMotion.Sample(t - _mapFlex);
             float middle = _middleMotion.Sample(t - _mapFlex - _middleDelay);
-            float headBreath = Breath(t - _scarfDelay);
-            UpdateHair(headBreath, attention);
-            _backdrop.RuntimeMaterial.SetVector(Pose, new Vector4(Breath(t), headBreath, grip, attention));
+            _backdrop.RuntimeMaterial.SetVector(Pose, new Vector4(Breath(t), Breath(t - _scarfDelay), grip, attention));
             _backdrop.RuntimeMaterial.SetVector(Face, new Vector4(blink, gaze.x, gaze.y, signal));
             _backdrop.RuntimeMaterial.SetVector(Hands, new Vector4(squeeze, index, middle, 1f - grip));
-        }
-
-        private void UpdateHair(float breath, float attention)
-        {
-            var material = _backdrop.RuntimeMaterial;
-            float flinch = material.GetVector(Blast).w * _hairFlinchPixels;
-            // Follow the head in artwork space, then subtract its travel so only
-            // the lag and rebound are added to the already moving portrait.
-            Vector2 travel = new Vector2(-.33f, 1f) * flinch
-                + new Vector2(-1f, .5f) * (attention * _hairSwayPixels);
-            float sway = breath * _hairSwayPixels;
-            float dt = Time.unscaledDeltaTime;
-            _curl = Vector2.SmoothDamp(_curl, travel + new Vector2(-1f, .3f) * sway,
-                ref _curlVelocity, _hairResponse, Mathf.Infinity, dt);
-            _temple = Vector2.SmoothDamp(_temple, travel + new Vector2(.7f, .2f) * sway,
-                ref _templeVelocity, .68f * _hairResponse, Mathf.Infinity, dt);
-
-            Vector2 curl = Vector2.ClampMagnitude(_curl - travel, 4f);
-            Vector2 temple = Vector2.ClampMagnitude(_temple - travel, 4f);
-            material.SetVector(Hair, new Vector4(curl.x, curl.y, temple.x, temple.y));
         }
 
         private void UpdatePerformance(bool playing, float progress, float grip)
@@ -401,9 +370,7 @@ namespace Survive.Menus
             ReleaseVoice();
             ClearPerformance();
             _mouth = _expression = Vector4.zero;
-            _curl = _temple = _curlVelocity = _templeVelocity = Vector2.zero;
             if (!_backdrop || !_backdrop.RuntimeMaterial) return;
-            _backdrop.RuntimeMaterial.SetVector(Hair, Vector4.zero);
             _backdrop.RuntimeMaterial.SetVector(Speech, Vector4.zero);
             _backdrop.RuntimeMaterial.SetVector(Expression, Vector4.zero);
             _backdrop.RuntimeMaterial.SetVector(Pose, Vector4.zero);

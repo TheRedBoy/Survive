@@ -12,7 +12,6 @@ Shader "Survive/Menu Smoke"
         [HideInInspector] _BlastAftermath ("Light dip, debris progress and seed", Vector) = (0,0,0,0)
         [HideInInspector] _Blast ("Camera sample XY, brass travel, flinch", Vector) = (0,0,0,0)
         [HideInInspector] _MinaPose ("Breath, follow, grip, attention", Vector) = (0,0,0,0)
-        [HideInInspector] _MinaHair ("Loose curl and temple displacement", Vector) = (0,0,0,0)
         [HideInInspector] _MinaFace ("Blink, gaze and radio response", Vector) = (0,0,0,0)
         [HideInInspector] _MinaSpeech ("Jaw, rounding, spread, enabled", Vector) = (0,0,0,0)
         [HideInInspector] _MinaExpression ("Lift, furrow, asymmetry, widening", Vector) = (0,0,0,0)
@@ -37,7 +36,7 @@ Shader "Survive/Menu Smoke"
             half _RadioPulse;
             half _PowerDip;
             float4 _Blast, _BlastAftermath;
-            float4 _MinaPose, _MinaFace, _MinaHands, _MinaHair;
+            float4 _MinaPose, _MinaFace, _MinaHands;
             float4 _MinaSpeech, _MinaExpression;
             float _LampTimeOverride;
             struct Varyings { float4 position : SV_POSITION; float2 uv : TEXCOORD0; fixed4 tint : COLOR; };
@@ -220,12 +219,7 @@ Shader "Survive/Menu Smoke"
             fixed4 ShadeBackdrop(Varyings i, float2 pixel, float2 p, half dip)
             {
                 // Pose in artwork space so cropping never changes the rig or lighting.
-                // Add the duck to the rig so the receiver follows but both elbows stay planted.
-                float4 pose = _MinaPose + _Blast.w * float4(-1, -3, -1.5, 3);
-                float2 source = MinaSourcePixel(p, pose, _MinaHands);
-                UNITY_BRANCH
-                if (source.x > 1160 && source.x < 1420 && source.y > 300 && source.y < 480)
-                    source = MinaHairPixel(source, _MinaHair);
+                float2 source = MinaSourcePixel(p, _MinaPose, _MinaHands);
                 UNITY_BRANCH
                 if (_Blast.z != 0 && p.x > 585 && p.x < 960 && p.y > 735 && p.y < 907)
                     source = RattleBrass(p, _Blast.z);

@@ -45,6 +45,9 @@ namespace Survive.Menus.Tests
                 Assert.Less(Error(1073, 585, -3, 2), 1, "Radio lens");
                 Assert.Less(Error(1532, 735, -3, 2), 1, "Planted watch");
                 Assert.Less(Error(867, 795, -1, 1), 1, "Brass");
+                Assert.Less(Error(1173, 380, -3, 2), 1, "Bright forelock edge");
+                Assert.Less(Error(1200, 300, -3, 2), 1, "Bright hood edge");
+                Assert.Less(Error(1325, 208, -3, 2), 1, "Window mullion above hood");
                 Assert.Less(Error(1279, 471, -6, 11), 1, "Speaking lips");
                 Assert.Less(Error(1219, 476, -6, 5), 1, "Receiver");
                 Assert.Less(Error(1530, 423, -3, 7), 1, "Shoulder");
