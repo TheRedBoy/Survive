@@ -242,6 +242,7 @@ GameObject:
   - component: {fileID: 1995237855}
   - component: {fileID: 1995237856}
   - component: {fileID: 1995237857}
+  - component: {fileID: 1995237858}
   m_Layer: 0
   m_Name: Mina
   m_TagString: Untagged
@@ -277,6 +278,33 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   _firstDelay: 5
   _interval: {x: 14, y: 28}
+--- !u!114 &1995237858
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 158011694}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2aed05a2338742db88ef88582241d919, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  _mina: {fileID: 1995237857}
+  _clip: {fileID: 8300000, guid: fb48b2fb0e7c4295b5e0e1d676397d76, type: 3}
+  _volume: 0.5
+  _broadcastVolume: 0.25
+  _cutoffHz: 2200
+  _firstDelay: {x: 10, y: 16}
+  _interval: {x: 25, y: 50}
+  _onset: 0.16
+  _shakeDuration: 1.1
+  _rattleDelay: 0.045
+  _flinchDelay: 0.09
+  _flinchRise: 0.085
+  _recovery: 0.67
+  _shakePixels: {x: 2.4, y: 2.7}
+  _rattlePixels: 3.3
 --- !u!114 &1995237857
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -309,6 +337,27 @@ MonoBehaviour:
     _emotion: 3
     _intensity: 1
     _accent: 6
+    _checkRadio: 0
+    _tracks: []
+  - _takes:
+    - {fileID: 8300000, guid: 53bc1f6ab4354091ad67229218aedcff, type: 3}
+    _emotion: 7
+    _intensity: 1
+    _accent: 6
+    _checkRadio: 0
+    _tracks: []
+  - _takes:
+    - {fileID: 8300000, guid: e7f2f0862d944e549d1f22f038f09f74, type: 3}
+    _emotion: 8
+    _intensity: 1
+    _accent: 9
+    _checkRadio: 0
+    _tracks: []
+  - _takes:
+    - {fileID: 8300000, guid: 9d33cd0c706a471da2f2b42e24491023, type: 3}
+    _emotion: 6
+    _intensity: 1
+    _accent: 1
     _checkRadio: 0
     _tracks: []
   _acting:

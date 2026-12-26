@@ -9,6 +9,7 @@ Shader "Survive/Menu Smoke"
         _Density ("Smoke density", Range(0, 1)) = 0.55
         [HideInInspector] _RadioPulse ("Radio pulse", Range(0, 1)) = 0
         [HideInInspector] _PowerDip ("Room power dip", Range(0, 1)) = 0
+        [HideInInspector] _Blast ("Camera sample XY, brass travel, flinch", Vector) = (0,0,0,0)
         [HideInInspector] _MinaPose ("Breath, follow, grip, attention", Vector) = (0,0,0,0)
         [HideInInspector] _MinaFace ("Blink, gaze and radio response", Vector) = (0,0,0,0)
         [HideInInspector] _MinaSpeech ("Jaw, rounding, spread, enabled", Vector) = (0,0,0,0)
@@ -33,6 +34,7 @@ Shader "Survive/Menu Smoke"
             half _Density, _RiseSpeed, _FlameStrength;
             half _RadioPulse;
             half _PowerDip;
+            float4 _Blast;
             float4 _MinaPose, _MinaFace, _MinaHands;
             float4 _MinaSpeech, _MinaExpression;
             float _LampTimeOverride;
@@ -192,24 +194,51 @@ Shader "Survive/Menu Smoke"
                 return lerp(art, art * residual, _PowerDip * room);
             }
 
+            // Feather the travel of each casing through its contact shadow.
+            float BrassWeight(float2 p, float2 center, float2 axis, float extent)
+            {
+                float2 d = p - center;
+                float along = abs(dot(d, axis)) - extent;
+                float across = abs(dot(d, float2(-axis.y, axis.x))) - 12;
+                return 1 - smoothstep(0, 8, max(along, across));
+            }
+
+            float2 RattleBrass(float2 p, float travel)
+            {
+                float roll = BrassWeight(p, float2(867, 795), float2(.98, -.20), 35);
+                roll += .65 * BrassWeight(p, float2(912, 765), float2(.98, .18), 33);
+                roll += .8 * BrassWeight(p, float2(634, 801), float2(.98, -.19), 35);
+                roll += .5 * BrassWeight(p, float2(702, 832), float2(.98, .18), 33);
+                roll += .9 * BrassWeight(p, float2(804, 852), float2(.71, -.71), 25);
+                roll += .7 * BrassWeight(p, float2(863, 875), float2(.97, .24), 33);
+                return p - float2(travel, -abs(travel) * .5) * roll;
+            }
+
             fixed4 frag(Varyings i) : SV_Target
             {
-                float2 p = float2(i.uv.x, 1 - i.uv.y) * float2(1672, 941);
+                float2 pixel = float2(i.uv.x, 1 - i.uv.y) * float2(1672, 941);
+                float2 p = pixel + _Blast.xy;
                 // Pose in artwork space so cropping never changes the rig or lighting.
-                float2 source = MinaSourcePixel(p, _MinaPose, _MinaHands);
+                // Add the duck to the rig so the receiver follows but both elbows stay planted.
+                float4 pose = _MinaPose + _Blast.w * float4(-.6, -2, -1, 2);
+                float2 source = MinaSourcePixel(p, pose, _MinaHands);
+                UNITY_BRANCH
+                if (_Blast.z != 0 && p.x > 585 && p.x < 960 && p.y > 735 && p.y < 907)
+                    source = RattleBrass(p, _Blast.z);
                 UNITY_BRANCH
                 if (_MinaSpeech.w > 0 && source.x > 1216 && source.x < 1336 &&
                     source.y > 335 && source.y < 420)
                     source = MinaExpressionPixel(source, _MinaExpression);
-                float2 uv = i.uv + (source - p) / float2(1672, -941);
-                fixed4 art = tex2D(_MainTex, uv);
+                float2 uv = i.uv + (source - pixel) / float2(1672, -941);
+                fixed4 art = tex2D(_MainTex, saturate(uv));
                 UNITY_BRANCH
                 if (_MinaSpeech.w > 0 && source.x > 1254 && source.x < 1309 &&
                     source.y > 451 && source.y < 500)
                     art.rgb = ApplyMinaMouth(art.rgb, source, _MinaSpeech.xyz);
+                float blink = max(_MinaFace.x, smoothstep(.3, .85, _Blast.w));
                 UNITY_BRANCH
-                if (any(_MinaFace.xyz != 0))
-                    art.rgb = ApplyMinaEyes(art.rgb, source, _MinaFace.x, _MinaFace.yz);
+                if (blink > 0 || any(_MinaFace.yz != 0))
+                    art.rgb = ApplyMinaEyes(art.rgb, source, blink, _MinaFace.yz);
                 art *= i.tint;
                 float time = _Time.y;
                 if (p.y > 330 && p.y < 550)

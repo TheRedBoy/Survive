@@ -104,31 +104,44 @@ namespace Survive.Menus.Tests
         }
 
         [UnityTest]
-        public IEnumerator EachCycleShufflesThreeSelectedRecordingsWithoutRepeatingAcrossCycles()
+        public IEnumerator EachCycleShufflesSelectedRecordingsWithoutRepeatingAcrossCycles()
         {
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
                 "Assets/Features/Menus/Scenes/MainMenu.unity", new LoadSceneParameters(LoadSceneMode.Single));
             var mina = Object.FindObjectOfType<MenuMina>();
             using var settings = new SerializedObject(mina);
             var lines = settings.FindProperty("_lines");
-            var expected = new[] { "04-deny-door-lite", "05-radio-cutout-raw", "08-flank-warning-lite" };
+            var expected = new (string Take, VoiceEmotion Emotion, VoiceEmotion Accent, bool CheckRadio)[]
+            {
+                ("04-deny-door-lite", VoiceEmotion.Determined, VoiceEmotion.Angry, false),
+                ("05-radio-cutout-raw", VoiceEmotion.Confused, VoiceEmotion.Frustrated, true),
+                ("08-flank-warning-lite", VoiceEmotion.Alarmed, VoiceEmotion.Urgent, false),
+                ("09-shelter-call-lite", VoiceEmotion.Calm, VoiceEmotion.Urgent, false),
+                ("10-aban-school-lite", VoiceEmotion.Sad, VoiceEmotion.Scared, false),
+                ("11-defense-call-lite", VoiceEmotion.Urgent, VoiceEmotion.Determined, false)
+            };
             Assert.AreEqual(expected.Length, lines.arraySize);
             var clips = new AudioClip[expected.Length];
             for (int i = 0; i < lines.arraySize; i++)
             {
-                var takes = lines.GetArrayElementAtIndex(i).FindPropertyRelative("_takes");
+                var line = lines.GetArrayElementAtIndex(i);
+                var takes = line.FindPropertyRelative("_takes");
                 Assert.AreEqual(1, takes.arraySize);
                 clips[i] = (AudioClip)takes.GetArrayElementAtIndex(0).objectReferenceValue;
-                Assert.AreEqual($"Assets/Features/Menus/Voice/mina-menu-{expected[i]}.wav", AssetDatabase.GetAssetPath(clips[i]));
-            }
-            var emotions = new[] { VoiceEmotion.Determined, VoiceEmotion.Confused, VoiceEmotion.Alarmed };
-            var accents = new[] { VoiceEmotion.Angry, VoiceEmotion.Frustrated, VoiceEmotion.Urgent };
-            for (int i = 0; i < lines.arraySize; i++)
-            {
-                var line = lines.GetArrayElementAtIndex(i);
-                Assert.AreEqual((int)emotions[i], line.FindPropertyRelative("_emotion").intValue);
-                Assert.AreEqual((int)accents[i], line.FindPropertyRelative("_accent").intValue);
-                Assert.AreEqual(i == 1, line.FindPropertyRelative("_checkRadio").boolValue);
+                Assert.AreEqual($"Assets/Features/Menus/Voice/mina-menu-{expected[i].Take}.wav", AssetDatabase.GetAssetPath(clips[i]));
+                Assert.AreEqual((int)expected[i].Emotion, line.FindPropertyRelative("_emotion").intValue);
+                Assert.AreEqual((int)expected[i].Accent, line.FindPropertyRelative("_accent").intValue);
+                Assert.AreEqual(expected[i].CheckRadio, line.FindPropertyRelative("_checkRadio").boolValue);
+                var track = line.FindPropertyRelative("_tracks").GetArrayElementAtIndex(0);
+                Assert.AreEqual(clips[i], track.FindPropertyRelative("Clip").objectReferenceValue);
+                var frames = track.FindPropertyRelative("Frames");
+                bool animated = false;
+                for (int j = 0; j < frames.arraySize && !animated; j++)
+                {
+                    var pose = frames.GetArrayElementAtIndex(j).vector4Value;
+                    animated = pose.x > .1f && pose.w > .1f;
+                }
+                Assert.IsTrue(animated, $"Missing lip movement and emphasis for {clips[i].name}");
             }
 
             // Exercise many cycles deterministically without waiting for real-time playback.

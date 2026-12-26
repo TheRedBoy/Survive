@@ -74,11 +74,18 @@ namespace Survive.Menus
             mina.ConfigureLines(
                 new VoiceLine(Voice("04-deny-door-lite"), VoiceEmotion.Determined, VoiceEmotion.Angry),
                 new VoiceLine(Voice("05-radio-cutout-raw"), VoiceEmotion.Confused, VoiceEmotion.Frustrated, checkRadio: true),
-                new VoiceLine(Voice("08-flank-warning-lite"), VoiceEmotion.Alarmed, VoiceEmotion.Urgent));
+                new VoiceLine(Voice("08-flank-warning-lite"), VoiceEmotion.Alarmed, VoiceEmotion.Urgent),
+                new VoiceLine(Voice("09-shelter-call-lite"), VoiceEmotion.Calm, VoiceEmotion.Urgent),
+                new VoiceLine(Voice("10-aban-school-lite"), VoiceEmotion.Sad, VoiceEmotion.Scared),
+                new VoiceLine(Voice("11-defense-call-lite"), VoiceEmotion.Urgent, VoiceEmotion.Determined));
             const string streetPath = Root + "/Audio/StreetBattle.mp3";
             var battle = AssetDatabase.LoadAssetAtPath<AudioClip>(streetPath);
             if (!battle) throw new System.IO.FileNotFoundException("Missing street ambience", streetPath);
             camera.gameObject.AddComponent<MenuStreetAmbience>().Configure(mina, battle);
+            const string explosionPath = Root + "/Audio/Explosion.mp3";
+            var explosion = AssetDatabase.LoadAssetAtPath<AudioClip>(explosionPath);
+            if (!explosion) throw new System.IO.FileNotFoundException("Missing explosion", explosionPath);
+            art.gameObject.AddComponent<MenuExplosion>().Configure(mina, explosion);
             using var radio = new SerializedObject(mina);
             foreach (var cue in new[] { ("_press", "RadioPress"), ("_release", "RadioRelease") })
             {
