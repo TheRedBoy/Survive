@@ -2,11 +2,11 @@ using UnityEngine;
 
 namespace Survive.Menus
 {
-    [DisallowMultipleComponent]
+    [DisallowMultipleComponent, RequireComponent(typeof(AudioSource), typeof(AudioLowPassFilter))]
     public sealed class MenuStreetAmbience : MonoBehaviour
     {
-        [SerializeField] private MenuMina _mina;
-        [SerializeField] private AudioClip _clip;
+        [SerializeField] private MenuBroadcast _broadcast;
+        [SerializeField] private MenuAudioConfig _config;
         [SerializeField, Range(0f, 1f)] private float _volume = .65f;
         [SerializeField, Range(0f, 1f)] private float _broadcastVolume = .36f;
         [SerializeField, Range(10f, 22000f)] private float _cutoffHz = 1800f;
@@ -18,22 +18,16 @@ namespace Survive.Menus
         private float _appliedCutoff;
         private float _level;
 
-        public void Configure(MenuMina mina, AudioClip clip)
+        public void Configure(MenuBroadcast broadcast, MenuAudioConfig config)
         {
-            _mina = mina;
-            _clip = clip;
+            _broadcast = broadcast;
+            _config = config;
         }
 
         private void Awake()
         {
-            // A filter on the camera's listener would also muffle Mina.
-            var street = new GameObject("Street Battle");
-            street.transform.SetParent(transform, false);
-            _street = street.AddComponent<AudioSource>();
-            _street.playOnAwake = false;
-            _street.loop = true;
-            _street.spatialBlend = 0f;
-            _filter = street.AddComponent<AudioLowPassFilter>();
+            _street = GetComponent<AudioSource>();
+            _filter = GetComponent<AudioLowPassFilter>();
             ApplyCutoff();
         }
 
@@ -46,8 +40,8 @@ namespace Survive.Menus
 
         private void OnEnable()
         {
-            if (!_clip) return;
-            _street.clip = _clip;
+            if (!_config || !_config.Street) return;
+            _street.clip = _config.Street;
             _level = _volume;
             _street.volume = 0f;
             _street.Play();
@@ -57,7 +51,7 @@ namespace Survive.Menus
         {
             ApplyCutoff();
             if (!_street.clip) return;
-            bool duck = _mina && _mina.IsBroadcasting;
+            bool duck = _broadcast && _broadcast.IsBroadcasting;
             float target = duck ? Mathf.Min(_broadcastVolume, _volume) : _volume;
             float seconds = target < _level ? _duckSeconds : _fadeSeconds;
             _level = Mathf.MoveTowards(_level, target, _volume * Time.unscaledDeltaTime / seconds);

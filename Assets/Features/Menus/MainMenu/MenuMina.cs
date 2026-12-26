@@ -1,9 +1,8 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Survive.Menus
 {
-    [DisallowMultipleComponent, RequireComponent(typeof(MenuBackdrop))]
+    [DisallowMultipleComponent, RequireComponent(typeof(MenuBackdrop), typeof(MenuBroadcast))]
     public sealed class MenuMina : MonoBehaviour
     {
         private static readonly int Pose = Shader.PropertyToID("_MinaPose");
@@ -13,33 +12,13 @@ namespace Survive.Menus
         private static readonly int Speech = Shader.PropertyToID("_MinaSpeech");
         private static readonly int Expression = Shader.PropertyToID("_MinaExpression");
 
-        [SerializeField] private VoiceLine[] _lines;
         [SerializeField] private FacialActing _acting = new FacialActing();
         [SerializeField, Min(.001f)] private float _expressionResponse = .095f;
         [SerializeField, Min(.001f)] private float _mouthResponse = .024f;
-        [Header("Push to talk")]
-        [SerializeField] private AudioClip _press;
-        [SerializeField] private AudioClip _release;
-        [SerializeField, Range(0f, 1f)] private float _signalVolume = .45f;
 
-        [Header("Radio fault (fractions of clip length)")]
-        [SerializeField, Range(0f, 1f)] private float _firstCut = .071f;
-        [SerializeField, Range(0f, 1f)] private float _secondCut = .626f;
+        [Header("Radio reaction (fractions of clip length)")]
         [SerializeField] private Motion _signalLoss = new Motion(.004f, .015f, .004f);
         [SerializeField] private Motion _checkRadio = new Motion(.022f, .055f, .038f);
-
-        [Header("Broadcast (seconds)")]
-        [SerializeField, Min(0f)] private float _firstBroadcast = 1.64f;
-        [SerializeField, Min(.01f)] private float _gripLead = .16f;
-        [SerializeField, Min(.01f)] private float _raiseSeconds = .54f;
-        [SerializeField, Min(.01f)] private float _lowerSeconds = .68f;
-        [SerializeField, Min(0f)] private float _preRoll = .15f;
-        [SerializeField, Min(0f)] private float _postRoll = .15f;
-        [SerializeField, Min(0f)] private float _firstSilentSeconds = 1.36f;
-        [SerializeField, Tooltip("Silent preview duration range after the first broadcast.")]
-        private Vector2 _speakingSeconds = new Vector2(1.1f, 2.5f);
-        [SerializeField, Tooltip("Rest after fully lowering the receiver.")]
-        private Vector2 _broadcastGap = new Vector2(5f, 11f);
 
         [Header("Breathing")]
         [SerializeField, Min(1f)] private float _breathSeconds = 2.4f;
@@ -64,47 +43,24 @@ namespace Survive.Menus
         [SerializeField] private Motion _middleMotion = new Motion(.44f, .18f, .65f);
 
         private readonly System.Random _random = new System.Random();
-        private readonly List<VoiceLine> _remaining = new List<VoiceLine>();
-        private VoiceLine _lastLine;
-        private VoiceLine _performing;
-        private AudioClip _selected;
-        private Vector4[] _frames;
+        private MenuBroadcast _broadcast;
         private Vector4 _mouth;
         private Vector4 _expression;
         private MenuBackdrop _backdrop;
-        private AudioSource _voice;
-        private AudioSource _signals;
-        private bool _keyed;
         private float _start;
         private float _blink;
         private float _glance;
         private float _mapFlex;
         private bool _secondBlink;
         private Vector2 _target;
-        private float _broadcastStart;
-        private float _lowerAt;
-        private float _gesture;
-        private bool _first;
-        private bool? _speaking;
-
-        // Make room for the first syllable as the receiver comes up.
-        internal bool IsBroadcasting => isActiveAndEnabled && (_speaking ?? (_selected && _gesture > 0f));
 
         private void Awake()
         {
             _backdrop = GetComponent<MenuBackdrop>();
-#if UNITY_EDITOR
-            BakeSpeech();
-#endif
+            _broadcast = GetComponent<MenuBroadcast>();
         }
 
-#if UNITY_EDITOR
-        public void BakeSpeech()
-        {
-            if (_lines == null) return;
-            foreach (var line in _lines) line?.Bake();
-        }
-#endif
+        public void SetSpeaking(bool speaking) => _broadcast.SetSpeaking(speaking);
 
         private void OnEnable()
         {
@@ -113,10 +69,7 @@ namespace Survive.Menus
             _secondBlink = false;
             _glance = _firstGlance;
             _target = new Vector2(2f, -.8f);
-            _broadcastStart = _firstBroadcast;
-            _lowerAt = float.PositiveInfinity;
-            _first = true;
-            _gesture = 0f;
+            _broadcast.Begin();
             _mapFlex = _firstMapFlex;
             if (_backdrop.RuntimeMaterial)
                 _backdrop.RuntimeMaterial.SetVector(Hands, new Vector4(0f, 0f, 0f, 1f));
@@ -144,18 +97,14 @@ namespace Survive.Menus
             float attention = _headMotion.Sample(t - _glance - _headDelay);
             float blink = _blinkMotion.Sample(t - _blink);
 
-            UpdateReceiver(t);
-            float squeeze = Mathf.SmoothStep(0f, 1f, _gesture / _gripLead);
-            if (_selected && !_keyed && t >= _lowerAt)
-                squeeze *= 1f - Mathf.SmoothStep(0f, 1f, (t - _lowerAt) / _gripLead);
-            float grip = Mathf.SmoothStep(0f, 1f, (_gesture - _gripLead) / _raiseSeconds);
+            _broadcast.Advance(t);
+            float squeeze = _broadcast.Squeeze;
+            float grip = _broadcast.Grip;
             float signal = 0f;
-            bool playing = _performing != null && _voice && _voice.isPlaying;
-            float progress = playing ? (float)_voice.timeSamples / _voice.clip.samples : 0f;
-            UpdatePerformance(playing, progress, grip);
-            if (playing && _performing.CheckRadio)
+            UpdatePerformance(_broadcast.SpeechFrame, _broadcast.Performing, grip);
+            float elapsed = _broadcast.RadioElapsed;
+            if (!float.IsPositiveInfinity(elapsed))
             {
-                float elapsed = progress - (progress >= _secondCut ? _secondCut : _firstCut);
                 float loss = _signalLoss.Sample(elapsed);
 
                 // Follow the LED dip with a glance and a small release of the push-to-talk grip.
@@ -173,10 +122,9 @@ namespace Survive.Menus
             _backdrop.RuntimeMaterial.SetVector(Hands, new Vector4(squeeze, index, middle, 1f - grip));
         }
 
-        private void UpdatePerformance(bool playing, float progress, float grip)
+        private void UpdatePerformance(Vector4 frame, VoiceLine line, float grip)
         {
-            var frame = playing ? VoiceLine.Sample(_frames, progress) : Vector4.zero;
-            var target = _performing != null ? _performing.Expression(_acting, frame.w) * grip : Vector4.zero;
+            var target = line != null ? line.Expression(_acting, frame.w) * grip : Vector4.zero;
             float dt = Time.unscaledDeltaTime;
             _expression = Vector4.Lerp(_expression, target, 1f - Mathf.Exp(-dt / _expressionResponse));
             frame.w = 1f;
@@ -184,150 +132,6 @@ namespace Survive.Menus
             _mouth.w = 1f;
             _backdrop.RuntimeMaterial.SetVector(Speech, _mouth);
             _backdrop.RuntimeMaterial.SetVector(Expression, _expression);
-        }
-
-        public void ConfigureLines(params VoiceLine[] lines)
-        {
-            _lines = lines;
-            _remaining.Clear();
-            _lastLine = null;
-        }
-
-        private AudioClip NextClip(System.Random random)
-        {
-            if (_lines == null) return null;
-            if (_remaining.Count == 0)
-            {
-                _remaining.AddRange(_lines);
-                // Put the previous line last so we can exclude it until another line plays.
-                if (_lastLine != null && _remaining.Remove(_lastLine))
-                    _remaining.Add(_lastLine);
-            }
-
-            while (_remaining.Count > 0)
-            {
-                int choices = _remaining.Count;
-                if (choices > 1 && _remaining[choices - 1] == _lastLine) choices--;
-                int index = random.Next(choices);
-                var line = _remaining[index];
-                _remaining.RemoveAt(index);
-                var clip = line?.PickTake(random);
-                if (!clip) continue;
-                _lastLine = line;
-                return clip;
-            }
-            return null;
-        }
-
-        // Once connected, the caller owns speech and playback for this instance.
-        public void SetSpeaking(bool speaking)
-        {
-            _speaking = speaking;
-            if (_signals) _signals.Stop();
-            ClearPerformance();
-            ReleaseVoice();
-        }
-
-        private void PlaySignal(AudioClip cue)
-        {
-            if (!cue) return;
-            if (!_signals)
-            {
-                var child = new GameObject("Radio Signals");
-                child.transform.SetParent(transform, false);
-                _signals = child.AddComponent<AudioSource>();
-                _signals.playOnAwake = false;
-            }
-            _signals.volume = _signalVolume;
-            _signals.clip = cue;
-            _signals.Play();
-        }
-
-        private void UpdateReceiver(float t)
-        {
-            float duration = _gripLead + _raiseSeconds;
-            if (_speaking.HasValue)
-            {
-                float step = Time.unscaledDeltaTime;
-                if (!_speaking.Value && _gesture > _gripLead)
-                    step *= _raiseSeconds / _lowerSeconds;
-                _gesture = Mathf.MoveTowards(_gesture, _speaking.Value ? duration : 0f, step);
-                return;
-            }
-
-            // Choose at grip onset so the expression can lead the first syllable.
-            if (t >= _broadcastStart && !_selected && float.IsPositiveInfinity(_lowerAt))
-            {
-                _selected = NextClip(_random);
-                _performing = _selected ? _lastLine : null;
-                _frames = _performing?.FramesFor(_selected);
-            }
-            // Key once per message. A mid-line radio check is only a visual reaction.
-            if (_selected && !_keyed && float.IsPositiveInfinity(_lowerAt) &&
-                t >= _broadcastStart + _gripLead && !(_signals && _signals.isPlaying))
-            {
-                _keyed = true;
-                PlaySignal(_press);
-            }
-            float playAt = _broadcastStart + duration + _preRoll;
-            if (float.IsPositiveInfinity(_lowerAt) && t >= playAt && !(_signals && _signals.isPlaying))
-            {
-                var clip = _selected;
-                if (clip)
-                {
-                    if (!_voice)
-                    {
-                        _voice = gameObject.AddComponent<AudioSource>();
-                        _voice.playOnAwake = false;
-                        _voice.pitch = 1f;
-                    }
-                    _voice.clip = clip;
-                    _voice.Play();
-                    _lowerAt = t + clip.length + _postRoll;
-                }
-                else
-                {
-                    ReleaseVoice();
-                    _lowerAt = playAt + (_first ? _firstSilentSeconds : Interval(_speakingSeconds)) + _postRoll;
-                }
-                _first = false;
-            }
-
-            float lowering = t - _lowerAt;
-            if (_keyed && lowering >= 0f && !(_voice && _voice.isPlaying))
-            {
-                _keyed = false;
-                PlaySignal(_release);
-            }
-            if (lowering >= _lowerSeconds + _gripLead)
-            {
-                ClearPerformance();
-                _broadcastStart = t + Interval(_broadcastGap);
-                _lowerAt = float.PositiveInfinity;
-                _gesture = 0f;
-            }
-            else if (lowering >= _lowerSeconds)
-                _gesture = _gripLead - (lowering - _lowerSeconds);
-            else if (lowering >= 0f)
-                _gesture = duration - _raiseSeconds * lowering / _lowerSeconds;
-            else
-                _gesture = Mathf.Clamp(t - _broadcastStart, 0f, duration);
-        }
-
-        private void ClearPerformance()
-        {
-            _keyed = false;
-            _selected = null;
-            _performing = null;
-            _frames = null;
-        }
-
-        private void ReleaseVoice()
-        {
-            if (!_voice) return;
-            _voice.Stop();
-            Destroy(_voice);
-            _voice = null;
         }
 
         private float Breath(float seconds)
@@ -366,9 +170,7 @@ namespace Survive.Menus
 
         private void OnDisable()
         {
-            if (_signals) _signals.Stop();
-            ReleaseVoice();
-            ClearPerformance();
+            if (_broadcast) _broadcast.End();
             _mouth = _expression = Vector4.zero;
             if (!_backdrop || !_backdrop.RuntimeMaterial) return;
             _backdrop.RuntimeMaterial.SetVector(Speech, Vector4.zero);

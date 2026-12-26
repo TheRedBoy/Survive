@@ -14,6 +14,8 @@ namespace Survive.Menus.Tests
 {
     public sealed class MenuMinaTests
     {
+        private static AudioSource Voice => GameObject.Find("/MenuAudio/Voice").GetComponent<AudioSource>();
+
         [UnityTest]
         public IEnumerator MainMenuPlaysARecordingWithReceiverRaisedUntilOverride()
         {
@@ -21,19 +23,22 @@ namespace Survive.Menus.Tests
                 "Assets/Features/Menus/Scenes/MainMenu.unity", new LoadSceneParameters(LoadSceneMode.Single));
             var mina = Object.FindObjectOfType<MenuMina>();
             float deadline = Time.unscaledTime + 5f;
-            AudioSource voice;
+            var voice = Voice;
             do
             {
                 yield return null;
-                voice = mina.GetComponent<AudioSource>();
                 Assert.Less(Time.unscaledTime, deadline, "Missing first broadcast");
-            } while (!voice || !voice.isPlaying);
+            } while (!voice.isPlaying);
 
             Assert.IsTrue(AssetDatabase.Contains(voice.clip));
             Assert.AreEqual(0f, mina.GetComponent<RawImage>().material.GetVector("_MinaHands").w, .001f);
+            Assert.IsTrue(mina.GetComponent<MenuBroadcast>().IsBroadcasting);
             mina.SetSpeaking(false);
             yield return null;
-            Assert.IsNull(mina.GetComponent<AudioSource>());
+            Assert.AreSame(voice, Voice);
+            Assert.IsFalse(mina.GetComponent<MenuBroadcast>().IsBroadcasting);
+            Assert.IsFalse(Voice.isPlaying);
+            Assert.IsNull(Voice.clip);
         }
 
         [UnityTest]
@@ -43,19 +48,20 @@ namespace Survive.Menus.Tests
                 "Assets/Features/Menus/Scenes/MainMenu.unity", new LoadSceneParameters(LoadSceneMode.Single));
             var mina = Object.FindObjectOfType<MenuMina>();
             var art = mina.GetComponent<RawImage>().material;
-            using var settings = new SerializedObject(mina);
-            var lines = settings.FindProperty("_lines");
+            using var settings = new SerializedObject(mina.GetComponent<MenuBroadcast>());
+            var config = (MenuAudioConfig)settings.FindProperty("_config").objectReferenceValue;
+            using var audio = new SerializedObject(config);
+            var lines = audio.FindProperty("_lines");
             var clip = (AudioClip)lines.GetArrayElementAtIndex(1).FindPropertyRelative("_takes")
                 .GetArrayElementAtIndex(0).objectReferenceValue;
-            mina.ConfigureLines(new VoiceLine(clip, VoiceEmotion.Confused, VoiceEmotion.Frustrated, true));
+            mina.GetComponent<MenuBroadcast>().ConfigureLines(config.Lines[1]);
             float deadline = Time.unscaledTime + 5f;
-            AudioSource voice;
+            var voice = Voice;
             do
             {
                 yield return null;
-                voice = mina.GetComponent<AudioSource>();
                 Assert.Less(Time.unscaledTime, deadline);
-            } while (!voice || !voice.isPlaying);
+            } while (!voice.isPlaying);
 
             int drops = 0, checks = 0;
             int lastSample = 0;
@@ -109,8 +115,10 @@ namespace Survive.Menus.Tests
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
                 "Assets/Features/Menus/Scenes/MainMenu.unity", new LoadSceneParameters(LoadSceneMode.Single));
             var mina = Object.FindObjectOfType<MenuMina>();
-            using var settings = new SerializedObject(mina);
-            var lines = settings.FindProperty("_lines");
+            using var settings = new SerializedObject(mina.GetComponent<MenuBroadcast>());
+            var config = (MenuAudioConfig)settings.FindProperty("_config").objectReferenceValue;
+            using var audio = new SerializedObject(config);
+            var lines = audio.FindProperty("_lines");
             var expected = new (string Take, VoiceEmotion Emotion, VoiceEmotion Accent, bool CheckRadio)[]
             {
                 ("04-deny-door-lite", VoiceEmotion.Determined, VoiceEmotion.Angry, false),
@@ -131,8 +139,14 @@ namespace Survive.Menus.Tests
                 Assert.AreEqual($"Assets/Features/Menus/Voice/mina-menu-{expected[i].Take}.wav", AssetDatabase.GetAssetPath(clips[i]));
                 Assert.AreEqual((int)expected[i].Emotion, line.FindPropertyRelative("_emotion").intValue);
                 Assert.AreEqual((int)expected[i].Accent, line.FindPropertyRelative("_accent").intValue);
-                Assert.AreEqual(expected[i].CheckRadio, line.FindPropertyRelative("_checkRadio").boolValue);
-                var track = line.FindPropertyRelative("_tracks").GetArrayElementAtIndex(0);
+                var cues = line.FindPropertyRelative("_radioCues");
+                Assert.AreEqual(expected[i].CheckRadio ? 2 : 0, cues.arraySize);
+                if (expected[i].CheckRadio)
+                {
+                    Assert.AreEqual(.071f, cues.GetArrayElementAtIndex(0).floatValue);
+                    Assert.AreEqual(.626f, cues.GetArrayElementAtIndex(1).floatValue);
+                }
+                var track = settings.FindProperty("_tracks").GetArrayElementAtIndex(i);
                 Assert.AreEqual(clips[i], track.FindPropertyRelative("Clip").objectReferenceValue);
                 var frames = track.FindPropertyRelative("Frames");
                 bool animated = false;
@@ -145,7 +159,7 @@ namespace Survive.Menus.Tests
             }
 
             // Exercise many cycles deterministically without waiting for real-time playback.
-            var next = typeof(MenuMina).GetMethod("NextClip", BindingFlags.Instance | BindingFlags.NonPublic);
+            var next = typeof(MenuBroadcast).GetMethod("NextClip", BindingFlags.Instance | BindingFlags.NonPublic);
             var args = new object[] { new System.Random(42) };
             var openers = new HashSet<AudioClip>();
             AudioClip previous = null;
@@ -154,7 +168,7 @@ namespace Survive.Menus.Tests
                 var played = new AudioClip[clips.Length];
                 for (int i = 0; i < lines.arraySize; i++)
                 {
-                    var clip = (AudioClip)next.Invoke(mina, args);
+                    var clip = (AudioClip)next.Invoke(mina.GetComponent<MenuBroadcast>(), args);
                     Assert.AreNotEqual(previous, clip);
                     played[i] = clip;
                     previous = clip;
@@ -190,7 +204,7 @@ namespace Survive.Menus.Tests
                 Time.timeScale = 0f;
                 radio.enabled = false;
                 mina.enabled = false;
-                mina.ConfigureLines(null, new VoiceLine(null));
+                mina.GetComponent<MenuBroadcast>().ConfigureLines(null, new VoiceLine(null));
                 mina.enabled = true;
                 float start = Time.unscaledTime;
                 Vector4 peak = Vector4.zero;
@@ -201,7 +215,9 @@ namespace Survive.Menus.Tests
                 var listening = new Vector4(0f, 0f, 0f, 1f);
                 Assert.AreEqual(listening, runtime.GetVector("_MinaHands"));
                 float previousLowering = 1f;
-                using var settings = new SerializedObject(mina);
+                using var settings = new SerializedObject(mina.GetComponent<MenuBroadcast>());
+                using var motion = new SerializedObject(mina);
+                float firstFlex = motion.FindProperty("_firstMapFlex").floatValue;
                 float Seconds(string field) => settings.FindProperty(field).floatValue;
                 float liftedAt = Seconds("_firstBroadcast") + Seconds("_gripLead") + Seconds("_raiseSeconds");
                 float lowerAt = liftedAt + Seconds("_preRoll") + Seconds("_firstSilentSeconds") + Seconds("_postRoll");
@@ -216,7 +232,7 @@ namespace Survive.Menus.Tests
                     Assert.AreEqual(Vector4.zero, shared.GetVector("_MinaPose"));
                     Assert.AreEqual(Vector4.zero, shared.GetVector("_MinaFace"));
                     Assert.AreEqual(Vector4.zero, shared.GetVector("_MinaHands"));
-                    if (t < Seconds("_firstMapFlex") || t > releasedAt) Assert.AreEqual(listening, hands);
+                    if (t < firstFlex || t > releasedAt) Assert.AreEqual(listening, hands);
                     if (hands.y > .8f && hands.z < .4f) indexLed = true;
                     if (indexLed && hands.z > .9f) middleFlexed = true;
                     if (t > 2.65f) Assert.AreEqual(0f, hands.y + hands.z);
@@ -250,7 +266,8 @@ namespace Survive.Menus.Tests
                 Assert.IsTrue(middleFlexed, "Expected the middle finger to follow the index finger on the map");
                 Assert.IsTrue(squeezeLed, "Expected the fingers to tighten before the microphone rises");
                 Assert.IsTrue(lifting && speaking && lowering, "Expected lift, sustained speech and return");
-                Assert.IsNull(mina.GetComponent<AudioSource>());
+                Assert.IsFalse(Voice.isPlaying);
+                Assert.IsNull(Voice.clip);
                 Assert.AreEqual(listening, runtime.GetVector("_MinaHands"));
                 mina.enabled = false;
                 Assert.AreSame(runtime, art.material);
@@ -278,7 +295,7 @@ namespace Survive.Menus.Tests
             var longLine = AudioClip.Create("Long line", 9600, 1, 12000, false);
             try
             {
-                using var settings = new SerializedObject(mina);
+                using var settings = new SerializedObject(mina.GetComponent<MenuBroadcast>());
                 const float grip = .06f, raise = .18f, before = .12f, after = .16f, lower = .24f;
                 settings.FindProperty("_firstBroadcast").floatValue = 0f;
                 settings.FindProperty("_gripLead").floatValue = grip;
@@ -288,24 +305,23 @@ namespace Survive.Menus.Tests
                 settings.FindProperty("_lowerSeconds").floatValue = lower;
                 settings.FindProperty("_broadcastGap").vector2Value = Vector2.zero;
                 settings.ApplyModifiedPropertiesWithoutUndo();
-                mina.ConfigureLines(new VoiceLine(shortLine));
+                mina.GetComponent<MenuBroadcast>().ConfigureLines(new VoiceLine(shortLine));
                 mina.enabled = true;
                 float start = Time.unscaledTime;
                 foreach (var clip in new[] { shortLine, longLine })
                 {
-                    AudioSource source;
+                    var source = Voice;
                     do
                     {
                         yield return null;
-                        source = mina.GetComponent<AudioSource>();
                         Assert.Less(Time.unscaledTime - start, grip + raise + before + .3f, "Missing playback");
-                    } while (!source || source.clip != clip);
+                    } while (source.clip != clip);
 
                     float played = Time.unscaledTime;
                     Assert.GreaterOrEqual(played - start, grip + raise + before - .001f);
                     Assert.AreEqual(1f, source.pitch);
                     Assert.IsFalse(source.loop);
-                    mina.ConfigureLines(new VoiceLine(longLine));
+                    mina.GetComponent<MenuBroadcast>().ConfigureLines(new VoiceLine(longLine));
                     Assert.IsTrue(mina.enabled);
                     float lowerAt = played + clip.length + after;
                     do
@@ -319,7 +335,8 @@ namespace Survive.Menus.Tests
                 }
                 mina.enabled = false;
                 yield return null;
-                Assert.IsNull(mina.GetComponent<AudioSource>());
+                Assert.IsFalse(Voice.isPlaying);
+                Assert.IsNull(Voice.clip);
             }
             finally
             {
@@ -343,7 +360,7 @@ namespace Survive.Menus.Tests
             Assert.AreEqual(0f, runtime.GetVector("_MinaHands").w, .001f);
 
             mina.SetSpeaking(false);
-            using var settings = new SerializedObject(mina);
+            using var settings = new SerializedObject(mina.GetComponent<MenuBroadcast>());
             yield return new WaitForSecondsRealtime(settings.FindProperty("_lowerSeconds").floatValue * .5f);
             float halfway = runtime.GetVector("_MinaHands").w;
             Assert.That(halfway, Is.InRange(.1f, .9f));

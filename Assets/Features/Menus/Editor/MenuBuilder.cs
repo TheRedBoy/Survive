@@ -80,17 +80,8 @@ namespace Survive.Menus
             var menuBackdrop = art.gameObject.AddComponent<MenuBackdrop>();
             art.gameObject.AddComponent<MenuRadio>();
             art.gameObject.AddComponent<MenuPower>();
-            var mina = art.gameObject.AddComponent<MenuMina>();
-            var audio = AssetDatabase.LoadAssetAtPath<MenuAudioConfig>(Root + "/Audio/MenuAudioConfig.asset");
-            if (!audio || !audio.Street || !audio.Explosion || !audio.Press || !audio.Release)
-                throw new System.IO.InvalidDataException("Menu audio configuration is incomplete.");
-            mina.ConfigureLines(audio.Lines);
-            camera.gameObject.AddComponent<MenuStreetAmbience>().Configure(mina, audio.Street);
-            art.gameObject.AddComponent<MenuExplosion>().Configure(mina, audio.Explosion);
-            using var radio = new SerializedObject(mina);
-            radio.FindProperty("_press").objectReferenceValue = audio.Press;
-            radio.FindProperty("_release").objectReferenceValue = audio.Release;
-            radio.ApplyModifiedPropertiesWithoutUndo();
+            CreateAudio(menuBackdrop);
+            art.gameObject.AddComponent<MenuMina>();
             var fade = Stretch("Left Fade", background);
             fade.anchorMin = new Vector2(.325f, 0);
             fade.anchorMax = new Vector2(.45f, 1);
@@ -119,6 +110,38 @@ namespace Survive.Menus
             AssetDatabase.SaveAssets();
             if (!EditorSceneManager.SaveScene(scene, Root + "/Scenes/MainMenu.unity"))
                 throw new System.IO.IOException("Could not save MainMenu.unity");
+        }
+
+        private static void CreateAudio(MenuBackdrop backdrop)
+        {
+            var config = AssetDatabase.LoadAssetAtPath<MenuAudioConfig>(Root + "/Audio/MenuAudioConfig.asset");
+            var mixer = AssetDatabase.LoadAssetAtPath<UnityEngine.Audio.AudioMixer>(Root + "/Audio/Menu.mixer");
+            if (!mixer || !config || !config.Street || !config.Explosion || !config.Press || !config.Release)
+                throw new System.IO.InvalidDataException("Menu audio configuration is incomplete.");
+
+            var root = new GameObject("MenuAudio").transform;
+            var broadcast = backdrop.gameObject.AddComponent<MenuBroadcast>();
+            var signals = Source("Radio Signals", "SFX");
+            signals.volume = .45f;
+            broadcast.Configure(config, Source("Voice", "Voice"), signals);
+
+            var street = Source("Street Battle", "Ambience");
+            street.loop = true;
+            street.gameObject.AddComponent<MenuStreetAmbience>().Configure(broadcast, config);
+            var blast = Source("Explosion", "SFX");
+            blast.gameObject.AddComponent<MenuExplosion>().Configure(broadcast, config, backdrop);
+
+            AudioSource Source(string name, string route)
+            {
+                var groups = mixer.FindMatchingGroups("Master/" + route);
+                if (groups.Length != 1) throw new System.IO.InvalidDataException("Invalid mixer route " + route);
+                var child = new GameObject(name);
+                child.transform.SetParent(root, false);
+                var source = child.AddComponent<AudioSource>();
+                source.playOnAwake = false;
+                source.outputAudioMixerGroup = groups[0];
+                return source;
+            }
         }
 
         private static Material MenuMaterial(string name, string shaderName)

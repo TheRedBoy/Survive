@@ -15,39 +15,68 @@ namespace Survive.Menus.Tests
                 $"Assets/Features/Menus/Voice/mina-menu-{name}.wav");
             var first = Load("04-deny-door-lite");
             var second = Load("08-flank-warning-lite");
-            var line = new VoiceLine(first, VoiceEmotion.Determined, VoiceEmotion.Angry);
-            line.Bake();
-            var oldFrames = line.FramesFor(first);
-            Assert.AreSame(oldFrames, line.FramesFor(first));
-            var acting = new FacialActing();
-            var direction = line.Expression(acting, .7f);
-            var holder = new GameObject("Speech bake", typeof(RectTransform));
+            var holder = new GameObject("Speech bake");
+            var config = ScriptableObject.CreateInstance<MenuAudioConfig>();
             try
             {
-                var mina = holder.AddComponent<MenuMina>();
-                mina.ConfigureLines(line);
-                using var settings = new SerializedObject(mina);
-                settings.FindProperty("_lines").GetArrayElementAtIndex(0).FindPropertyRelative("_takes")
-                    .GetArrayElementAtIndex(0).objectReferenceValue = second;
+                var broadcast = holder.AddComponent<MenuBroadcast>();
+                broadcast.Configure(config, null, null);
+                using var settings = new SerializedObject(config);
+                var lines = settings.FindProperty("_lines");
+                lines.arraySize = 1;
+                var entry = lines.GetArrayElementAtIndex(0);
+                entry.FindPropertyRelative("_emotion").intValue = (int)VoiceEmotion.Determined;
+                entry.FindPropertyRelative("_accent").intValue = (int)VoiceEmotion.Angry;
+                entry.FindPropertyRelative("_intensity").floatValue = 1f;
+                var takes = entry.FindPropertyRelative("_takes");
+                takes.arraySize = 1;
+                takes.GetArrayElementAtIndex(0).objectReferenceValue = first;
                 settings.ApplyModifiedPropertiesWithoutUndo();
-                mina.BakeSpeech();
-                settings.Update();
-                var entry = settings.FindProperty("_lines").GetArrayElementAtIndex(0);
-                var track = entry.FindPropertyRelative("_tracks").GetArrayElementAtIndex(0);
+                var acting = new FacialActing();
+                var direction = config.Lines[0].Expression(acting, .7f);
+                broadcast.BakeSpeech();
+                using var scene = new SerializedObject(broadcast);
+                var track = scene.FindProperty("_tracks").GetArrayElementAtIndex(0);
+                Assert.AreEqual(first, track.FindPropertyRelative("Clip").objectReferenceValue);
+                int oldLength = track.FindPropertyRelative("Frames").arraySize;
+
+                takes.GetArrayElementAtIndex(0).objectReferenceValue = second;
+                settings.ApplyModifiedPropertiesWithoutUndo();
+                string before = JsonUtility.ToJson(config);
+                broadcast.BakeSpeech();
+                Assert.AreEqual(before, JsonUtility.ToJson(config), "Only the scene may receive generated curves");
+                scene.Update();
+                track = scene.FindProperty("_tracks").GetArrayElementAtIndex(0);
                 Assert.AreEqual(second, track.FindPropertyRelative("Clip").objectReferenceValue);
-                Assert.AreNotEqual(oldFrames.Length, track.FindPropertyRelative("Frames").arraySize);
-                var copy = JsonUtility.FromJson<VoiceLine>(JsonUtility.ToJson(line));
-                Assert.AreEqual(direction, copy.Expression(acting, .7f));
-                Assert.AreEqual(second, copy.PickTake(new System.Random(1)));
-                var frames = copy.FramesFor(second);
-                Assert.AreSame(frames, copy.FramesFor(second));
-                Assert.AreEqual(frames[0], VoiceLine.Sample(frames, 0f));
-                Assert.AreEqual(frames[frames.Length - 1], VoiceLine.Sample(frames, 1f));
+                var frames = track.FindPropertyRelative("Frames");
+                Assert.AreNotEqual(oldLength, frames.arraySize);
+                Assert.Greater(frames.arraySize, 0);
+                Assert.AreEqual(direction, config.Lines[0].Expression(acting, .7f));
+                Assert.AreEqual(second, config.Lines[0].PickTake(new System.Random(1)));
+                var endpoints = new[] { frames.GetArrayElementAtIndex(0).vector4Value,
+                    frames.GetArrayElementAtIndex(frames.arraySize - 1).vector4Value };
+                Assert.AreEqual(endpoints[0], VoiceLine.Sample(endpoints, 0f));
+                Assert.AreEqual(endpoints[1], VoiceLine.Sample(endpoints, 1f));
             }
             finally
             {
+                Object.DestroyImmediate(config);
                 Object.DestroyImmediate(holder);
             }
+        }
+
+        [Test]
+        public void RadioReactionsUseMostRecentCueRegardlessOfInspectorOrder()
+        {
+            Assert.IsFalse(new VoiceLine(null).TryGetRadioElapsed(.9f, out _));
+            var line = new VoiceLine(null, radioCues: new[] { .75f, .1f, .4f });
+            Assert.IsFalse(line.TryGetRadioElapsed(.09f, out _));
+            Assert.IsTrue(line.TryGetRadioElapsed(.1f, out float first));
+            Assert.AreEqual(0f, first);
+            Assert.IsTrue(line.TryGetRadioElapsed(.45f, out float second));
+            Assert.AreEqual(.05f, second, .00001f);
+            Assert.IsTrue(line.TryGetRadioElapsed(.98f, out float third));
+            Assert.AreEqual(.23f, third, .00001f);
         }
 
         [Test]

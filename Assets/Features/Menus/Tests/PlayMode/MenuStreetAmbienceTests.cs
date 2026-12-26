@@ -23,7 +23,7 @@ namespace Survive.Menus.Tests
             SetCutoff(blast, 1250f);
             yield return null;
             Assert.AreEqual(900f, ambience.GetComponentInChildren<AudioLowPassFilter>().cutoffFrequency, 1f);
-            Assert.AreEqual(1250f, blast.transform.Find("Explosion").GetComponent<AudioLowPassFilter>().cutoffFrequency, 1f);
+            Assert.AreEqual(1250f, blast.GetComponent<AudioLowPassFilter>().cutoffFrequency, 1f);
         }
 
         private static void SetCutoff(Component target, float hz)
@@ -46,19 +46,19 @@ namespace Survive.Menus.Tests
             Assert.AreEqual(0f, street.spatialBlend);
             Assert.That(street.GetComponent<AudioLowPassFilter>().cutoffFrequency, Is.InRange(1000f, 3000f));
             Assert.IsNull(street.GetComponent<AudioListener>());
-            Assert.IsNull(ambience.GetComponent<AudioLowPassFilter>());
+            Assert.IsNull(Camera.main.GetComponent<AudioLowPassFilter>());
             Assert.IsNull(mina.GetComponent<AudioLowPassFilter>());
 
             float normal = 0f;
             float deadline = Time.unscaledTime + 5f;
-            AudioSource voice;
+            var voice = GameObject.Find("MenuAudio/Voice").GetComponent<AudioSource>();
             do
             {
                 yield return null;
                 Assert.Less(Time.unscaledTime, deadline, "Missing first broadcast");
                 Assert.IsTrue(street.isPlaying);
                 normal = Mathf.Max(normal, street.volume);
-                voice = mina.GetComponent<AudioSource>();
+
             } while (!voice || !voice.isPlaying);
 
             float quietest = normal;

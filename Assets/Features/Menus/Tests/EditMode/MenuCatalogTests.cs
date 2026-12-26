@@ -8,6 +8,35 @@ namespace Survive.Menus.Tests
     public sealed class MenuCatalogTests
     {
         [Test]
+        public void SceneRoutesPersistentSourcesToSeparateMixerGroups()
+        {
+            const string path = "Assets/Features/Menus/Scenes/MainMenu.unity";
+            var scene = UnityEngine.SceneManagement.SceneManager.GetSceneByPath(path);
+            bool alreadyOpen = scene.isLoaded;
+            if (!alreadyOpen) scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(path,
+                UnityEditor.SceneManagement.OpenSceneMode.Additive);
+            try
+            {
+                var root = scene.GetRootGameObjects().Single(go => go.name == "MenuAudio");
+                var sources = root.GetComponentsInChildren<AudioSource>();
+                Assert.AreEqual(4, sources.Length);
+                var mixer = AssetDatabase.LoadAssetAtPath<UnityEngine.Audio.AudioMixer>("Assets/Features/Menus/Audio/Menu.mixer");
+                foreach (var source in sources)
+                {
+                    Assert.IsFalse(source.playOnAwake);
+                    string route = source.name == "Voice" ? "Voice" : source.name == "Street Battle" ? "Ambience" : "SFX";
+                    Assert.AreSame(mixer, source.outputAudioMixerGroup.audioMixer);
+                    Assert.AreEqual(route, source.outputAudioMixerGroup.name);
+                    Assert.AreEqual(route == "Ambience", source.loop);
+                }
+            }
+            finally
+            {
+                if (!alreadyOpen) UnityEditor.SceneManagement.EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        [Test]
         public void MenuCatalogKeepsSixDirectedLinesAndSeparateRadioAndStreetEffects()
         {
             var config = AssetDatabase.LoadAssetAtPath<MenuAudioConfig>("Assets/Features/Menus/Audio/MenuAudioConfig.asset");

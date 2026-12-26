@@ -19,6 +19,11 @@ namespace Survive.Menus.Tests
                 "Assets/Features/Menus/Scenes/MainMenu.unity", new LoadSceneParameters(LoadSceneMode.Single));
             var mina = Object.FindObjectOfType<MenuMina>();
             var art = mina.GetComponent<RawImage>().material;
+            var voice = GameObject.Find("/MenuAudio/Voice").GetComponent<AudioSource>();
+            var signal = GameObject.Find("/MenuAudio/Radio Signals").GetComponent<AudioSource>();
+            Assert.AreEqual(.45f, signal.volume);
+            Assert.IsFalse(voice.playOnAwake || signal.playOnAwake);
+            Assert.IsFalse(voice.isPlaying || signal.isPlaying);
             var playback = new List<string>();
             AudioClip previous = null;
             bool spoke = false;
@@ -27,11 +32,8 @@ namespace Survive.Menus.Tests
             {
                 yield return null;
                 Assert.Less(Time.unscaledTime, deadline, "First broadcast did not finish");
-                var voice = mina.GetComponent<AudioSource>();
-                var child = mina.transform.Find("Radio Signals");
-                var signal = child ? child.GetComponent<AudioSource>() : null;
-                bool speaking = voice && voice.isPlaying;
-                bool signalling = signal && signal.isPlaying;
+                bool speaking = voice.isPlaying;
+                bool signalling = signal.isPlaying;
                 Assert.IsFalse(speaking && signalling, "Radio signals must leave Mina's voice clear");
 
                 var current = speaking ? voice.clip : signalling ? signal.clip : null;

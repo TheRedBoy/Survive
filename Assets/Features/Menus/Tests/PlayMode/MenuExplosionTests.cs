@@ -18,9 +18,9 @@ namespace Survive.Menus.Tests
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
                 "Assets/Features/Menus/Scenes/MainMenu.unity", new LoadSceneParameters(LoadSceneMode.Single));
             var mina = Object.FindObjectOfType<MenuMina>();
-            var explosion = mina.GetComponent<MenuExplosion>();
+            var explosion = Object.FindObjectOfType<MenuExplosion>();
             var material = mina.GetComponent<RawImage>().material;
-            var source = mina.transform.Find("Explosion").GetComponent<AudioSource>();
+            var source = explosion.GetComponent<AudioSource>();
             Assert.IsFalse(source.isPlaying);
             Assert.IsTrue(material.HasProperty("_Blast"));
             Assert.IsTrue(material.HasProperty("_BlastAftermath"));

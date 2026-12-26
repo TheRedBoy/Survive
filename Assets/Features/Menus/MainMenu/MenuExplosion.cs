@@ -2,14 +2,14 @@ using UnityEngine;
 
 namespace Survive.Menus
 {
-    [DisallowMultipleComponent, RequireComponent(typeof(MenuBackdrop))]
+    [DisallowMultipleComponent, RequireComponent(typeof(AudioSource), typeof(AudioLowPassFilter))]
     public sealed class MenuExplosion : MonoBehaviour
     {
         private static readonly int Blast = Shader.PropertyToID("_Blast");
         private static readonly int BlastAftermath = Shader.PropertyToID("_BlastAftermath");
 
-        [SerializeField] private MenuMina _mina;
-        [SerializeField] private AudioClip _clip;
+        [SerializeField] private MenuBroadcast _broadcast;
+        [SerializeField] private MenuAudioConfig _config;
         [SerializeField, Range(0f, 1f)] private float _volume = .63f;
         [SerializeField, Range(0f, 1f)] private float _broadcastVolume = .30f;
         [SerializeField, Range(10f, 22000f)] private float _cutoffHz = 2200f;
@@ -31,7 +31,7 @@ namespace Survive.Menus
         [SerializeField, Min(0f)] private float _rattlePixels = 4f;
         [SerializeField, Range(0f, 1f)] private float _reboundStrength = .55f;
 
-        private MenuBackdrop _backdrop;
+        [SerializeField] private MenuBackdrop _backdrop;
         private AudioSource _source;
         private AudioLowPassFilter _filter;
         private float _appliedCutoff;
@@ -39,24 +39,20 @@ namespace Survive.Menus
         private float _dustSeed;
         private bool _moving;
 
-        private float TargetVolume => _mina && _mina.IsBroadcasting
+        private float TargetVolume => _broadcast && _broadcast.IsBroadcasting
             ? Mathf.Min(_volume, _broadcastVolume) : _volume;
 
-        public void Configure(MenuMina mina, AudioClip clip)
+        public void Configure(MenuBroadcast broadcast, MenuAudioConfig config, MenuBackdrop backdrop)
         {
-            _mina = mina;
-            _clip = clip;
+            _broadcast = broadcast;
+            _config = config;
+            _backdrop = backdrop;
         }
 
         private void Awake()
         {
-            _backdrop = GetComponent<MenuBackdrop>();
-            var child = new GameObject("Explosion");
-            child.transform.SetParent(transform, false);
-            _source = child.AddComponent<AudioSource>();
-            _source.playOnAwake = false;
-            _source.spatialBlend = 0f;
-            _filter = child.AddComponent<AudioLowPassFilter>();
+            _source = GetComponent<AudioSource>();
+            _filter = GetComponent<AudioLowPassFilter>();
             ApplyCutoff();
         }
 
@@ -71,10 +67,10 @@ namespace Survive.Menus
 
         public void Trigger()
         {
-            if (!isActiveAndEnabled || !_clip) return;
+            if (!isActiveAndEnabled || !_config || !_config.Explosion) return;
             SetBlast(Vector4.zero, Vector4.zero);
             _dustSeed = Random.value;
-            _source.clip = _clip;
+            _source.clip = _config.Explosion;
             _source.volume = TargetVolume;
             _source.Play();
             _moving = true;

@@ -18,43 +18,39 @@ MonoBehaviour:
     _emotion: 1
     _intensity: 1
     _accent: 4
-    _checkRadio: 0
-    _tracks: []
+    _radioCues: []
   - _takes:
     - {fileID: 8300000, guid: 0fab0895bb72e2642a10ce49c5cdbb7b, type: 3}
     _emotion: 2
     _intensity: 1
     _accent: 5
-    _checkRadio: 1
-    _tracks: []
+    _radioCues:
+    - 0.071
+    - 0.626
   - _takes:
     - {fileID: 8300000, guid: e26203ca0688a554e970fcbd10a05e6d, type: 3}
     _emotion: 3
     _intensity: 1
     _accent: 6
-    _checkRadio: 0
-    _tracks: []
+    _radioCues: []
   - _takes:
     - {fileID: 8300000, guid: 53bc1f6ab4354091ad67229218aedcff, type: 3}
     _emotion: 7
     _intensity: 1
     _accent: 6
-    _checkRadio: 0
-    _tracks: []
+    _radioCues: []
   - _takes:
     - {fileID: 8300000, guid: e7f2f0862d944e549d1f22f038f09f74, type: 3}
     _emotion: 8
     _intensity: 1
     _accent: 9
-    _checkRadio: 0
-    _tracks: []
+    _radioCues: []
   - _takes:
     - {fileID: 8300000, guid: 9d33cd0c706a471da2f2b42e24491023, type: 3}
     _emotion: 6
     _intensity: 1
     _accent: 1
-    _checkRadio: 0
-    _tracks: []
+    _radioCues: []
   _press: {fileID: 8300000, guid: 8490526f44ba41869750086c9cdcc980, type: 3}
   _release: {fileID: 8300000, guid: cc18e0f9214c499ea35ef7e107eec4f0, type: 3}
   _street: {fileID: 8300000, guid: 6a99684e7d97a624eba271971571c4be, type: 3}

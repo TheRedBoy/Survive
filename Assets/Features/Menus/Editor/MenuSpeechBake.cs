@@ -13,8 +13,8 @@ namespace Survive.Menus
         {
             if (report == null) return;
             foreach (var root in scene.GetRootGameObjects())
-                foreach (var mina in root.GetComponentsInChildren<MenuMina>(true))
-                    mina.BakeSpeech();
+                foreach (var broadcast in root.GetComponentsInChildren<MenuBroadcast>(true))
+                    broadcast.BakeSpeech();
         }
     }
 }
