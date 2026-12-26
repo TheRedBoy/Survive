@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace Survive.Cutscenes
+namespace Survive.Shared.UI
 {
     // Produces visual lines for TMP with isRightToLeftText and wrapping disabled.
     public static class PersianTextShaper

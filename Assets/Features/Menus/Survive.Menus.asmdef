@@ -1,1 +1,1 @@
-{"name":"Survive.Menus","references":["Survive.Persistence"]}
+{"name":"Survive.Menus","references":["Survive.Persistence","Unity.TextMeshPro"]}

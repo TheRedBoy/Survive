@@ -1,6 +1,7 @@
 using System.Linq;
 using NUnit.Framework;
-using Survive.Cutscenes;
+using Survive.Shared.UI;
+using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -57,6 +58,28 @@ namespace Survive.Menus.Tests
         }
 
         [Test]
+        public void LabelsUseThemedFontsWithAllGlyphsAndNoSecondRtlPass()
+        {
+            var root = AssetDatabase.LoadAssetAtPath<GameObject>(ViewPath);
+            var theme = AssetDatabase.LoadAssetAtPath<MenuTheme>(Root + "Theme/MenuTheme.asset");
+            Assert.AreSame(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
+                "Assets/Features/Shared/UI/Fonts/BMitra SDF.asset"), theme.PersianFont);
+            Assert.IsNotNull(theme.VersionFont);
+            var labels = root.GetComponentsInChildren<TextMeshProUGUI>(true);
+            Assert.AreEqual(9, labels.Length);
+            foreach (var label in labels)
+            {
+                var font = label.name == "Version" ? theme.VersionFont : theme.PersianFont;
+                Assert.AreSame(font, label.font, label.name);
+                Assert.IsFalse(label.isRightToLeftText);
+                Assert.IsFalse(label.enableWordWrapping);
+                Assert.IsFalse(label.raycastTarget);
+                foreach (char c in label.text)
+                    Assert.IsTrue(font.HasCharacter(c), $"{label.name} lacks U+{(int)c:X4}");
+            }
+        }
+
+        [Test]
         public void PrefabBindsActionsInNavigationOrderAndSharesButtonPrefab()
         {
             var root = AssetDatabase.LoadAssetAtPath<GameObject>(ViewPath);
@@ -77,7 +100,7 @@ namespace Survive.Menus.Tests
                 var action = (Button)binding.FindPropertyRelative("_button").objectReferenceValue;
                 Assert.AreEqual(stack.transform.GetChild(i), action.transform);
                 Assert.AreEqual(names[i] + "Button", action.name);
-                Assert.AreEqual(PersianTextShaper.Shape(captions[i]), action.GetComponentInChildren<Text>().text);
+                Assert.AreEqual(PersianTextShaper.Shape(captions[i]), action.GetComponentInChildren<TMP_Text>().text);
             }
 
             var source = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Prefabs/MenuButton.prefab");
@@ -91,5 +114,3 @@ namespace Survive.Menus.Tests
         }
     }
 }
-
-

@@ -1,8 +1,10 @@
-using Survive.Cutscenes;
+using Survive.Shared.UI;
+using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.TextCore.LowLevel;
 using UnityEngine.UI;
 
 namespace Survive.Menus
@@ -10,7 +12,7 @@ namespace Survive.Menus
     public static class MenuBuilder
     {
         private const string Root = "Assets/Features/Menus";
-        private const string FontPath = "Assets/Features/Cutscenes/Fonts/BMitra.ttf";
+        private const string FontPath = "Assets/Features/Shared/UI/Fonts/BMitra SDF.asset";
         private static readonly Color Backdrop = new Color32(10, 16, 20, 255);
 
         public static void Build()
@@ -58,8 +60,10 @@ namespace Survive.Menus
                 brush = MenuMaterial("Brush", "Survive/Menu Brush");
                 brush.SetTexture("_Art", atlas);
             }
-            theme.FillDefaults(AssetDatabase.LoadAssetAtPath<Font>(FontPath),
+            theme.FillDefaults(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath),
+                theme.VersionFont ? theme.VersionFont : CreateVersionFont(),
                 AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Branding/RedNinja.png"), brush, atlas, title);
+            if (!theme.PersianFont) throw new System.IO.FileNotFoundException("Missing Persian font", FontPath);
             EditorUtility.SetDirty(theme);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -173,6 +177,28 @@ namespace Survive.Menus
             return (RectTransform)root.transform;
         }
 
+        // BMitra has no Latin v. Bake once so version strings never grow an atlas on device.
+        private static TMP_FontAsset CreateVersionFont()
+        {
+            const string path = Root + "/Theme/Version SDF.asset";
+            var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path);
+            if (font) return font;
+
+            var source = AssetDatabase.LoadAssetAtPath<Font>("Assets/Features/Shared/UI/Fonts/LiberationSans.ttf");
+            font = TMP_FontAsset.CreateFontAsset(source, 48, 5, GlyphRenderMode.SDFAA, 512, 512,
+                AtlasPopulationMode.Dynamic, false);
+            const string characters = " 0123456789.-+_ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+            if (!font || !font.TryAddCharacters(characters))
+                throw new System.InvalidOperationException("Could not bake menu version font.");
+            font.name = "Version SDF";
+            font.atlasTexture.Apply();
+            font.atlasPopulationMode = AtlasPopulationMode.Static;
+            AssetDatabase.CreateAsset(font, path);
+            AssetDatabase.AddObjectToAsset(font.atlasTexture, font);
+            AssetDatabase.AddObjectToAsset(font.material, font);
+            return font;
+        }
+
         private static GameObject CreateButtonPrefab(MenuTheme theme)
         {
             var rect = Box("MenuButton", null, 510, 104);
@@ -180,7 +206,7 @@ namespace Survive.Menus
             image.material = theme.Brush;
             image.color = theme.Normal;
             rect.gameObject.AddComponent<Button>().targetGraphic = image;
-            Label(Stretch("Label", rect), "بازگشت", 76, theme).fontStyle = FontStyle.Bold;
+            Label(Stretch("Label", rect), "بازگشت", 76, theme);
             return SavePrefab(rect);
         }
 
@@ -241,7 +267,7 @@ namespace Survive.Menus
             {
                 var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
                 instance.name = name + "Button";
-                var text = instance.GetComponentInChildren<Text>();
+                var text = instance.GetComponentInChildren<TMP_Text>();
                 text.text = PersianTextShaper.Shape(caption);
                 var image = instance.GetComponent<Image>();
                 image.color = color;
@@ -292,15 +318,16 @@ namespace Survive.Menus
             image.raycastTarget = false;
         }
 
-        private static Text Label(RectTransform rect, string caption, int size, MenuTheme theme, bool latin = false)
+        private static TMP_Text Label(RectTransform rect, string caption, int size, MenuTheme theme, bool latin = false)
         {
-            var text = rect.gameObject.AddComponent<Text>();
-            text.font = latin ? Resources.GetBuiltinResource<Font>("Arial.ttf") : theme.Font;
+            var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
+            text.font = latin ? theme.VersionFont : theme.PersianFont;
             text.text = latin ? caption : PersianTextShaper.Shape(caption);
             text.fontSize = size;
-            text.alignment = TextAnchor.MiddleCenter;
-            text.verticalOverflow = VerticalWrapMode.Overflow;
-            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.alignment = TextAlignmentOptions.Center;
+            text.isRightToLeftText = false;
+            text.enableWordWrapping = false;
+            text.richText = false;
             text.color = theme.Ink;
             text.raycastTarget = false;
             return text;

@@ -11,11 +11,12 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2bca0b26420714c409f8c37f4ce22633, type: 3}
   m_Name: MenuTheme
-  m_EditorClassIdentifier: 
+  m_EditorClassIdentifier:
   _primary: {r: 0.6392157, g: 0.13725491, b: 0.09803922, a: 1}
   _normal: {r: 0, g: 0, b: 0, a: 0}
   _ink: {r: 0.9607843, g: 0.89411765, b: 0.7372549, a: 1}
-  _font: {fileID: 12800000, guid: 458fc2ebaadbc3c4e91a4600b35115fd, type: 3}
+  _persianFont: {fileID: 11400000, guid: dcc82370dcc682448933ac0e4c50986c, type: 2}
+  _versionFont: {fileID: 11400000, guid: 22ea536978671554baa07fd2a89f428c, type: 2}
   _logo: {fileID: 21300000, guid: 331ba61957a84ab99b22207db96e8cca, type: 3}
   _brush: {fileID: 2100000, guid: 37b779ea2ca47824fa436cf9a0f6c5ca, type: 2}
   _titleTexture: {fileID: 2800000, guid: 24320cee2a13984428d5311cf99c79cd, type: 3}

@@ -1,6 +1,7 @@
 {
     "name": "Survive.Cutscenes",
     "references": [
+        "Survive.Shared.UI",
         "Unity.TextMeshPro"
     ],
     "includePlatforms": []

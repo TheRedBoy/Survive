@@ -1,0 +1,7 @@
+{
+    "name": "Survive.Shared.UI.Tests",
+    "references": ["Survive.Shared.UI"],
+    "includePlatforms": ["Editor"],
+    "optionalUnityReferences": ["TestAssemblies"],
+    "autoReferenced": false
+}

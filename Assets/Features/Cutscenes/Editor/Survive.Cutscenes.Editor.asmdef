@@ -1,6 +1,7 @@
 {
     "name": "Survive.Cutscenes.Editor",
     "references": [
+        "Survive.Shared.UI",
         "Unity.TextMeshPro",
         "Survive.Cutscenes"
     ],

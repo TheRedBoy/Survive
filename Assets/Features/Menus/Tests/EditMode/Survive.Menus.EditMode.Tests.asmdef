@@ -1,6 +1,6 @@
 {
     "name": "Survive.Menus.EditMode.Tests",
-    "references": ["Survive.Menus", "Survive.Cutscenes"],
+    "references": ["Survive.Menus", "Survive.Shared.UI", "Unity.TextMeshPro"],
     "includePlatforms": ["Editor"],
     "optionalUnityReferences": ["TestAssemblies"],
     "autoReferenced": false

@@ -1,5 +1,6 @@
 using System.IO;
 using System.Linq;
+using Survive.Shared.UI;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -125,10 +126,10 @@ namespace Survive.Cutscenes
 
         private static TMP_FontAsset FontAsset()
         {
-            const string path = Root + "Fonts/BMitra SDF.asset";
+            const string path = "Assets/Features/Shared/UI/Fonts/BMitra SDF.asset";
             var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path);
             if (font) return font;
-            var source = AssetDatabase.LoadAssetAtPath<Font>(Root + "Fonts/BMitra.ttf");
+            var source = AssetDatabase.LoadAssetAtPath<Font>("Assets/Features/Shared/UI/Fonts/BMitra.ttf");
             font = TMP_FontAsset.CreateFontAsset(source,90,9,GlyphRenderMode.SDFAA,2048,2048,AtlasPopulationMode.Dynamic,false);
             font.name = "BMitra SDF";
             var characters = Enumerable.Range(32,0xff00-32)
@@ -147,7 +148,7 @@ namespace Survive.Cutscenes
             serialized.FindProperty("m_defaultFontAsset").objectReferenceValue = font;
             serialized.FindProperty("m_defaultFontSize").floatValue = 22;
             serialized.ApplyModifiedPropertiesWithoutUndo();
-            AssetDatabase.CreateAsset(settings,Root + "Resources/TMP Settings.asset");
+            AssetDatabase.CreateAsset(settings,"Assets/Features/Shared/UI/Resources/TMP Settings.asset");
             AssetDatabase.SaveAssets();
             return font;
         }

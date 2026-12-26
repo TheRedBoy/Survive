@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using Survive.Persistence;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -73,7 +74,9 @@ namespace Survive.Menus.Tests
                 var primary = buttons[1].image.color;
                 Assert.Greater(primary.a, 0);
                 Assert.IsFalse(File.Exists(store.SavePath));
-                Assert.IsTrue(view.GetComponentsInChildren<Text>().Any(t => t.text == "v" + Application.version));
+                var version = view.GetComponentsInChildren<TMP_Text>().Single(t => t.name == "Version");
+                Assert.AreEqual("v" + Application.version, version.text);
+                Assert.Greater(version.mesh.vertexCount, 0);
                 buttons[0].onClick.Invoke();
                 Assert.IsTrue(stack.isActiveAndEnabled);
 
@@ -89,12 +92,15 @@ namespace Survive.Menus.Tests
                 Assert.AreEqual(primary, buttons[0].image.color);
                 Assert.AreNotEqual(primary, buttons[1].image.color);
                 Assert.Less(Vector3.Distance(firstPosition, buttons[0].transform.position), 1f);
-                Assert.Greater(buttons[0].GetComponentInChildren<Text>().cachedTextGenerator.vertexCount, 4);
+                Assert.Greater(buttons[0].GetComponentInChildren<TMP_Text>().mesh.vertexCount, 4);
                 foreach (var button in buttons.Skip(1))
                 {
-                    Assert.Greater(button.GetComponentInChildren<Text>().cachedTextGenerator.vertexCount, 4);
+                    var label = button.GetComponentInChildren<TMP_Text>();
+                    label.ForceMeshUpdate();
+                    Assert.Greater(label.mesh.vertexCount, 4);
                     button.onClick.Invoke();
                     Assert.IsFalse(stack.isActiveAndEnabled);
+                    Assert.AreEqual(label.text, view.transform.Find("SecondaryPanel/Heading").GetComponent<TMP_Text>().text);
                     var back = view.GetComponentInChildren<Button>();
                     Assert.AreEqual("BackButton", back.name);
                     back.onClick.Invoke();

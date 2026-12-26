@@ -1,6 +1,6 @@
 using NUnit.Framework;
 
-namespace Survive.Cutscenes.Tests
+namespace Survive.Shared.UI.Tests
 {
     public sealed class PersianTextShaperTests
     {

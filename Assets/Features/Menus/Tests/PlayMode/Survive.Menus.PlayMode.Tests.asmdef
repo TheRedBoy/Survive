@@ -1,6 +1,6 @@
 {
     "name": "Survive.Menus.PlayMode.Tests",
-    "references": ["Survive.Menus", "Survive.Persistence"],
+    "references": ["Survive.Menus", "Survive.Persistence", "Unity.TextMeshPro"],
     "optionalUnityReferences": ["TestAssemblies"],
     "autoReferenced": false
 }

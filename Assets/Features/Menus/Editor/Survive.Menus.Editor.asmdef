@@ -1,5 +1,5 @@
 {
     "name": "Survive.Menus.Editor",
-    "references": ["Survive.Menus", "Survive.Cutscenes"],
+    "references": ["Survive.Menus", "Survive.Shared.UI", "Unity.TextMeshPro"],
     "includePlatforms": ["Editor"]
 }

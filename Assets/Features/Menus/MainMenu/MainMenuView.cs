@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Survive.Persistence;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -13,9 +14,9 @@ namespace Survive.Menus
         [SerializeField] private GameObject _home;
         [SerializeField] private ScreenBinding[] _actions;
         [SerializeField] private GameObject _panel;
-        [SerializeField] private Text _heading;
+        [SerializeField] private TMP_Text _heading;
         [SerializeField] private Button _back;
-        [SerializeField] private Text _version;
+        [SerializeField] private TMP_Text _version;
 
         private MenuNavigator _navigator;
         private ProgressStore _store;
@@ -42,7 +43,7 @@ namespace Survive.Menus
 
 #if UNITY_EDITOR
         public void Configure(MenuTheme theme, GameObject home, ScreenBinding[] actions,
-            GameObject panel, Text heading, Button back, Text version)
+            GameObject panel, TMP_Text heading, Button back, TMP_Text version)
         {
             _theme = theme;
             _home = home;
@@ -60,7 +61,7 @@ namespace Survive.Menus
             foreach (var action in _actions)
             {
                 action.Button.onClick.AddListener(() => Open(action));
-                action.Button.GetComponentInChildren<Text>(true).color = _theme.Ink;
+                action.Button.GetComponentInChildren<TMP_Text>(true).color = _theme.Ink;
             }
             _back.onClick.AddListener(Back);
             Refresh(new ProgressStore());
@@ -104,7 +105,7 @@ namespace Survive.Menus
             }
 
             if (action.Panel == null)
-                _heading.text = action.Button.GetComponentInChildren<Text>().text;
+                _heading.text = action.Button.GetComponentInChildren<TMP_Text>().text;
             _home.SetActive(false);
             (action.Panel != null ? action.Panel : _panel).SetActive(true);
         }

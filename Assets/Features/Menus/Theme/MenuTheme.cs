@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 
 namespace Survive.Menus
@@ -8,7 +9,8 @@ namespace Survive.Menus
         [SerializeField] private Color _primary = new Color32(163, 35, 25, 255);
         [SerializeField] private Color _normal = Color.clear;
         [SerializeField] private Color _ink = new Color32(245, 228, 188, 255);
-        [SerializeField] private Font _font;
+        [SerializeField] private TMP_FontAsset _persianFont;
+        [SerializeField] private TMP_FontAsset _versionFont;
         [SerializeField] private Sprite _logo;
         [SerializeField] private Material _brush;
         [SerializeField] private Texture2D _titleTexture;
@@ -19,7 +21,8 @@ namespace Survive.Menus
         public Color Primary => _primary;
         public Color Normal => _normal;
         public Color Ink => _ink;
-        public Font Font => _font;
+        public TMP_FontAsset PersianFont => _persianFont;
+        public TMP_FontAsset VersionFont => _versionFont;
         public Sprite Logo => _logo;
         public Material Brush => _brush;
         public Texture2D TitleTexture => _titleTexture;
@@ -27,9 +30,11 @@ namespace Survive.Menus
         public Rect TitleRegion => _titleRegion;
 
 #if UNITY_EDITOR
-        public void FillDefaults(Font font, Sprite logo, Material brush, Texture2D titleTexture, Material titleMaterial)
+        public void FillDefaults(TMP_FontAsset persianFont, TMP_FontAsset versionFont, Sprite logo,
+            Material brush, Texture2D titleTexture, Material titleMaterial)
         {
-            if (!_font) _font = font;
+            if (!_persianFont) _persianFont = persianFont;
+            if (!_versionFont) _versionFont = versionFont;
             if (!_logo) _logo = logo;
             if (!_brush) _brush = brush;
             if (!_titleTexture) _titleTexture = titleTexture;
