@@ -14,6 +14,8 @@ namespace Survive.Menus
         [SerializeField, Min(.01f)] private float _fadeSeconds = .75f;
 
         private AudioSource _street;
+        private AudioLowPassFilter _filter;
+        private float _appliedCutoff;
         private float _level;
 
         public void Configure(MenuMina mina, AudioClip clip)
@@ -31,7 +33,15 @@ namespace Survive.Menus
             _street.playOnAwake = false;
             _street.loop = true;
             _street.spatialBlend = 0f;
-            street.AddComponent<AudioLowPassFilter>().cutoffFrequency = _cutoffHz;
+            _filter = street.AddComponent<AudioLowPassFilter>();
+            ApplyCutoff();
+        }
+
+        private void ApplyCutoff()
+        {
+            if (_appliedCutoff == _cutoffHz) return;
+            _filter.cutoffFrequency = _cutoffHz;
+            _appliedCutoff = _cutoffHz;
         }
 
         private void OnEnable()
@@ -45,6 +55,7 @@ namespace Survive.Menus
 
         private void LateUpdate()
         {
+            ApplyCutoff();
             if (!_street.clip) return;
             bool duck = _mina && _mina.IsBroadcasting;
             float target = duck ? Mathf.Min(_broadcastVolume, _volume) : _volume;

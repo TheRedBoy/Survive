@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -11,6 +12,21 @@ namespace Survive.Menus.Tests
 {
     public sealed class MenuPowerTests
     {
+        [UnityTest]
+        public IEnumerator ResumeSkipsMissedPowerDipsInOneUpdate()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
+                "Assets/Features/Menus/Scenes/MainMenu.unity", new LoadSceneParameters(LoadSceneMode.Single));
+            var power = Object.FindObjectOfType<MenuPower>();
+            var runtime = power.GetComponent<RawImage>().material;
+            var start = typeof(MenuPower).GetField("_start", BindingFlags.Instance | BindingFlags.NonPublic);
+            start.SetValue(power, Time.unscaledTime - 3600f);
+            runtime.SetFloat("_PowerDip", 1f);
+            yield return null;
+            Assert.AreEqual(0f, runtime.GetFloat("_PowerDip"));
+            Assert.That((float)start.GetValue(power) - Time.unscaledTime, Is.InRange(13.99f, 28.01f));
+        }
+
         [UnityTest]
         public IEnumerator PowerDipsAndRecoversWhilePausedWithRadioDisabled()
         {
@@ -27,6 +43,8 @@ namespace Survive.Menus.Tests
             var runtime = art.material;
             Assert.IsTrue(runtime.HasProperty("_PowerDip"));
             Assert.AreNotSame(runtime, shared);
+            Assert.AreEqual(1f, runtime.GetVector("_MinaHands").w, "Receiver starts lowered before Mina updates");
+            Assert.AreEqual(-1f, shared.GetFloat("_MenuTime"));
 
             float previousScale = Time.timeScale;
             try
@@ -46,6 +64,7 @@ namespace Survive.Menus.Tests
                     yield return null;
                 }
                 Assert.That(peak, Is.InRange(.85f, 1f));
+                Assert.AreEqual(Time.unscaledTime, runtime.GetFloat("_MenuTime"), .001f);
                 Assert.AreEqual(0f, runtime.GetFloat("_PowerDip"));
                 Assert.AreSame(runtime, art.material);
             }

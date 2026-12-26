@@ -33,6 +33,8 @@ namespace Survive.Menus
 
         private MenuBackdrop _backdrop;
         private AudioSource _source;
+        private AudioLowPassFilter _filter;
+        private float _appliedCutoff;
         private float _next;
         private float _dustSeed;
         private bool _moving;
@@ -54,7 +56,15 @@ namespace Survive.Menus
             _source = child.AddComponent<AudioSource>();
             _source.playOnAwake = false;
             _source.spatialBlend = 0f;
-            child.AddComponent<AudioLowPassFilter>().cutoffFrequency = _cutoffHz;
+            _filter = child.AddComponent<AudioLowPassFilter>();
+            ApplyCutoff();
+        }
+
+        private void ApplyCutoff()
+        {
+            if (_appliedCutoff == _cutoffHz) return;
+            _filter.cutoffFrequency = _cutoffHz;
+            _appliedCutoff = _cutoffHz;
         }
 
         private void OnEnable() => _next = Time.unscaledTime + Random.Range(_firstDelay.x, _firstDelay.y);
@@ -73,6 +83,7 @@ namespace Survive.Menus
 
         private void LateUpdate()
         {
+            ApplyCutoff();
             if (!_source.isPlaying)
             {
                 if (_moving) SetBlast(Vector4.zero, Vector4.zero);

@@ -7,6 +7,9 @@ namespace Survive.Menus
     [ExecuteAlways, DisallowMultipleComponent, RequireComponent(typeof(RawImage))]
     public sealed class MenuBackdrop : MonoBehaviour
     {
+        private static readonly int MenuTime = Shader.PropertyToID("_MenuTime");
+        private static readonly int Hands = Shader.PropertyToID("_MinaHands");
+
         [SerializeField] private RectTransform _leftFade;
         [SerializeField] private RectTransform _paper;
 
@@ -23,7 +26,15 @@ namespace Survive.Menus
 
             _original = _image.material;
             RuntimeMaterial = new Material(_original);
+            RuntimeMaterial.SetFloat(MenuTime, Time.unscaledTime);
+            // Mina's OnEnable may already have run before the material existed.
+            RuntimeMaterial.SetVector(Hands, new Vector4(0f, 0f, 0f, 1f));
             _image.material = RuntimeMaterial;
+        }
+
+        private void Update()
+        {
+            if (RuntimeMaterial) RuntimeMaterial.SetFloat(MenuTime, Time.unscaledTime);
         }
 
         private void OnDisable()

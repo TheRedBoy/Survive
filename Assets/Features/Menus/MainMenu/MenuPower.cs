@@ -31,7 +31,11 @@ namespace Survive.Menus
 
             _backdrop.RuntimeMaterial.SetFloat(PowerDip, Dip.Evaluate(elapsed));
             if (elapsed >= Duration)
-                _start += Random.Range(_interval.x, _interval.y);
+            {
+                float interval = Mathf.Max(Duration, Random.Range(_interval.x, _interval.y));
+                // Keep the intended cadence unless the next dip was missed while suspended.
+                _start = (elapsed >= interval ? Time.unscaledTime : _start) + interval;
+            }
         }
 
         private void OnDisable()

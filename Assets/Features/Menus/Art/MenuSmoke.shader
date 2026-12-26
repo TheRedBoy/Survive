@@ -17,6 +17,7 @@ Shader "Survive/Menu Smoke"
         [HideInInspector] _MinaExpression ("Lift, furrow, asymmetry, widening", Vector) = (0,0,0,0)
         [HideInInspector] _MinaHands ("Mic squeeze, map index, map middle, mic lowering", Vector) = (0,0,0,0)
         [HideInInspector] _LampTimeOverride ("Lamp preview time", Float) = -1
+        [HideInInspector] _MenuTime ("Unscaled menu time", Float) = -1
     }
     SubShader
     {
@@ -38,7 +39,7 @@ Shader "Survive/Menu Smoke"
             float4 _Blast, _BlastAftermath;
             float4 _MinaPose, _MinaFace, _MinaHands;
             float4 _MinaSpeech, _MinaExpression;
-            float _LampTimeOverride;
+            float _LampTimeOverride, _MenuTime;
             struct Varyings { float4 position : SV_POSITION; float2 uv : TEXCOORD0; fixed4 tint : COLOR; };
 
             Varyings vert(appdata_full v)
@@ -242,7 +243,7 @@ Shader "Survive/Menu Smoke"
                 if (p.x > 1140 && p.x < 1295 && p.y > 430 && p.y < 585)
                     art.rgb = CompositeReceiver(art.rgb, source, receiver);
                 art *= i.tint;
-                float time = _Time.y;
+                float time = _MenuTime >= 0 ? _MenuTime : _Time.y;
                 if (p.y > 330 && p.y < 550)
                     art.rgb = ApplyLamp(art.rgb, p, _LampTimeOverride < 0 ? time : _LampTimeOverride);
                 UNITY_BRANCH

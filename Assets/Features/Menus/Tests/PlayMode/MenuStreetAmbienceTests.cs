@@ -12,6 +12,28 @@ namespace Survive.Menus.Tests
     public sealed class MenuStreetAmbienceTests
     {
         [UnityTest]
+        public IEnumerator InspectorCutoffsUpdateBothFiltersDuringPlayback()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
+                "Assets/Features/Menus/Scenes/MainMenu.unity", new LoadSceneParameters(LoadSceneMode.Single));
+            var ambience = Object.FindObjectOfType<MenuStreetAmbience>();
+            var blast = Object.FindObjectOfType<MenuExplosion>();
+            blast.Trigger();
+            SetCutoff(ambience, 900f);
+            SetCutoff(blast, 1250f);
+            yield return null;
+            Assert.AreEqual(900f, ambience.GetComponentInChildren<AudioLowPassFilter>().cutoffFrequency, 1f);
+            Assert.AreEqual(1250f, blast.transform.Find("Explosion").GetComponent<AudioLowPassFilter>().cutoffFrequency, 1f);
+        }
+
+        private static void SetCutoff(Component target, float hz)
+        {
+            using var settings = new SerializedObject(target);
+            settings.FindProperty("_cutoffHz").floatValue = hz;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        [UnityTest]
         public IEnumerator StreetBattleLoopsAndDucksDuringMinasBroadcast()
         {
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
