@@ -15,6 +15,43 @@ namespace Survive.Menus.Tests
     public sealed class MenuSceneTests
     {
         [UnityTest]
+        public IEnumerator ReorderedBindingsRouteToDedicatedPanelAndBack()
+        {
+            yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
+            var source = Object.FindObjectOfType<MainMenuView>();
+            source.gameObject.SetActive(false);
+            var view = Object.Instantiate(source, source.transform.parent);
+            try
+            {
+                var panel = new GameObject("SettingsPanel");
+                panel.transform.SetParent(view.transform);
+                var serialized = new UnityEditor.SerializedObject(view);
+                var actions = serialized.FindProperty("_actions");
+                actions.MoveArrayElement(4, 0);
+                actions.GetArrayElementAtIndex(0).FindPropertyRelative("_panel").objectReferenceValue = panel;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                view.gameObject.SetActive(true);
+                view.Refresh(new ProgressStore(Path.Combine(Application.temporaryCachePath, System.Guid.NewGuid().ToString("N"))));
+                var stack = view.GetComponentInChildren<VerticalLayoutGroup>();
+                var buttons = stack.GetComponentsInChildren<Button>(true);
+                Assert.IsFalse(buttons[0].gameObject.activeSelf);
+                Assert.AreNotEqual(buttons[1].image.color, buttons[4].image.color);
+                Assert.IsFalse(panel.activeSelf);
+                buttons.Single(b => b.name == "SettingsButton").onClick.Invoke();
+                Assert.IsTrue(panel.activeInHierarchy);
+                Assert.IsFalse(view.transform.Find("SecondaryPanel").gameObject.activeSelf);
+                view.Back();
+                Assert.IsFalse(panel.activeSelf);
+                Assert.IsTrue(stack.isActiveAndEnabled);
+            }
+            finally
+            {
+                Object.Destroy(view.gameObject);
+                source.gameObject.SetActive(true);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator FirstActionTracksActualProgressAndBackRestoresHome()
         {
             yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);

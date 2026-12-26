@@ -72,7 +72,9 @@ namespace Survive.Menus.Tests
             Assert.AreEqual(names.Length, stack.transform.childCount);
             for (int i = 0; i < names.Length; i++)
             {
-                var action = (Button)actions.GetArrayElementAtIndex(i).objectReferenceValue;
+                var binding = actions.GetArrayElementAtIndex(i);
+                Assert.AreEqual(names[i], ((MenuScreenId)binding.FindPropertyRelative("_screen").intValue).ToString());
+                var action = (Button)binding.FindPropertyRelative("_button").objectReferenceValue;
                 Assert.AreEqual(stack.transform.GetChild(i), action.transform);
                 Assert.AreEqual(names[i] + "Button", action.name);
                 Assert.AreEqual(PersianTextShaper.Shape(captions[i]), action.GetComponentInChildren<Text>().text);

@@ -11,7 +11,7 @@ namespace Survive.Menus
     {
         [SerializeField] private MenuTheme _theme;
         [SerializeField] private GameObject _home;
-        [SerializeField] private Button[] _actions;
+        [SerializeField] private ScreenBinding[] _actions;
         [SerializeField] private GameObject _panel;
         [SerializeField] private Text _heading;
         [SerializeField] private Button _back;
@@ -19,14 +19,29 @@ namespace Survive.Menus
 
         private MenuNavigator _navigator;
         private ProgressStore _store;
-        private static readonly MenuScreenId[] Screens =
+
+        [Serializable]
+        public sealed class ScreenBinding
         {
-            MenuScreenId.Continue, MenuScreenId.NewGame, MenuScreenId.Endless,
-            MenuScreenId.Store, MenuScreenId.Settings, MenuScreenId.Credits
-        };
+            [SerializeField] private MenuScreenId _screen;
+            [SerializeField] private Button _button;
+            [Tooltip("Leave empty to use the shared placeholder. Wire a custom panel's return button to MainMenuView.Back.")]
+            [SerializeField] private GameObject _panel;
+
+            public MenuScreenId Screen => _screen;
+            public Button Button => _button;
+            public GameObject Panel => _panel;
+
+            public ScreenBinding(MenuScreenId screen, Button button, GameObject panel = null)
+            {
+                _screen = screen;
+                _button = button;
+                _panel = panel;
+            }
+        }
 
 #if UNITY_EDITOR
-        public void Configure(MenuTheme theme, GameObject home, Button[] actions,
+        public void Configure(MenuTheme theme, GameObject home, ScreenBinding[] actions,
             GameObject panel, Text heading, Button back, Text version)
         {
             _theme = theme;
@@ -42,11 +57,10 @@ namespace Survive.Menus
         private void Awake()
         {
             _version.text = "v" + Application.version;
-            for (int i = 0; i < Screens.Length; i++)
+            foreach (var action in _actions)
             {
-                int index = i;
-                _actions[i].onClick.AddListener(() => Open(index));
-                _actions[i].GetComponentInChildren<Text>(true).color = _theme.Ink;
+                action.Button.onClick.AddListener(() => Open(action));
+                action.Button.GetComponentInChildren<Text>(true).color = _theme.Ink;
             }
             _back.onClick.AddListener(Back);
             Refresh(new ProgressStore());
@@ -66,17 +80,20 @@ namespace Survive.Menus
                 _navigator = new MenuNavigator(ProgressLoadStatus.Corrupt, null);
             }
 
-            _actions[0].gameObject.SetActive(_navigator.CanContinue);
-            int primary = _navigator.CanContinue ? 0 : 1;
-            for (int i = 0; i < _actions.Length; i++)
-                _actions[i].image.color = i == primary ? _theme.Primary : _theme.Normal;
+            var primary = _navigator.CanContinue ? MenuScreenId.Continue : MenuScreenId.NewGame;
+            foreach (var action in _actions)
+            {
+                if (action.Screen == MenuScreenId.Continue)
+                    action.Button.gameObject.SetActive(_navigator.CanContinue);
+                action.Button.image.color = action.Screen == primary ? _theme.Primary : _theme.Normal;
+            }
             ShowHome();
         }
 
-        private void Open(int index)
+        private void Open(ScreenBinding action)
         {
             if (_navigator.Current != MenuScreenId.Home) return;
-            var screen = Screens[index];
+            var screen = action.Screen;
             if (screen == MenuScreenId.Continue)
                 Refresh(_store);
             if (!_navigator.Open(screen)) return;
@@ -86,9 +103,10 @@ namespace Survive.Menus
                 return;
             }
 
-            _heading.text = _actions[index].GetComponentInChildren<Text>().text;
+            if (action.Panel == null)
+                _heading.text = action.Button.GetComponentInChildren<Text>().text;
             _home.SetActive(false);
-            _panel.SetActive(true);
+            (action.Panel != null ? action.Panel : _panel).SetActive(true);
         }
 
         private void Update()
@@ -96,13 +114,15 @@ namespace Survive.Menus
             if (Input.GetKeyDown(KeyCode.Escape)) Back();
         }
 
-        private void Back()
+        public void Back()
         {
             if (_navigator.Current != MenuScreenId.Continue && _navigator.Back()) ShowHome();
         }
 
         private void ShowHome()
         {
+            foreach (var action in _actions)
+                if (action.Panel != null) action.Panel.SetActive(false);
             _panel.SetActive(false);
             _home.SetActive(true);
         }

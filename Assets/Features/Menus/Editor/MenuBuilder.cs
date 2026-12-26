@@ -190,12 +190,12 @@ namespace Survive.Menus
             layout.spacing = 2;
             var buttons = new[]
             {
-                Action(stack, "Continue", "ادامه بازی", theme.Primary),
-                Action(stack, "NewGame", "بازی جدید", theme.Normal),
-                Action(stack, "Endless", "حالت بی‌پایان", theme.Normal),
-                Action(stack, "Store", "فروشگاه", theme.Normal),
-                Action(stack, "Settings", "تنظیمات", theme.Normal),
-                Action(stack, "Credits", "سازندگان", theme.Normal)
+                Bind(MenuScreenId.Continue, "ادامه بازی"),
+                Bind(MenuScreenId.NewGame, "بازی جدید"),
+                Bind(MenuScreenId.Endless, "حالت بی‌پایان"),
+                Bind(MenuScreenId.Store, "فروشگاه"),
+                Bind(MenuScreenId.Settings, "تنظیمات"),
+                Bind(MenuScreenId.Credits, "سازندگان")
             };
 
             var brand = Box("Brand", home, 200, 200);
@@ -218,6 +218,12 @@ namespace Survive.Menus
             root.gameObject.AddComponent<MainMenuView>().Configure(theme, home.gameObject, buttons,
                 panel.gameObject, heading, back, version);
             return SavePrefab(root);
+
+            MainMenuView.ScreenBinding Bind(MenuScreenId screen, string caption)
+            {
+                var color = screen == MenuScreenId.Continue ? theme.Primary : theme.Normal;
+                return new MainMenuView.ScreenBinding(screen, Action(stack, screen.ToString(), caption, color));
+            }
 
             Button Action(Transform parent, string name, string caption, Color color)
             {
