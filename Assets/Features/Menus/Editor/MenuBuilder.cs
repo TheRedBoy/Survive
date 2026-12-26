@@ -46,11 +46,21 @@ namespace Survive.Menus
             smoke.SetTexture("_MinaExpressions", expressions);
             EditorUtility.SetDirty(smoke);
             var paper = MenuMaterial("Paper", "Survive/Menu Paper");
-            var title = MenuMaterial("Title", "Survive/Menu Paper");
-            title.SetFloat("_Title", 1);
-            var brush = MenuMaterial("Brush", "Survive/Menu Brush");
-            brush.SetTexture("_Art", atlas);
-            EditorUtility.SetDirty(brush);
+            var title = theme.TitleMaterial;
+            if (!title)
+            {
+                title = MenuMaterial("Title", "Survive/Menu Paper");
+                title.SetFloat("_Title", 1);
+            }
+            var brush = theme.Brush;
+            if (!brush)
+            {
+                brush = MenuMaterial("Brush", "Survive/Menu Brush");
+                brush.SetTexture("_Art", atlas);
+            }
+            theme.FillDefaults(AssetDatabase.LoadAssetAtPath<Font>(FontPath),
+                AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Branding/RedNinja.png"), brush, atlas, title);
+            EditorUtility.SetDirty(theme);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var camera = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener)).GetComponent<Camera>();
@@ -71,29 +81,15 @@ namespace Survive.Menus
             art.gameObject.AddComponent<MenuRadio>();
             art.gameObject.AddComponent<MenuPower>();
             var mina = art.gameObject.AddComponent<MenuMina>();
-            mina.ConfigureLines(
-                new VoiceLine(Voice("04-deny-door-lite"), VoiceEmotion.Determined, VoiceEmotion.Angry),
-                new VoiceLine(Voice("05-radio-cutout-raw"), VoiceEmotion.Confused, VoiceEmotion.Frustrated, checkRadio: true),
-                new VoiceLine(Voice("08-flank-warning-lite"), VoiceEmotion.Alarmed, VoiceEmotion.Urgent),
-                new VoiceLine(Voice("09-shelter-call-lite"), VoiceEmotion.Calm, VoiceEmotion.Urgent),
-                new VoiceLine(Voice("10-aban-school-lite"), VoiceEmotion.Sad, VoiceEmotion.Scared),
-                new VoiceLine(Voice("11-defense-call-lite"), VoiceEmotion.Urgent, VoiceEmotion.Determined));
-            const string streetPath = Root + "/Audio/StreetBattle.mp3";
-            var battle = AssetDatabase.LoadAssetAtPath<AudioClip>(streetPath);
-            if (!battle) throw new System.IO.FileNotFoundException("Missing street ambience", streetPath);
-            camera.gameObject.AddComponent<MenuStreetAmbience>().Configure(mina, battle);
-            const string explosionPath = Root + "/Audio/Explosion.mp3";
-            var explosion = AssetDatabase.LoadAssetAtPath<AudioClip>(explosionPath);
-            if (!explosion) throw new System.IO.FileNotFoundException("Missing explosion", explosionPath);
-            art.gameObject.AddComponent<MenuExplosion>().Configure(mina, explosion);
+            var audio = AssetDatabase.LoadAssetAtPath<MenuAudioConfig>(Root + "/Audio/MenuAudioConfig.asset");
+            if (!audio || !audio.Street || !audio.Explosion || !audio.Press || !audio.Release)
+                throw new System.IO.InvalidDataException("Menu audio configuration is incomplete.");
+            mina.ConfigureLines(audio.Lines);
+            camera.gameObject.AddComponent<MenuStreetAmbience>().Configure(mina, audio.Street);
+            art.gameObject.AddComponent<MenuExplosion>().Configure(mina, audio.Explosion);
             using var radio = new SerializedObject(mina);
-            foreach (var cue in new[] { ("_press", "RadioPress"), ("_release", "RadioRelease") })
-            {
-                string path = $"{Root}/Audio/{cue.Item2}.wav";
-                var signal = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
-                if (!signal) throw new System.IO.FileNotFoundException("Missing radio signal", path);
-                radio.FindProperty(cue.Item1).objectReferenceValue = signal;
-            }
+            radio.FindProperty("_press").objectReferenceValue = audio.Press;
+            radio.FindProperty("_release").objectReferenceValue = audio.Release;
             radio.ApplyModifiedPropertiesWithoutUndo();
             var fade = Stretch("Left Fade", background);
             fade.anchorMin = new Vector2(.325f, 0);
@@ -117,20 +113,12 @@ namespace Survive.Menus
             var safe = Stretch("SafeArea", ui);
             safe.gameObject.AddComponent<SafeAreaFitter>();
 
-            var button = CreateButtonPrefab(theme, brush);
-            var view = CreateViewPrefab(theme, button, atlas, title);
+            var button = CreateButtonPrefab(theme);
+            var view = CreateViewPrefab(theme, button);
             PrefabUtility.InstantiatePrefab(view, safe);
             AssetDatabase.SaveAssets();
             if (!EditorSceneManager.SaveScene(scene, Root + "/Scenes/MainMenu.unity"))
                 throw new System.IO.IOException("Could not save MainMenu.unity");
-        }
-
-        private static AudioClip Voice(string take)
-        {
-            string path = $"{Root}/Voice/mina-menu-{take}.wav";
-            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
-            if (!clip) throw new System.IO.FileNotFoundException("Missing Mina recording", path);
-            return clip;
         }
 
         private static Material MenuMaterial(string name, string shaderName)
@@ -162,26 +150,27 @@ namespace Survive.Menus
             return (RectTransform)root.transform;
         }
 
-        private static GameObject CreateButtonPrefab(MenuTheme theme, Material brush)
+        private static GameObject CreateButtonPrefab(MenuTheme theme)
         {
             var rect = Box("MenuButton", null, 510, 104);
             var image = rect.gameObject.AddComponent<Image>();
-            image.material = brush;
+            image.material = theme.Brush;
             image.color = theme.Normal;
             rect.gameObject.AddComponent<Button>().targetGraphic = image;
-            Label(Stretch("Label", rect), "بازگشت", 76, theme.Ink).fontStyle = FontStyle.Bold;
+            Label(Stretch("Label", rect), "بازگشت", 76, theme).fontStyle = FontStyle.Bold;
             return SavePrefab(rect);
         }
 
-        private static GameObject CreateViewPrefab(MenuTheme theme, GameObject prefab, Texture2D atlas, Material title)
+        private static GameObject CreateViewPrefab(MenuTheme theme, GameObject prefab)
         {
             var root = Stretch("MainMenuView", null);
             var home = Stretch("Home", root);
             var column = Box("Column", home, 510, 960);
             column.anchorMin = column.anchorMax = new Vector2(.20f, .5f);
             var lettering = Box("Title", column, 385, 252, 345);
-            Region(lettering, atlas, 161, 21, 336, 220);
-            lettering.GetComponent<RawImage>().material = title;
+            var region = theme.TitleRegion;
+            Region(lettering, theme.TitleTexture, region.x, region.y, region.width, region.height);
+            lettering.GetComponent<RawImage>().material = theme.TitleMaterial;
             var stack = Box("Actions", column, 510, 634, -149);
             var layout = stack.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.childControlWidth = layout.childControlHeight = false;
@@ -202,15 +191,15 @@ namespace Survive.Menus
             brand.anchorMin = brand.anchorMax = Vector2.right;
             brand.anchoredPosition = new Vector2(-130, 130);
             var logo = Box("RedNinja", brand, 200, 148, 26).gameObject.AddComponent<Image>();
-            logo.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Branding/RedNinja.png");
+            logo.sprite = theme.Logo;
             logo.preserveAspect = true;
             logo.raycastTarget = false;
-            var version = Label(Box("Version", brand, 200, 44, -78), "v1.0", 28, theme.Ink, true);
+            var version = Label(Box("Version", brand, 200, 44, -78), "v1.0", 28, theme, true);
 
             var panel = Stretch("SecondaryPanel", root);
             var panelShade = panel.gameObject.AddComponent<Image>();
             panelShade.color = new Color(0, 0, 0, .8f);
-            var heading = Label(Box("Heading", panel, 720, 140, 90), "تنظیمات", 80, theme.Ink);
+            var heading = Label(Box("Heading", panel, 720, 140, 90), "تنظیمات", 80, theme);
             var back = Action(panel, "Back", "بازگشت", theme.Primary);
             back.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -90);
             PrefabUtility.RecordPrefabInstancePropertyModifications(back.transform);
@@ -280,19 +269,18 @@ namespace Survive.Menus
             image.raycastTarget = false;
         }
 
-        private static Text Label(RectTransform rect, string caption, int size, Color ink, bool latin = false)
+        private static Text Label(RectTransform rect, string caption, int size, MenuTheme theme, bool latin = false)
         {
             var text = rect.gameObject.AddComponent<Text>();
-            text.font = latin ? Resources.GetBuiltinResource<Font>("Arial.ttf") : AssetDatabase.LoadAssetAtPath<Font>(FontPath);
+            text.font = latin ? Resources.GetBuiltinResource<Font>("Arial.ttf") : theme.Font;
             text.text = latin ? caption : PersianTextShaper.Shape(caption);
             text.fontSize = size;
             text.alignment = TextAnchor.MiddleCenter;
             text.verticalOverflow = VerticalWrapMode.Overflow;
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
-            text.color = ink;
+            text.color = theme.Ink;
             text.raycastTarget = false;
             return text;
         }
     }
 }
-

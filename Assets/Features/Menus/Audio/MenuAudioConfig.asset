@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 014272500dd243b9bee0c89f2eadb2dc, type: 3}
+  m_Name: MenuAudioConfig
+  m_EditorClassIdentifier:
+  _lines:
+  - _takes:
+    - {fileID: 8300000, guid: a2dbcb5d6ecdaf348b4910f4b6f299c4, type: 3}
+    _emotion: 1
+    _intensity: 1
+    _accent: 4
+    _checkRadio: 0
+    _tracks: []
+  - _takes:
+    - {fileID: 8300000, guid: 0fab0895bb72e2642a10ce49c5cdbb7b, type: 3}
+    _emotion: 2
+    _intensity: 1
+    _accent: 5
+    _checkRadio: 1
+    _tracks: []
+  - _takes:
+    - {fileID: 8300000, guid: e26203ca0688a554e970fcbd10a05e6d, type: 3}
+    _emotion: 3
+    _intensity: 1
+    _accent: 6
+    _checkRadio: 0
+    _tracks: []
+  - _takes:
+    - {fileID: 8300000, guid: 53bc1f6ab4354091ad67229218aedcff, type: 3}
+    _emotion: 7
+    _intensity: 1
+    _accent: 6
+    _checkRadio: 0
+    _tracks: []
+  - _takes:
+    - {fileID: 8300000, guid: e7f2f0862d944e549d1f22f038f09f74, type: 3}
+    _emotion: 8
+    _intensity: 1
+    _accent: 9
+    _checkRadio: 0
+    _tracks: []
+  - _takes:
+    - {fileID: 8300000, guid: 9d33cd0c706a471da2f2b42e24491023, type: 3}
+    _emotion: 6
+    _intensity: 1
+    _accent: 1
+    _checkRadio: 0
+    _tracks: []
+  _press: {fileID: 8300000, guid: 8490526f44ba41869750086c9cdcc980, type: 3}
+  _release: {fileID: 8300000, guid: cc18e0f9214c499ea35ef7e107eec4f0, type: 3}
+  _street: {fileID: 8300000, guid: 6a99684e7d97a624eba271971571c4be, type: 3}
+  _explosion: {fileID: 8300000, guid: fb48b2fb0e7c4295b5e0e1d676397d76, type: 3}

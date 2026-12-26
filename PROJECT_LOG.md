@@ -6,6 +6,8 @@
 
 - Menu buttons bind directly to a screen and optional custom panel. Continue stays hidden until valid progress exists. Regenerated MainMenuView. ./Logs/Part.ps1 navclock passed 8 Play Mode tests including reordered bindings and Continue into ShelterDefense. ./Logs/MenuFraming/Run.ps1 EditMode passed 43 project tests and one local render.
 
+- MenuAudioConfig stores six lines, directions, radio and environment clips. MenuTheme supplies branding, title region, brush, font and colors when regenerating. Isolated MenuBuilder.Build and EditMode passed (45 project tests and one local render).
+
 - The white artifact the owner circled was between the chin and lowered microphone. Earlier checks of the outer hood missed this combination. MenuMinaBody.cginc and MenuSmoke.shader now composite the gripping hand and receiver separately over the moving portrait. A receiver-space matte and independent sampling keep the scarf, hair and jaw out of the wrist transform. The hidden area is reconstructed from nearby painted scarf, wall and jacket samples because LastBroadcast is flattened. No source artwork, audio or animation timing changes.
 - Unity 2022.1.24f1 passed ./Logs/MenuFraming/Run.ps1 EditMode (43 project tests plus one local render) and ./Logs/Part.ps1 receiver-final 'ReceiverPreview;MenuExplosionTests;MenuVisualTests;ReceiverTracks;MainMenuPlays;SpeakingOverride' (5 project tests plus one capture), both exit 0. Both new regression cases failed with the old shader. Reviewed Logs/MenuFraming/Logs/ReceiverBefore.png and ReceiverLayers.png across five receiver positions and three face poses, plus Logs/ReceiverPreview.gif with blasts deliberately triggered at both lowered and raised positions. Android hardware remains untested.
 
