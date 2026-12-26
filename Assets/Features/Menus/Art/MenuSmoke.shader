@@ -9,6 +9,7 @@ Shader "Survive/Menu Smoke"
         _Density ("Smoke density", Range(0, 1)) = 0.55
         [HideInInspector] _RadioPulse ("Radio pulse", Range(0, 1)) = 0
         [HideInInspector] _PowerDip ("Room power dip", Range(0, 1)) = 0
+        [HideInInspector] _BlastAftermath ("Light dip, debris progress and seed", Vector) = (0,0,0,0)
         [HideInInspector] _Blast ("Camera sample XY, brass travel, flinch", Vector) = (0,0,0,0)
         [HideInInspector] _MinaPose ("Breath, follow, grip, attention", Vector) = (0,0,0,0)
         [HideInInspector] _MinaFace ("Blink, gaze and radio response", Vector) = (0,0,0,0)
@@ -34,7 +35,7 @@ Shader "Survive/Menu Smoke"
             half _Density, _RiseSpeed, _FlameStrength;
             half _RadioPulse;
             half _PowerDip;
-            float4 _Blast;
+            float4 _Blast, _BlastAftermath;
             float4 _MinaPose, _MinaFace, _MinaHands;
             float4 _MinaSpeech, _MinaExpression;
             float _LampTimeOverride;
@@ -157,6 +158,7 @@ Shader "Survive/Menu Smoke"
 
             #include "MenuLamp.cginc"
             #include "MenuRadio.cginc"
+            #include "MenuDebris.cginc"
             #include "MenuMinaBody.cginc"
             #include "MenuMinaEyes.cginc"
             #include "MenuMinaSpeech.cginc"
@@ -181,7 +183,7 @@ Shader "Survive/Menu Smoke"
                 return smoothstep(-8, 8, glass);
             }
 
-            half3 ApplyPowerDip(half3 art, float2 p)
+            half3 ApplyPowerDip(half3 art, float2 p, half dip)
             {
                 float room = p.y < 415 ? 1 - WindowLight(p) : 1;
                 // Retain cool ambient light, but extinguish the painted bulb and spill.
@@ -191,7 +193,7 @@ Shader "Survive/Menu Smoke"
                 float2 led = p - float2(1073, 585);
                 room *= smoothstep(9 * 9, 23 * 23, dot(led, led));
                 half3 residual = half3(.18, .27, .39) * (1 - .96 * lamp);
-                return lerp(art, art * residual, _PowerDip * room);
+                return lerp(art, art * residual, dip * room);
             }
 
             // Feather the travel of each casing through its contact shadow.
@@ -214,13 +216,11 @@ Shader "Survive/Menu Smoke"
                 return p - float2(travel, -abs(travel) * .5) * roll;
             }
 
-            fixed4 frag(Varyings i) : SV_Target
+            fixed4 ShadeBackdrop(Varyings i, float2 pixel, float2 p, half dip)
             {
-                float2 pixel = float2(i.uv.x, 1 - i.uv.y) * float2(1672, 941);
-                float2 p = pixel + _Blast.xy;
                 // Pose in artwork space so cropping never changes the rig or lighting.
                 // Add the duck to the rig so the receiver follows but both elbows stay planted.
-                float4 pose = _MinaPose + _Blast.w * float4(-.6, -2, -1, 2);
+                float4 pose = _MinaPose + _Blast.w * float4(-1, -3, -1.5, 3);
                 float2 source = MinaSourcePixel(p, pose, _MinaHands);
                 UNITY_BRANCH
                 if (_Blast.z != 0 && p.x > 585 && p.x < 960 && p.y > 735 && p.y < 907)
@@ -244,8 +244,8 @@ Shader "Survive/Menu Smoke"
                 if (p.y > 330 && p.y < 550)
                     art.rgb = ApplyLamp(art.rgb, p, _LampTimeOverride < 0 ? time : _LampTimeOverride);
                 UNITY_BRANCH
-                if (_PowerDip > 0)
-                    art.rgb = ApplyPowerDip(art.rgb, source);
+                if (dip > 0)
+                    art.rgb = ApplyPowerDip(art.rgb, source, dip);
                 UNITY_BRANCH
                 if (p.y > 330)
                 {
@@ -275,6 +275,19 @@ Shader "Survive/Menu Smoke"
                     else
                         art.rgb = Burn(art.rgb, p, float2(1156, 320), float2(27, 34), time);
                 }
+                return art;
+            }
+
+            fixed4 frag(Varyings i) : SV_Target
+            {
+                float2 pixel = float2(i.uv.x, 1 - i.uv.y) * float2(1672, 941);
+                float2 p = pixel + _Blast.xy;
+                // A blast must never restore the lights during a deeper power cut.
+                half dip = max(_PowerDip, _BlastAftermath.x);
+                fixed4 art = ShadeBackdrop(i, pixel, p, dip);
+                UNITY_BRANCH
+                if (_BlastAftermath.y > 0)
+                    art.rgb = ApplyDebris(art.rgb, p, _BlastAftermath.y, _BlastAftermath.z, dip);
                 return art;
             }
             ENDCG

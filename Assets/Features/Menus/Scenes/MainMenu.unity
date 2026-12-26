@@ -292,19 +292,23 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   _mina: {fileID: 1995237857}
   _clip: {fileID: 8300000, guid: fb48b2fb0e7c4295b5e0e1d676397d76, type: 3}
-  _volume: 0.5
-  _broadcastVolume: 0.25
+  _volume: 0.63
+  _broadcastVolume: 0.3
   _cutoffHz: 2200
   _firstDelay: {x: 10, y: 16}
   _interval: {x: 25, y: 50}
   _onset: 0.16
   _shakeDuration: 1.1
+  _reboundDelay: 0.24
+  _powerDipDuration: 0.15
+  _dustDuration: 2.4
   _rattleDelay: 0.045
   _flinchDelay: 0.09
   _flinchRise: 0.085
   _recovery: 0.67
-  _shakePixels: {x: 2.4, y: 2.7}
-  _rattlePixels: 3.3
+  _shakePixels: {x: 5, y: 6}
+  _rattlePixels: 4
+  _reboundStrength: 0.55
 --- !u!114 &1995237857
 MonoBehaviour:
   m_ObjectHideFlags: 0

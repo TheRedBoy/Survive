@@ -92,8 +92,10 @@ float2 MinaSourcePixel(float2 p, float4 pose, float4 hands)
     float2 elbow = p - float2(1176, 690);
     float2 forearm = float2(-elbow.y, elbow.x) * (.018 * pose.z);
     float2 arm = lerp(grip, forearm, smoothstep(580, 665, p.y));
-    float edge = min(1272, 1244 + .67 * (p.y - 452));
-    float hand = smoothstep(431, 452, p.y) * (1 - smoothstep(-3, 10, p.x - edge));
+    // Track the receiver bevel during a flinch so it cannot pull down the upper lip.
+    float2 bevelPoint = p - float2(-3, 3) * _Blast.w;
+    float edge = min(1272, 1244 + .67 * (bevelPoint.y - 452));
+    float hand = smoothstep(431, 452, p.y) * (1 - smoothstep(-3, 10, bevelPoint.x - edge));
     motion = lerp(motion, arm, hand);
     float2 source = p - weight * motion;
 

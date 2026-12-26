@@ -51,6 +51,17 @@ namespace Survive.Menus.Tests
                              Index(986, 165), Index(1020, 245), Index(1073, 585) })
                     Assert.AreEqual(normal[i], dim[i], $"Changed protected pixel at index {i}");
 
+                material.SetVector("_BlastAftermath", new Vector4(1, 0, 0, 0));
+                var blast = Render(0);
+                material.SetVector("_BlastAftermath", new Vector4(.4f, 0, 0, 0));
+                var overlap = Render(1);
+                foreach (int i in new[] { Index(928, 412), Index(680, 150), Index(1067, 55), Index(1073, 585) })
+                {
+                    Assert.AreEqual(dim[i], blast[i], "Blast must use the room lighting mask");
+                    Assert.AreEqual(dim[i], overlap[i], "Flicker interrupted a deeper outage");
+                }
+
+                material.SetVector("_BlastAftermath", Vector4.zero);
                 material.SetFloat("_RadioPulse", 0f);
                 var idle = Render(1);
                 int lens = Index(1073, 585);

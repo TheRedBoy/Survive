@@ -45,10 +45,10 @@ namespace Survive.Menus.Tests
                 Assert.Less(Error(1073, 585, -3, 2), 1, "Radio lens");
                 Assert.Less(Error(1532, 735, -3, 2), 1, "Planted watch");
                 Assert.Less(Error(867, 795, -1, 1), 1, "Brass");
-                Assert.Less(Error(1279, 471, -5, 8), 1, "Speaking lips");
-                Assert.Less(Error(1219, 476, -5, 4), 1, "Receiver");
-                Assert.Less(Error(1530, 423, -3, 5), 1, "Shoulder");
-                Assert.Greater(Error(1296, 389, -5, 8), 5, "Blink after compensating for head motion");
+                Assert.Less(Error(1279, 471, -6, 11), 1, "Speaking lips");
+                Assert.Less(Error(1219, 476, -6, 5), 1, "Receiver");
+                Assert.Less(Error(1530, 423, -3, 7), 1, "Shoulder");
+                Assert.Greater(Error(1296, 389, -6, 11), 5, "Blink after compensating for head motion");
                 // The wall above the cabinet follows only the camera, unlike Mina's shoulder.
                 Assert.AreEqual(rest[Index(1671, 120)], hit[Index(1671, 122)], "Right border");
             }
