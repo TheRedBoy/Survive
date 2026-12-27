@@ -11,7 +11,8 @@ namespace Survive.Menus
         Store,
         Settings,
         Credits,
-        Exit
+        Exit,
+        SaveRecovery
     }
 
     public sealed class MenuNavigator
@@ -21,12 +22,10 @@ namespace Survive.Menus
 
         public MenuNavigator(ProgressLoadStatus status, ProgressSnapshot snapshot)
         {
-            // ShelterDefense starts at wave 1 with zero supplies and no purchases.
-            CanContinue = status == ProgressLoadStatus.Loaded && snapshot != null &&
-                (snapshot.CurrentWave > 1 || snapshot.WalletBalance > 0 ||
-                 snapshot.ClearedRoomIds.Count > 0 || snapshot.HasBarbedWire ||
-                 snapshot.HasHiredFloor2Defender || snapshot.IsFloor2DefenderAssigned);
+            CanContinue = status == ProgressLoadStatus.Loaded && snapshot?.HasProgress == true;
         }
+
+        internal void ShowRecovery() => Current = MenuScreenId.SaveRecovery;
 
         public bool Open(MenuScreenId screen)
         {

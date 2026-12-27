@@ -1,16 +1,18 @@
 using System;
 using Survive.Shelter;
-using Survive.Supplies;
+using Survive.Persistence;
 
 namespace Survive.Waves
 {
     public sealed class RunProgression
     {
-        private readonly SupplyWallet _wallet;
+        private const string BarbedWire = "barbed-wire-01";
+        private const string SecondPost = "front-2";
+        private const string SecondDefender = "defender-02";
+        private readonly CampaignProgress _campaign;
+        private readonly ShelterOperations _operations;
         private readonly GeneratorPower _generatorPower;
-        private readonly ShelterRoomState _floor2;
         private readonly int _waveClearBonus;
-        private readonly int _floor2ClearCost;
         private WaveLifecycle _attempt = new WaveLifecycle();
 
         public RunProgression(int balance, int currentWave, bool isFloor2Cleared,
@@ -37,43 +39,40 @@ namespace Survive.Waves
         public RunProgression(int balance, int currentWave, bool isFloor2Cleared,
             int waveClearBonus, int floor2ClearCost, bool hasBarbedWire,
             bool hasHiredFloor2Defender, bool isFloor2DefenderAssigned, GeneratorPower generatorPower)
+            : this(new ProgressSnapshot(balance, currentWave, isFloor2Cleared ? new[] { "floor-2" } :
+                    Array.Empty<string>(), hasBarbedWire, isFloor2Cleared && hasHiredFloor2Defender,
+                    isFloor2Cleared && hasHiredFloor2Defender && isFloor2DefenderAssigned),
+                ShelterRules.Kaj(floor2ClearCost >= 0 ? floor2ClearCost :
+                    throw new ArgumentOutOfRangeException(nameof(floor2ClearCost))), waveClearBonus, generatorPower)
         {
-            if (currentWave < 1)
-            {
-                throw new ArgumentOutOfRangeException(nameof(currentWave));
-            }
-
-            if (waveClearBonus < 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(waveClearBonus));
-            }
-
-            if (floor2ClearCost < 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(floor2ClearCost));
-            }
-
-            _wallet = new SupplyWallet(balance);
-            _generatorPower = generatorPower ?? throw new ArgumentNullException(nameof(generatorPower));
-            _floor2 = new ShelterRoomState(isFloor2Cleared);
-            CurrentWave = currentWave;
-            HasBarbedWire = hasBarbedWire;
-            HasHiredFloor2Defender = isFloor2Cleared && hasHiredFloor2Defender;
-            IsFloor2DefenderAssigned = HasHiredFloor2Defender && isFloor2DefenderAssigned;
-            _waveClearBonus = waveClearBonus;
-            _floor2ClearCost = floor2ClearCost;
         }
 
+        public RunProgression(ProgressSnapshot saved, ShelterRules rules, int waveClearBonus,
+            GeneratorPower generatorPower)
+        {
+            if (waveClearBonus < 0)
+                throw new ArgumentOutOfRangeException(nameof(waveClearBonus));
+
+            _campaign = new CampaignProgress(saved, rules);
+            _operations = new ShelterOperations(_campaign);
+            _generatorPower = generatorPower ?? throw new ArgumentNullException(nameof(generatorPower));
+            CurrentWave = saved.CurrentWave;
+            _waveClearBonus = waveClearBonus;
+        }
+
+        public ShelterState Shelter => _campaign.Shelter;
+        public ProgressSnapshot CreateSnapshot() => _campaign.Snapshot(CurrentWave);
+
         public WaveState State => _attempt.State;
-        public int Balance => _wallet.Balance;
+        public int Balance => _campaign.Wallet.Balance;
         public int CurrentPower => _generatorPower.Current;
         public int MaxPower => _generatorPower.MaxCapacity;
         public int CurrentWave { get; private set; }
-        public bool IsFloor2Cleared => _floor2.IsCleared;
-        public bool IsFloor2Unlocked => CurrentWave > 1;
-        public bool HasBarbedWire { get; private set; }
-        public bool HasHiredFloor2Defender { get; private set; }
-        public bool IsFloor2DefenderAssigned { get; private set; }
+        public bool IsFloor2Cleared => Shelter.GetSlot(SecondPost).IsCleared;
+        public bool IsFloor2Unlocked => CurrentWave >= Shelter.GetSlot(SecondPost).Definition.UnlockWave;
+        public bool HasBarbedWire => _campaign.HasUpgrade(BarbedWire);
+        public bool HasHiredFloor2Defender => _campaign.Roster.Contains(SecondDefender);
+        public bool IsFloor2DefenderAssigned => Shelter.GetSlot(SecondPost).DefenderId == SecondDefender;
 
         public bool TryStartAttempt()
         {
@@ -108,7 +107,7 @@ namespace Survive.Waves
                 return false;
             }
 
-            _wallet.Deposit(reward);
+            _campaign.Wallet.Deposit(reward);
             return true;
         }
 
@@ -134,50 +133,49 @@ namespace Survive.Waves
 
             if (State == WaveState.Victory)
             {
-                _wallet.Deposit(_waveClearBonus);
+                _campaign.Wallet.Deposit(_waveClearBonus);
                 CurrentWave++;
             }
 
             return true;
         }
 
-        public bool TryClearFloor2()
-        {
-            return State != WaveState.Active && IsFloor2Unlocked && !IsFloor2Cleared
-                && _wallet.TrySpend(_floor2ClearCost) && _floor2.TryClear();
-        }
+        public bool TryClearRoom(string slotId) =>
+            State != WaveState.Active && _operations.TryClearRoom(slotId, CurrentWave);
 
-        public bool TryHireFloor2Defender(int cost)
-        {
-            if (State == WaveState.Active || !IsFloor2Cleared || HasHiredFloor2Defender
-                || cost <= 0 || !_wallet.TrySpend(cost))
-            {
-                return false;
-            }
+        public bool TryBuild(string slotId, string blueprintId) =>
+            State != WaveState.Active && _operations.TryBuild(slotId, blueprintId);
 
-            HasHiredFloor2Defender = true;
-            return true;
-        }
+        public bool TryRetrofit(string slotId, string blueprintId) =>
+            State != WaveState.Active && _operations.TryRetrofit(slotId, blueprintId);
 
-        public bool TryAssignFloor2Defender()
-        {
-            if (State == WaveState.Active || !HasHiredFloor2Defender || IsFloor2DefenderAssigned)
-            {
-                return false;
-            }
+        public bool TryDismantle(string slotId) =>
+            State != WaveState.Active && _operations.TryDismantle(slotId);
 
-            IsFloor2DefenderAssigned = true;
-            return true;
-        }
+        public bool TryHire(string heroId) =>
+            State != WaveState.Active && _operations.TryHire(heroId);
+
+        public bool TryAssignDefender(string slotId, string heroId, bool reassign = false) =>
+            State != WaveState.Active && _operations.TryAssignDefender(slotId, heroId, reassign);
+
+        public bool TryAssignSpecialist(string slotId, string heroId, bool reassign = false) =>
+            State != WaveState.Active && _operations.TryAssignSpecialist(slotId, heroId, reassign);
+
+        public bool TryClearFloor2() => TryClearRoom(SecondPost);
+
+        public bool TryHireFloor2Defender(int cost) =>
+            State != WaveState.Active && IsFloor2Cleared && _operations.TryHire(SecondDefender, cost);
+
+        public bool TryAssignFloor2Defender() => TryAssignDefender(SecondPost, SecondDefender);
 
         public bool TryBuyBarbedWire(int cost)
         {
-            if (State == WaveState.Active || HasBarbedWire || cost <= 0 || !_wallet.TrySpend(cost))
+            if (State == WaveState.Active || HasBarbedWire || cost <= 0 || !_campaign.Wallet.TrySpend(cost))
             {
                 return false;
             }
 
-            HasBarbedWire = true;
+            _campaign.AddUpgrade(BarbedWire);
             return true;
         }
     }

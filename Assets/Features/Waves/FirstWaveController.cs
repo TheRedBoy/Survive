@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Generic;
+using System.Linq;
 using System.IO;
 using Survive.Persistence;
 using Survive.Shelter;
@@ -14,10 +14,11 @@ namespace Survive.Waves
         [SerializeField] private Camera _camera;
         [SerializeField] private Transform _roomTapOrigin;
         [SerializeField] private Rect _roomTapArea = new Rect(-7.04f, 0.13f, 5.61f, 1.52f);
-        [SerializeField] private GameObject[] _roomRubble;
+        [SerializeField] private ShelterDefinition _definition;
+        [SerializeField] private RoomSlotView[] _rooms;
         [SerializeField, Min(0)] private int _initialSupplies;
-        [SerializeField, Min(0)] private int _roomClearCost = 60;
-        [SerializeField, Min(1)] private int _floor2DefenderCost = 50;
+        private int _roomClearCost;
+        private int _floor2DefenderCost;
         [SerializeField, Min(0)] private int _waveClearBonus = 25;
         [SerializeField, Min(1)] private int _generatorCapacity = 100;
         [SerializeField, Min(0)] private int _generatorStartingCharge = 25;
@@ -29,11 +30,12 @@ namespace Survive.Waves
         [SerializeField] private SpriteRenderer _baseBarricadeVisual;
         [SerializeField] private SpriteRenderer _upgradedBarricadeVisual;
 
-        private const string Floor2Id = "floor-2";
+        private const string Floor2Id = "front-2";
 #if UNITY_EDITOR
         private static string _saveDirectoryOverride = null;
+        // Legacy scene tests inspect the second post directly.
+        private GameObject[] _roomRubble;
 #endif
-        private readonly List<string> _clearedRoomIds = new List<string>();
         private RunProgression _progression;
         private ProgressStore _store;
         private bool _canPlay = true;
@@ -132,7 +134,8 @@ namespace Survive.Waves
                 }
                 else if (status == ProgressLoadStatus.Corrupt)
                 {
-                    _loadMessage = "\nSave unreadable. Starting fresh.";
+                    _canPlay = false;
+                    _loadMessage = "\nSave needs recovery. Progress preserved.";
                 }
             }
             catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
@@ -142,13 +145,13 @@ namespace Survive.Waves
                 Debug.LogWarning(exception.Message, this);
             }
 
-            if (saved != null)
-            {
-                _clearedRoomIds.AddRange(saved.ClearedRoomIds);
-            }
-            _progression = new RunProgression(saved?.WalletBalance ?? _initialSupplies, saved?.CurrentWave ?? 1,
-                _clearedRoomIds.Contains(Floor2Id), _waveClearBonus, _roomClearCost, saved?.HasBarbedWire ?? false,
-                saved?.HasHiredFloor2Defender ?? false, saved?.IsFloor2DefenderAssigned ?? false,
+            ShelterRules rules = _definition.CreateRules();
+            _roomClearCost = rules.Slots.Single(slot => slot.Id == Floor2Id).ClearCost;
+            _floor2DefenderCost = rules.Heroes.Single(hero => hero.Id == "defender-02").HireCost;
+#if UNITY_EDITOR
+            _roomRubble = _rooms.Single(room => room.SlotId == Floor2Id).Rubble;
+#endif
+            _progression = new RunProgression(saved ?? rules.CreateStartingSnapshot(_initialSupplies), rules, _waveClearBonus,
                 new GeneratorPower(_generatorCapacity, _generatorStartingCharge, _generatorFillRatePerSecond));
             _combat.SetFloor2DefenderAssigned(IsFloor2DefenderAssigned);
             ApplyRoomVisuals();
@@ -240,7 +243,7 @@ namespace Survive.Waves
 
         private void ApplyBarbedWire()
         {
-            _combat.Barricade.SetBarbedWireHealthBonus(HasBarbedWire ? _barbedWireHealthBonus : 0);
+            _combat.Barricade.SetMaxHealthBonus(HasBarbedWire ? _barbedWireHealthBonus : 0);
             if (_baseBarricadeVisual != null)
             {
                 _baseBarricadeVisual.enabled = !HasBarbedWire;
@@ -271,7 +274,20 @@ namespace Survive.Waves
                 return false;
             }
 
-            _clearedRoomIds.Add(Floor2Id);
+            return CommitRoomChange();
+        }
+
+        public bool HasUsableBalcony(string slotId) => _progression.Shelter.GetSlot(slotId)?.HasUsableBalcony == true;
+        public string GetBlueprintId(string slotId) => _progression.Shelter.GetSlot(slotId)?.BlueprintId;
+
+        public bool TryBuild(string slotId, string blueprintId) =>
+            _canPlay && _progression.TryBuild(slotId, blueprintId) && CommitRoomChange();
+
+        public bool TryRetrofit(string slotId, string blueprintId) =>
+            _canPlay && _progression.TryRetrofit(slotId, blueprintId) && CommitRoomChange();
+
+        private bool CommitRoomChange()
+        {
             ApplyRoomVisuals();
             SaveProgress();
             _refreshStatus = true;
@@ -305,23 +321,15 @@ namespace Survive.Waves
 
         private void ApplyRoomVisuals()
         {
-            if (!IsRoomCleared)
-            {
-                return;
-            }
-
-            foreach (GameObject rubble in _roomRubble)
-            {
-                rubble.SetActive(false);
-            }
+            foreach (RoomSlotView room in _rooms)
+                room.Refresh(_progression.Shelter.GetSlot(room.SlotId));
         }
 
         private void SaveProgress()
         {
             try
             {
-                _store.Save(new ProgressSnapshot(Balance, CurrentWave, _clearedRoomIds, HasBarbedWire,
-                    HasHiredFloor2Defender, IsFloor2DefenderAssigned));
+                _store.Save(_progression.CreateSnapshot());
                 _refreshStatus |= _savePending || _loadMessage != null;
                 _savePending = false;
                 _loadMessage = null;

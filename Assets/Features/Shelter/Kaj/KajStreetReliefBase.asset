@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2bbb87efc52e9928e68f8cc2f7110ed9, type: 3}
+  m_Name: KajStreetReliefBase
+  m_EditorClassIdentifier:
+  _id: kaj-relief-base
+  _chapter: 1
+  _shell: {fileID: 0}
+  _slots:
+  - _id: front-1
+    _hasBalcony: 1
+    _clearCost: 0
+    _unlockWave: 1
+    _fixed: 1
+    _startingBlueprint: {fileID: 11400000, guid: 4ce257bf7e86c92386b77a0780571e59, type: 2}
+    _startingSpecialist: {fileID: 11400000, guid: a6bd460f6b06a2ee01cc6be6e75d44ab, type: 2}
+    _startingDefender: {fileID: 11400000, guid: cf2f22eee34dac2f43f5a9d138499e2f, type: 2}
+  - _id: front-2
+    _hasBalcony: 1
+    _clearCost: 60
+    _unlockWave: 2
+    _fixed: 0
+    _startingBlueprint: {fileID: 0}
+    _startingSpecialist: {fileID: 0}
+    _startingDefender: {fileID: 0}
+  - _id: front-3
+    _hasBalcony: 1
+    _clearCost: 60
+    _unlockWave: 3
+    _fixed: 0
+    _startingBlueprint: {fileID: 0}
+    _startingSpecialist: {fileID: 0}
+    _startingDefender: {fileID: 0}
+  - _id: front-4
+    _hasBalcony: 1
+    _clearCost: 60
+    _unlockWave: 4
+    _fixed: 0
+    _startingBlueprint: {fileID: 0}
+    _startingSpecialist: {fileID: 0}
+    _startingDefender: {fileID: 0}
+  _blueprints:
+  - {fileID: 11400000, guid: 4ce257bf7e86c92386b77a0780571e59, type: 2}
+  - {fileID: 11400000, guid: 995de6734258c34c755670f0a1f17ece, type: 2}
+  - {fileID: 11400000, guid: 2074365aacd1ae4d1fd352c2f9463363, type: 2}
+  _heroes:
+  - {fileID: 11400000, guid: a6bd460f6b06a2ee01cc6be6e75d44ab, type: 2}
+  - {fileID: 11400000, guid: cf2f22eee34dac2f43f5a9d138499e2f, type: 2}
+  - {fileID: 11400000, guid: 374a14ecb8106525cd8a304867f4c297, type: 2}

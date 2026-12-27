@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using NUnit.Framework;
 using Survive.Persistence;
 
@@ -6,6 +7,30 @@ namespace Survive.Menus.Tests
 {
     public sealed class MenuNavigatorTests
     {
+        [Test]
+        public void ContinueChecksMigrationDeletionAndStartingGrantsWithoutWriting()
+        {
+            string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
+            try
+            {
+                var store = new ProgressStore(directory);
+                File.WriteAllText(store.SavePath,
+                    "{\"_version\":1,\"_walletBalance\":0,\"_currentWave\":1,\"_clearedRoomIds\":[\"floor-3\"]}");
+                byte[] original = File.ReadAllBytes(store.SavePath);
+                Assert.That(new MenuNavigator(store.Load(out var migrated), migrated).CanContinue, Is.True);
+                Assert.That(File.ReadAllBytes(store.SavePath), Is.EqualTo(original));
+                Assert.That(Directory.GetFiles(directory), Has.Length.EqualTo(1));
+                File.Delete(store.SavePath);
+                Assert.That(new MenuNavigator(store.Load(out var missing), missing).CanContinue, Is.False);
+                store.Save(new ProgressSnapshot(0, 1, Array.Empty<string>()));
+                Assert.That(new MenuNavigator(store.Load(out var fresh), fresh).CanContinue, Is.False);
+            }
+            finally
+            {
+                Directory.Delete(directory, true);
+            }
+        }
+
         [TestCase(ProgressLoadStatus.Missing)]
         [TestCase(ProgressLoadStatus.Corrupt)]
         [TestCase(ProgressLoadStatus.UnsupportedVersion)]

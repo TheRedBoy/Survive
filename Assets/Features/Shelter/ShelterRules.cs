@@ -1,0 +1,102 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Survive.Persistence;
+
+namespace Survive.Shelter
+{
+    // A snapshot of authored rules, free of Unity object lifetimes.
+    public sealed class ShelterRules
+    {
+        public string Id { get; }
+        public IReadOnlyList<SlotRules> Slots { get; }
+        public IReadOnlyList<BlueprintRules> Blueprints { get; }
+        public IReadOnlyList<HeroRules> Heroes { get; }
+
+        public ShelterRules(string id, SlotRules[] slots, BlueprintRules[] blueprints, HeroRules[] heroes)
+        {
+            Id = id;
+            Slots = Array.AsReadOnly((SlotRules[])slots.Clone());
+            Blueprints = Array.AsReadOnly((BlueprintRules[])blueprints.Clone());
+            Heroes = Array.AsReadOnly((HeroRules[])heroes.Clone());
+        }
+
+        public ProgressSnapshot CreateStartingSnapshot(int balance)
+        {
+            var slots = Slots.Select(s => new SlotSnapshot(s.Id, s.StartingBlueprint != null,
+                s.StartingBlueprint, s.StartingSpecialist, s.StartingDefender));
+            var roster = Slots.SelectMany(s => new[] { s.StartingSpecialist, s.StartingDefender })
+                .Where(id => id != null);
+            return new ProgressSnapshot(balance, 1, Id, slots, roster, Blueprints.Select(b => b.Id),
+                Array.Empty<string>(), Array.Empty<string>());
+        }
+
+        // Compatibility for the original, asset-independent RunProgression constructors.
+        public static ShelterRules Kaj(int floor2ClearCost = 60) => new ShelterRules("kaj-relief-base",
+            new[]
+            {
+                new SlotRules("front-1", true, 0, 1, true, "command", "mina", "starter"),
+                new SlotRules("front-2", true, floor2ClearCost, 2, false, null, null, null),
+                new SlotRules("front-3", true, 60, 3, false, null, null, null),
+                new SlotRules("front-4", true, 60, 4, false, null, null, null)
+            },
+            new[]
+            {
+                new BlueprintRules("command", 0, 0),
+                new BlueprintRules("workshop", 40, 20),
+                new BlueprintRules("armory", 40, 20)
+            },
+            new[] { new HeroRules("mina", 0), new HeroRules("starter", 0), new HeroRules("defender-02", 50) });
+    }
+
+    public sealed class SlotRules
+    {
+        public string Id { get; }
+        public bool HasBalcony { get; }
+        public int ClearCost { get; }
+        public int UnlockWave { get; }
+        public bool IsFixed { get; }
+        public string StartingBlueprint { get; }
+        public string StartingSpecialist { get; }
+        public string StartingDefender { get; }
+
+        public SlotRules(string id, bool hasBalcony, int clearCost, int unlockWave,
+            bool isFixed, string startingBlueprint, string startingSpecialist, string startingDefender)
+        {
+            Id = id;
+            HasBalcony = hasBalcony;
+            ClearCost = clearCost;
+            UnlockWave = unlockWave;
+            IsFixed = isFixed;
+            StartingBlueprint = startingBlueprint;
+            StartingSpecialist = startingSpecialist;
+            StartingDefender = startingDefender;
+        }
+    }
+
+    public sealed class BlueprintRules
+    {
+        public string Id { get; }
+        public int BuildCost { get; }
+        public int RetrofitCost { get; }
+
+        public BlueprintRules(string id, int buildCost, int retrofitCost)
+        {
+            Id = id;
+            BuildCost = buildCost;
+            RetrofitCost = retrofitCost;
+        }
+    }
+
+    public sealed class HeroRules
+    {
+        public string Id { get; }
+        public int HireCost { get; }
+
+        public HeroRules(string id, int hireCost)
+        {
+            Id = id;
+            HireCost = hireCost;
+        }
+    }
+}

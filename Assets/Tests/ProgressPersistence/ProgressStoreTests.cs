@@ -59,7 +59,7 @@ namespace Survive.Persistence.Tests
         [Test]
         public void UnsupportedVersionIsReportedAndPreservedOnSave()
         {
-            const string futureSave = "{\"_version\":2,\"futureField\":true}";
+            const string futureSave = "{\"_version\":3,\"futureField\":true}";
             WriteSaveFile(futureSave);
 
             Assert.That(_store.Load(out ProgressSnapshot snapshot), Is.EqualTo(ProgressLoadStatus.UnsupportedVersion));
@@ -124,7 +124,7 @@ namespace Survive.Persistence.Tests
 
             var reopened = new ProgressStore(_directory);
             Assert.That(reopened.Load(out ProgressSnapshot snapshot), Is.EqualTo(ProgressLoadStatus.Loaded));
-            Assert.That(snapshot.Version, Is.EqualTo(1));
+            Assert.That(snapshot.Version, Is.EqualTo(2));
             Assert.That(snapshot.WalletBalance, Is.Zero);
             Assert.That(snapshot.CurrentWave, Is.EqualTo(3));
             Assert.That(snapshot.ClearedRoomIds, Is.EqualTo(new[] { "floor-2", "floor-3" }));

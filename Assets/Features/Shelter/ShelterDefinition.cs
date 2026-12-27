@@ -1,0 +1,41 @@
+using System;
+using UnityEngine;
+
+namespace Survive.Shelter
+{
+    [CreateAssetMenu(menuName = "Survive/Shelter")]
+    public sealed class ShelterDefinition : ScriptableObject
+    {
+        [SerializeField] private string _id;
+        [SerializeField, Min(1)] private int _chapter = 1;
+        [SerializeField] private GameObject _shell;
+        [SerializeField] private RoomSlotDefinition[] _slots;
+        [SerializeField] private RoomBlueprintDefinition[] _blueprints;
+        [SerializeField] private HeroDefinition[] _heroes;
+
+        public string Id => _id;
+        public int Chapter => _chapter;
+        public GameObject Shell => _shell;
+
+        public ShelterRules CreateRules() => new ShelterRules(_id,
+            Array.ConvertAll(_slots, slot => slot.CreateRules()),
+            Array.ConvertAll(_blueprints, room => new BlueprintRules(room.Id, room.BuildCost, room.RetrofitCost)),
+            Array.ConvertAll(_heroes, hero => new HeroRules(hero.Id, hero.HireCost)));
+
+        [Serializable]
+        private sealed class RoomSlotDefinition
+        {
+            [SerializeField] private string _id = "";
+            [SerializeField] private bool _hasBalcony = true;
+            [SerializeField, Min(0)] private int _clearCost = 60;
+            [SerializeField, Min(1)] private int _unlockWave = 1;
+            [SerializeField] private bool _fixed = false;
+            [SerializeField] private RoomBlueprintDefinition _startingBlueprint = null;
+            [SerializeField] private HeroDefinition _startingSpecialist = null;
+            [SerializeField] private HeroDefinition _startingDefender = null;
+
+            public SlotRules CreateRules() => new SlotRules(_id, _hasBalcony, _clearCost, _unlockWave,
+                _fixed, _startingBlueprint?.Id, _startingSpecialist?.Id, _startingDefender?.Id);
+        }
+    }
+}

@@ -7,27 +7,29 @@ namespace Survive.Shelter
     public sealed class BarricadeHealth : MonoBehaviour
     {
         [SerializeField, Min(1)] private int _maxHealth = 100;
-        private int _barbedWireHealthBonus;
+        private int _maxHealthBonus;
         private int? _currentHealth;
 
         public event Action Destroyed;
 
-        public int MaxHealth => (int)Math.Min(int.MaxValue, (long)Mathf.Max(1, _maxHealth) + _barbedWireHealthBonus);
+        public int MaxHealth => (int)Math.Min(int.MaxValue, (long)Mathf.Max(1, _maxHealth) + _maxHealthBonus);
         public int CurrentHealth => _currentHealth ?? MaxHealth;
         public bool IsDestroyed => CurrentHealth == 0;
         public bool CanRepair => !IsDestroyed && CurrentHealth < MaxHealth;
 
-        public void SetBarbedWireHealthBonus(int bonus)
+        public void SetBarbedWireHealthBonus(int bonus) => SetMaxHealthBonus(bonus);
+
+        public void SetMaxHealthBonus(int bonus)
         {
             bonus = Mathf.Max(0, bonus);
-            if (_barbedWireHealthBonus == bonus)
+            if (_maxHealthBonus == bonus)
             {
                 return;
             }
 
             int currentHealth = CurrentHealth;
-            _barbedWireHealthBonus = bonus;
-            _currentHealth = Mathf.Min(currentHealth, MaxHealth);
+            _maxHealthBonus = bonus;
+            _currentHealth = Math.Min(currentHealth, MaxHealth);
         }
 
         public bool TryRepair(int amount)
@@ -38,7 +40,7 @@ namespace Survive.Shelter
             }
 
             int currentHealth = CurrentHealth;
-            _currentHealth = currentHealth + Mathf.Min(amount, MaxHealth - currentHealth);
+            _currentHealth = currentHealth + Math.Min(amount, MaxHealth - currentHealth);
             return true;
         }
 

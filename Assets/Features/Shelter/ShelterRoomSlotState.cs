@@ -1,0 +1,34 @@
+using Survive.Persistence;
+
+namespace Survive.Shelter
+{
+    public enum RoomStatus { Blocked, Empty, Built }
+
+    public sealed class ShelterRoomSlotState
+    {
+        private readonly ShelterRoomState _clearance;
+
+        internal ShelterRoomSlotState(SlotRules definition, SlotSnapshot saved)
+        {
+            Definition = definition;
+            _clearance = new ShelterRoomState(saved.Cleared);
+            BlueprintId = saved.Blueprint;
+            SpecialistId = saved.Specialist;
+            DefenderId = saved.Defender;
+        }
+
+        public SlotRules Definition { get; }
+        public bool IsCleared => _clearance.IsCleared;
+        public bool HasUsableBalcony => IsCleared && Definition.HasBalcony;
+        public RoomStatus Status => !IsCleared ? RoomStatus.Blocked :
+            BlueprintId == null ? RoomStatus.Empty : RoomStatus.Built;
+        public string BlueprintId { get; internal set; }
+        public string SpecialistId { get; internal set; }
+        public string DefenderId { get; internal set; }
+
+        internal void Clear() => _clearance.TryClear();
+
+        internal SlotSnapshot Snapshot() =>
+            new SlotSnapshot(Definition.Id, IsCleared, BlueprintId, SpecialistId, DefenderId);
+    }
+}

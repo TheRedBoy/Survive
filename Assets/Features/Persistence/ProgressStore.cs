@@ -1,10 +1,8 @@
 using System;
 using System.IO;
-using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 namespace Survive.Persistence
@@ -21,8 +19,6 @@ namespace Survive.Persistence
     {
         private static readonly object FileLock = new object();
         private static readonly Encoding Utf8 = new UTF8Encoding(false, true);
-        private static readonly JsonLoadSettings LoadSettings =
-            new JsonLoadSettings { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error };
         private readonly string _directory;
 
         public const string FileName = "progress.json";
@@ -44,7 +40,7 @@ namespace Survive.Persistence
         public ProgressLoadStatus Load(out ProgressSnapshot snapshot)
         {
             lock (FileLock)
-                return ReadSnapshot(out snapshot);
+                return ReadSnapshot(out snapshot, out _);
         }
 
         public void Save(ProgressSnapshot snapshot)
@@ -52,81 +48,62 @@ namespace Survive.Persistence
             if (snapshot == null)
                 throw new ArgumentNullException(nameof(snapshot));
 
-            var json = new JObject
-            {
-                ["_version"] = snapshot.Version,
-                ["_walletBalance"] = snapshot.WalletBalance,
-                ["_currentWave"] = snapshot.CurrentWave,
-                ["_clearedRoomIds"] = new JArray(snapshot.ClearedRoomIds),
-                ["_hasBarbedWire"] = snapshot.HasBarbedWire,
-                ["_hasHiredFloor2Defender"] = snapshot.HasHiredFloor2Defender,
-                ["_isFloor2DefenderAssigned"] = snapshot.IsFloor2DefenderAssigned
-            };
-            byte[] data = Utf8.GetBytes(json.ToString(Formatting.None));
+            byte[] data = Utf8.GetBytes(ProgressJson.Write(snapshot));
             lock (FileLock)
             {
-                if (ReadSnapshot(out _) == ProgressLoadStatus.UnsupportedVersion)
-                    throw new InvalidOperationException("The existing progress file uses an unsupported version.");
+                var status = ReadSnapshot(out _, out byte[] legacy);
+                if (status == ProgressLoadStatus.UnsupportedVersion || status == ProgressLoadStatus.Corrupt)
+                    throw new InvalidOperationException($"Progress needs recovery before saving ({status}).");
 
                 Directory.CreateDirectory(_directory);
-                string tempPath = Path.Combine(_directory, $"{FileName}.{Guid.NewGuid():N}.tmp");
+                string backupPath = Path.Combine(_directory, "progress.v1.bak");
+                if (legacy != null && !File.Exists(backupPath))
+                    WriteAtomically(legacy, backupPath);
+
+                WriteAtomically(data, SavePath);
+            }
+        }
+
+        private void WriteAtomically(byte[] data, string destination)
+        {
+            string tempPath = Path.Combine(_directory, $"{FileName}.{Guid.NewGuid():N}.tmp");
+            try
+            {
+                using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    stream.Write(data, 0, data.Length);
+                    stream.Flush(flushToDisk: true);
+                }
+
+                Commit(tempPath, destination);
+            }
+            finally
+            {
+                // A cleanup error should preserve the original write or commit error.
                 try
                 {
-                    using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                    {
-                        stream.Write(data, 0, data.Length);
-                        stream.Flush(flushToDisk: true);
-                    }
-
-                    Commit(tempPath, SavePath);
+                    File.Delete(tempPath);
                 }
-                finally
+                catch (IOException)
                 {
-                    // A cleanup error should preserve the original write or commit error.
-                    try
-                    {
-                        File.Delete(tempPath);
-                    }
-                    catch (IOException)
-                    {
-                    }
-                    catch (UnauthorizedAccessException)
-                    {
-                    }
+                }
+                catch (UnauthorizedAccessException)
+                {
                 }
             }
         }
 
-        private ProgressLoadStatus ReadSnapshot(out ProgressSnapshot snapshot)
+        private ProgressLoadStatus ReadSnapshot(out ProgressSnapshot snapshot, out byte[] legacy)
         {
             snapshot = null;
+            legacy = null;
             try
             {
-                string json = Utf8.GetString(File.ReadAllBytes(SavePath));
-                using var reader = new JsonTextReader(new StringReader(json)) { DateParseHandling = DateParseHandling.None };
-                JObject record = JObject.Load(reader, LoadSettings);
-                if (reader.Read() || !TryReadInt(record["_version"], out int version) || version < 1)
-                    return ProgressLoadStatus.Corrupt;
-
-                if (version != ProgressSnapshot.CurrentVersion)
-                    return ProgressLoadStatus.UnsupportedVersion;
-
-                JToken barbedWire = record["_hasBarbedWire"];
-                JToken hiredDefender = record["_hasHiredFloor2Defender"];
-                JToken assignedDefender = record["_isFloor2DefenderAssigned"];
-                if (!TryReadInt(record["_walletBalance"], out int walletBalance)
-                    || !TryReadInt(record["_currentWave"], out int currentWave)
-                    || !(record["_clearedRoomIds"] is JArray roomIds)
-                    || roomIds.Any(roomId => roomId.Type != JTokenType.String)
-                    || (barbedWire != null && barbedWire.Type != JTokenType.Boolean)
-                    || (hiredDefender != null && hiredDefender.Type != JTokenType.Boolean)
-                    || (assignedDefender != null && assignedDefender.Type != JTokenType.Boolean))
-                    return ProgressLoadStatus.Corrupt;
-
-                snapshot = new ProgressSnapshot(walletBalance, currentWave, roomIds.Values<string>(),
-                    barbedWire?.Value<bool>() ?? false, hiredDefender?.Value<bool>() ?? false,
-                    assignedDefender?.Value<bool>() ?? false);
-                return ProgressLoadStatus.Loaded;
+                byte[] bytes = File.ReadAllBytes(SavePath);
+                var status = ProgressJson.Read(Utf8.GetString(bytes), out snapshot, out int version);
+                if (status == ProgressLoadStatus.Loaded && version == 1)
+                    legacy = bytes;
+                return status;
             }
             catch (FileNotFoundException)
             {
@@ -141,12 +118,6 @@ namespace Survive.Persistence
                 // Invalid UTF-8 or JSON.
                 return ProgressLoadStatus.Corrupt;
             }
-        }
-
-        private static bool TryReadInt(JToken token, out int value)
-        {
-            value = 0;
-            return token?.Type == JTokenType.Integer && int.TryParse(token.ToString(Formatting.None), out value);
         }
 
         private static void Commit(string tempPath, string savePath)

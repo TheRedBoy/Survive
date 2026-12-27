@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Survive.Persistence;
+using Survive.Shared.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -70,15 +71,17 @@ namespace Survive.Menus
         public void Refresh(ProgressStore store)
         {
             _store = store;
+            ProgressLoadStatus status;
             try
             {
-                var status = store.Load(out var snapshot);
+                status = store.Load(out var snapshot);
                 _navigator = new MenuNavigator(status, snapshot);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
                 Debug.LogWarning(ex.Message, this);
-                _navigator = new MenuNavigator(ProgressLoadStatus.Corrupt, null);
+                status = ProgressLoadStatus.Corrupt;
+                _navigator = new MenuNavigator(status, null);
             }
 
             var primary = _navigator.CanContinue ? MenuScreenId.Continue : MenuScreenId.NewGame;
@@ -89,6 +92,14 @@ namespace Survive.Menus
                 action.Button.image.color = action.Screen == primary ? _theme.Primary : _theme.Normal;
             }
             ShowHome();
+            if (status == ProgressLoadStatus.Corrupt || status == ProgressLoadStatus.UnsupportedVersion)
+            {
+                _navigator.ShowRecovery();
+                _heading.text = PersianTextShaper.Shape(status == ProgressLoadStatus.Corrupt
+                    ? "ذخیره خوانده نشد" : "نسخه ذخیره ناسازگار است");
+                _home.SetActive(false);
+                _panel.SetActive(true);
+            }
         }
 
         private void Open(ScreenBinding action)

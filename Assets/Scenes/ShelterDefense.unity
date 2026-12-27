@@ -2870,6 +2870,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7351}
+  - component: {fileID: 7352}
   m_Layer: 0
   m_Name: Floor 1 - open front office
   m_TagString: Untagged
@@ -4325,6 +4326,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7541}
+  - component: {fileID: 7542}
   m_Layer: 0
   m_Name: Floor 2 - blocked room
   m_TagString: Untagged
@@ -6101,6 +6103,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7781}
+  - component: {fileID: 7782}
   m_Layer: 0
   m_Name: Floor 3 - blocked room
   m_TagString: Untagged
@@ -7875,6 +7878,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8021}
+  - component: {fileID: 8022}
   m_Layer: 0
   m_Name: Floor 4 - blocked room
   m_TagString: Untagged
@@ -10850,14 +10854,13 @@ MonoBehaviour:
     y: 0.1
     width: 7.41
     height: 1.37
-  _roomRubble:
-  - {fileID: 7660}
-  - {fileID: 7670}
-  - {fileID: 7680}
-  - {fileID: 7690}
+  _definition: {fileID: 11400000, guid: 7ae43706adcab897661bebd30c953d84, type: 2}
+  _rooms:
+  - {fileID: 7352}
+  - {fileID: 7542}
+  - {fileID: 7782}
+  - {fileID: 8022}
   _initialSupplies: 0
-  _roomClearCost: 60
-  _floor2DefenderCost: 50
   _waveClearBonus: 25
   _repairCost: 20
   _repairAmount: 25
@@ -11976,6 +11979,74 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &7352
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7350}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a30fad7feda347db6a9e982afd9f021d, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  _slotId: front-1
+  _rubble: []
+--- !u!114 &7542
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7540}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a30fad7feda347db6a9e982afd9f021d, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  _slotId: front-2
+  _rubble:
+  - {fileID: 7660}
+  - {fileID: 7670}
+  - {fileID: 7680}
+  - {fileID: 7690}
+--- !u!114 &7782
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7780}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a30fad7feda347db6a9e982afd9f021d, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  _slotId: front-3
+  _rubble:
+  - {fileID: 7900}
+  - {fileID: 7910}
+  - {fileID: 7920}
+  - {fileID: 7930}
+--- !u!114 &8022
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8020}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a30fad7feda347db6a9e982afd9f021d, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  _slotId: front-4
+  _rubble:
+  - {fileID: 8140}
+  - {fileID: 8150}
+  - {fileID: 8160}
+  - {fileID: 8170}
 --- !u!4 &9911
 Transform:
   m_ObjectHideFlags: 0
