@@ -10,7 +10,8 @@ namespace Survive.Menus
         Endless,
         Store,
         Settings,
-        Credits
+        Credits,
+        Exit
     }
 
     public sealed class MenuNavigator
@@ -29,7 +30,7 @@ namespace Survive.Menus
 
         public bool Open(MenuScreenId screen)
         {
-            if (Current != MenuScreenId.Home || screen <= MenuScreenId.Home || screen > MenuScreenId.Credits)
+            if (Current != MenuScreenId.Home || screen <= MenuScreenId.Home || screen > MenuScreenId.Exit)
                 return false;
             if (screen == MenuScreenId.Continue && !CanContinue)
                 return false;

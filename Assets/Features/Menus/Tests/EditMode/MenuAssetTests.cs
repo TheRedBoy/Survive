@@ -66,7 +66,7 @@ namespace Survive.Menus.Tests
                 "Assets/Features/Shared/UI/Fonts/BMitra SDF.asset"), theme.PersianFont);
             Assert.IsNotNull(theme.VersionFont);
             var labels = root.GetComponentsInChildren<TextMeshProUGUI>(true);
-            Assert.AreEqual(9, labels.Count(label => !label.transform.IsChildOf(root.transform.Find("SettingsPanel"))));
+            Assert.AreEqual(8, root.transform.Find("Home").GetComponentsInChildren<TMP_Text>(true).Length);
             foreach (var label in labels)
             {
                 var font = label.name == "Version" ? theme.VersionFont : theme.PersianFont;
@@ -89,8 +89,8 @@ namespace Survive.Menus.Tests
 
             var stack = root.GetComponentInChildren<VerticalLayoutGroup>();
             var actions = view.FindProperty("_actions");
-            string[] names = { "Continue", "NewGame", "Endless", "Store", "Settings", "Credits" };
-            string[] captions = { "ادامه بازی", "بازی جدید", "حالت بی‌پایان", "فروشگاه", "تنظیمات", "سازندگان" };
+            string[] names = { "Continue", "NewGame", "Endless", "Store", "Settings", "Credits", "Exit" };
+            string[] captions = { "ادامه بازی", "بازی جدید", "حالت بی‌پایان", "فروشگاه", "تنظیمات", "سازندگان", "خروج" };
             Assert.AreEqual(names.Length, actions.arraySize);
             Assert.AreEqual(names.Length, stack.transform.childCount);
             for (int i = 0; i < names.Length; i++)
@@ -107,7 +107,7 @@ namespace Survive.Menus.Tests
             Assert.IsNotNull(source);
             var buttons = stack.GetComponentsInChildren<Button>(true)
                 .Append((Button)view.FindProperty("_back").objectReferenceValue).ToArray();
-            Assert.AreEqual(7, buttons.Length);
+            Assert.AreEqual(8, buttons.Length);
             foreach (var button in buttons)
                 Assert.AreEqual(source, PrefabUtility.GetCorrespondingObjectFromSource(button.gameObject));
             var logo = root.GetComponentsInChildren<Image>().Single(image => image.name == "RedNinja");

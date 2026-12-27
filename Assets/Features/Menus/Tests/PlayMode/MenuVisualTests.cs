@@ -114,6 +114,17 @@ namespace Survive.Menus.Tests
                             CheckFraming(art, camera, width);
                             var bounds = buttons.Select(b => ScreenBounds(b, camera, width)).ToArray();
                             CheckPixels(pixels, width, bounds[0], path);
+                            if (width == 1280 && state == "returning")
+                            {
+                                buttons.Last().onClick.Invoke();
+                                yield return null;
+                                var dialog = view.transform.Find("ExitPanel");
+                                Assert.IsTrue(dialog.gameObject.activeInHierarchy);
+                                foreach (var button in dialog.GetComponentsInChildren<Button>())
+                                    ScreenBounds(button, camera, width);
+                                Capture(camera, target, Path.Combine(output.FullName, "exit.png"));
+                                view.Back();
+                            }
                             if (width == 1280 && state == "fresh")
                             {
                                 var frames = new Color32[4][];

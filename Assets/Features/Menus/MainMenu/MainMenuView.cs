@@ -117,10 +117,38 @@ namespace Survive.Menus
 
         public void Back()
         {
+            if (_navigator.Current == MenuScreenId.Home)
+            {
+                foreach (var action in _actions)
+                {
+                    if (action.Screen != MenuScreenId.Exit) continue;
+                    Open(action);
+                    break;
+                }
+                return;
+            }
+
             if (_navigator.Current == MenuScreenId.Settings &&
                 GetComponentInChildren<AudioSettingsView>() is AudioSettingsView audio &&
                 audio.DismissConfirmation()) return;
             if (_navigator.Current != MenuScreenId.Continue && _navigator.Back()) ShowHome();
+        }
+
+        public void ConfirmExit()
+        {
+            if (_navigator?.Current != MenuScreenId.Exit) return;
+            if (TryGetComponent<MenuAudioSettings>(out var settings)) settings.Save();
+#if UNITY_EDITOR
+            if (Application.isBatchMode)
+            {
+                Debug.Log("Exit requested.", this);
+                return;
+            }
+
+            UnityEditor.EditorApplication.ExitPlaymode();
+#else
+            Application.Quit();
+#endif
         }
 
         private void ShowHome()

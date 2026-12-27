@@ -1,6 +1,7 @@
 using Survive.Shared.UI;
 using TMPro;
 using UnityEditor;
+using UnityEditor.Events;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -207,7 +208,7 @@ namespace Survive.Menus
 
         private static GameObject CreateButtonPrefab(MenuTheme theme)
         {
-            var rect = Box("MenuButton", null, 510, 104);
+            var rect = Box("MenuButton", null, 510, 96);
             var image = rect.gameObject.AddComponent<Image>();
             image.material = theme.Brush;
             image.color = theme.Normal;
@@ -226,7 +227,7 @@ namespace Survive.Menus
             var region = theme.TitleRegion;
             Region(lettering, theme.TitleTexture, region.x, region.y, region.width, region.height);
             lettering.GetComponent<RawImage>().material = theme.TitleMaterial;
-            var stack = Box("Actions", column, 510, 634, -149);
+            var stack = Box("Actions", column, 510, 684, -174);
             var layout = stack.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.childControlWidth = layout.childControlHeight = false;
             layout.childForceExpandWidth = layout.childForceExpandHeight = false;
@@ -234,14 +235,19 @@ namespace Survive.Menus
             layout.spacing = 2;
             var view = root.gameObject.AddComponent<MainMenuView>();
             var settings = CreateSettings(view, theme);
+            var exit = CreateConfirmation(root, theme, "ExitPanel", "از بازی خارج می‌شوید؟", "خروج",
+                out var confirmExit, out var cancelExit);
+            UnityEventTools.AddPersistentListener(confirmExit.onClick, view.ConfirmExit);
+            UnityEventTools.AddPersistentListener(cancelExit.onClick, view.Back);
             var buttons = new[]
             {
                 Bind(MenuScreenId.Continue, "ادامه بازی"),
                 Bind(MenuScreenId.NewGame, "بازی جدید"),
                 Bind(MenuScreenId.Endless, "حالت بی‌پایان"),
                 Bind(MenuScreenId.Store, "فروشگاه"),
-                Bind(MenuScreenId.Settings, "تنظیمات"),
-                Bind(MenuScreenId.Credits, "سازندگان")
+                Bind(MenuScreenId.Settings, "تنظیمات", settings),
+                Bind(MenuScreenId.Credits, "سازندگان"),
+                Bind(MenuScreenId.Exit, "خروج", exit)
             };
 
             var brand = Box("Brand", home, 200, 200);
@@ -265,11 +271,10 @@ namespace Survive.Menus
                 panel.gameObject, heading, back, version);
             return SavePrefab(root);
 
-            MainMenuView.ScreenBinding Bind(MenuScreenId screen, string caption)
+            MainMenuView.ScreenBinding Bind(MenuScreenId screen, string caption, GameObject target = null)
             {
                 var color = screen == MenuScreenId.Continue ? theme.Primary : theme.Normal;
-                return new MainMenuView.ScreenBinding(screen, Action(stack, screen.ToString(), caption, color),
-                    screen == MenuScreenId.Settings ? settings : null);
+                return new MainMenuView.ScreenBinding(screen, Action(stack, screen.ToString(), caption, color), target);
             }
 
             Button Action(Transform parent, string name, string caption, Color color)

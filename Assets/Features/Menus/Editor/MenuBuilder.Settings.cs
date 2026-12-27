@@ -68,33 +68,41 @@ namespace Survive.Menus
             mute.toggleTransition = Toggle.ToggleTransition.None;
             mute.isOn = false;
 
-            var reset = SettingsButton(audio, "ResetButton", "بازنشانی صدا", -366, -319, false);
-            var back = SettingsButton(controls, "SettingsBackButton", "بازگشت", 368, -439, true);
+            var reset = PanelButton(theme, audio, "ResetButton", "بازنشانی صدا", -366, -319, false);
+            var back = PanelButton(theme, controls, "SettingsBackButton", "بازگشت", 368, -439, true);
             UnityEventTools.AddPersistentListener(back.onClick, view.Back);
 
-            var confirmation = Stretch("Confirmation", panel);
+            var confirmation = CreateConfirmation(panel, theme, "Confirmation",
+                "تنظیمات صدا به حالت اولیه برگردد؟", "بازنشانی", out var confirm, out var cancel);
+            panel.gameObject.AddComponent<AudioSettingsView>().Configure(settings, sliders, values, mute,
+                reset, confirmation, confirm, cancel, group);
+            return panel.gameObject;
+        }
+
+        private static GameObject CreateConfirmation(Transform parent, MenuTheme theme, string name,
+            string question, string action, out Button confirm, out Button cancel)
+        {
+            var confirmation = Stretch(name, parent);
             Paint(Stretch("Blocker", confirmation), new Color(0, 0, 0, .85f), true);
             Paint(At("Dialog", confirmation, 1000, 380, 0, 0), Backdrop);
             Paint(At("Rule", confirmation, 1000, 4, 0, 190), theme.Primary);
-            Label(At("Question", confirmation, 960, 120, 0, 65),
-                "تنظیمات صدا به حالت اولیه برگردد؟", 58, theme);
-            var confirm = SettingsButton(confirmation, "ConfirmButton", "بازنشانی", 210, -78, true);
-            var cancel = SettingsButton(confirmation, "CancelButton", "انصراف", -210, -78, false);
+            Label(At("Question", confirmation, 960, 120, 0, 65), question, 58, theme);
+            confirm = PanelButton(theme, confirmation, "ConfirmButton", action, 210, -78, true);
+            cancel = PanelButton(theme, confirmation, "CancelButton", "انصراف", -210, -78, false);
             confirmation.gameObject.SetActive(false);
-            panel.gameObject.AddComponent<AudioSettingsView>().Configure(settings, sliders, values, mute,
-                reset, confirmation.gameObject, confirm, cancel, group);
-            return panel.gameObject;
+            return confirmation.gameObject;
+        }
 
-            Button SettingsButton(Transform parent, string name, string caption, int x, int y, bool primary)
-            {
-                var rect = At(name, parent, 366, 110, x, y);
-                var graphic = Paint(rect, primary ? theme.Primary : new Color32(57, 64, 65, 255), true);
-                graphic.material = theme.Brush;
-                var button = rect.gameObject.AddComponent<Button>();
-                button.targetGraphic = graphic;
-                Label(Stretch("Caption", rect), caption, 52, theme);
-                return button;
-            }
+        private static Button PanelButton(MenuTheme theme, Transform parent, string name, string caption,
+            int x, int y, bool primary)
+        {
+            var rect = At(name, parent, 366, 110, x, y);
+            var graphic = Paint(rect, primary ? theme.Primary : new Color32(57, 64, 65, 255), true);
+            graphic.material = theme.Brush;
+            var button = rect.gameObject.AddComponent<Button>();
+            button.targetGraphic = graphic;
+            Label(Stretch("Caption", rect), caption, 52, theme);
+            return button;
         }
 
         private static Slider VolumeSlider(Transform parent, AudioChannel channel, MenuTheme theme)

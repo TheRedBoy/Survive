@@ -68,7 +68,7 @@ namespace Survive.Menus.Tests
                 yield return null;
                 Canvas.ForceUpdateCanvases();
                 Assert.IsFalse(buttons[0].gameObject.activeSelf);
-                Assert.AreEqual(5, stack.GetComponentsInChildren<Button>().Length);
+                Assert.AreEqual(6, stack.GetComponentsInChildren<Button>().Length);
                 Assert.AreEqual("NewGameButton", stack.GetComponentInChildren<Button>().name);
                 var firstPosition = buttons[1].transform.position;
                 var primary = buttons[1].image.color;
@@ -88,7 +88,7 @@ namespace Survive.Menus.Tests
                 view.Refresh(store);
                 yield return null;
                 Canvas.ForceUpdateCanvases();
-                Assert.AreEqual(6, stack.GetComponentsInChildren<Button>().Length);
+                Assert.AreEqual(7, stack.GetComponentsInChildren<Button>().Length);
                 Assert.AreEqual(primary, buttons[0].image.color);
                 Assert.AreNotEqual(primary, buttons[1].image.color);
                 Assert.Less(Vector3.Distance(firstPosition, buttons[0].transform.position), 1f);
@@ -100,6 +100,14 @@ namespace Survive.Menus.Tests
                     Assert.Greater(label.mesh.vertexCount, 4);
                     button.onClick.Invoke();
                     Assert.IsFalse(stack.isActiveAndEnabled);
+                    if (button.name == "ExitButton")
+                    {
+                        var exit = view.transform.Find("ExitPanel");
+                        Assert.IsTrue(exit.gameObject.activeInHierarchy);
+                        exit.Find("CancelButton").GetComponent<Button>().onClick.Invoke();
+                        Assert.IsTrue(stack.isActiveAndEnabled);
+                        continue;
+                    }
                     bool settings = button.name == "SettingsButton";
                     var heading = settings ? "SettingsPanel/Controls/Heading" : "SecondaryPanel/Heading";
                     Assert.AreEqual(label.text, view.transform.Find(heading).GetComponent<TMP_Text>().text);
@@ -122,6 +130,28 @@ namespace Survive.Menus.Tests
                 string folder = Path.GetDirectoryName(store.SavePath);
                 if (Directory.Exists(folder)) Directory.Delete(folder);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator BackOpensExitAndOnlyConfirmationRequestsQuit()
+        {
+            yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
+            var view = Object.FindObjectOfType<MainMenuView>();
+            var exit = view.transform.Find("ExitPanel");
+            var confirm = exit.Find("ConfirmButton").GetComponent<Button>();
+            Assert.IsFalse(exit.gameObject.activeSelf);
+            view.Back();
+            Assert.IsTrue(exit.gameObject.activeInHierarchy);
+            Assert.AreSame(view, confirm.onClick.GetPersistentTarget(0));
+            Assert.AreEqual(nameof(MainMenuView.ConfirmExit), confirm.onClick.GetPersistentMethodName(0));
+            if (Application.isBatchMode)
+            {
+                LogAssert.Expect(LogType.Log, "Exit requested.");
+                confirm.onClick.Invoke();
+            }
+            view.Back();
+            Assert.IsFalse(exit.gameObject.activeSelf);
+            Assert.IsTrue(view.transform.Find("Home").gameObject.activeInHierarchy);
         }
 
         [UnityTest]

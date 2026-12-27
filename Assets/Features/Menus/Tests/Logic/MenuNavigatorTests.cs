@@ -51,6 +51,7 @@ namespace Survive.Menus.Tests
         [TestCase(MenuScreenId.Store)]
         [TestCase(MenuScreenId.Settings)]
         [TestCase(MenuScreenId.Credits)]
+        [TestCase(MenuScreenId.Exit)]
         public void SecondaryScreensReturnDirectlyHome(MenuScreenId screen)
         {
             var menu = new MenuNavigator(ProgressLoadStatus.Loaded, new ProgressSnapshot(0, 2, Array.Empty<string>()));
@@ -62,6 +63,19 @@ namespace Survive.Menus.Tests
             Assert.That(menu.Back(), Is.True);
             Assert.That(menu.Back(), Is.False);
             Assert.That(menu.Current, Is.EqualTo(MenuScreenId.Home));
+        }
+
+        [Test]
+        public void ExitCanBeCancelledAndReopenedWithoutProgress()
+        {
+            var menu = new MenuNavigator(ProgressLoadStatus.Missing, null);
+            Assert.That(menu.Open(MenuScreenId.Settings), Is.True);
+            Assert.That(menu.Open(MenuScreenId.Exit), Is.False);
+            Assert.That(menu.Back(), Is.True);
+            Assert.That(menu.Open(MenuScreenId.Exit), Is.True);
+            Assert.That(menu.Back(), Is.True);
+            Assert.That(menu.Current, Is.EqualTo(MenuScreenId.Home));
+            Assert.That(menu.Open(MenuScreenId.Exit), Is.True);
         }
 
         [Test]

@@ -9,6 +9,8 @@
 
 ## Current checkpoint — YALDA main menu
 
+- Exit (خروج) below Credits and Back from Home open a Persian confirmation. Cancel or Back returns home. Confirm saves pending menu audio preferences and closes the player or stops interactive Editor Play Mode. The batch Editor logs the quit request for testing. Shared the reset dialog layout and fitted seven actions including Continue. Unity 2022.1.24f1 isolated Run.ps1 Build and EditMode and Logs/Part.ps1 exitFlow exited 0 with 50 project Edit Mode checks, one local capture and 9 Play Mode tests passing. Reviewed returning-960.png and exit.png in Logs/MenuFraming/Logs/MenuReview. Android hardware and actual process exit remain unverified.
+
 - Settings opens the Persian Audio tab on MainMenuView. Other categories are inactive. MenuAudioSettings applies saved PlayerPrefs to the five Menu.mixer groups on startup and saves changes on panel close, pause or disable. Music at 50% keeps the half-volume source at unity mixer gain. AudioSettingsView handles live feedback, mute and confirmed reset. Back cancels reset first. Rebuild through MenuBuilder.Build. Unity 2022.1.24f1 isolated ./Logs/MenuFraming/Run.ps1 Build and EditMode and ./Logs/Part.ps1 audioFinal exited 0. Passed 48 project Edit Mode tests, one local capture and 22 Play Mode tests. Reviewed 960, 1280 and 1600 × 720 renders and reset dialog in Logs/MenuFraming/Logs/MenuReview. Android hardware remains untested.
 
 - Raised menu explosion volume from 0.63 to 0.68 and from 0.30 to 0.324 during broadcasts. Unity Play Mode ./Logs/Part.ps1 blastGain MenuExplosionTests passed 1/1, exit 0.
