@@ -10,11 +10,13 @@ namespace Survive.Menus
         [SerializeField] private AudioClip _release;
         [SerializeField] private AudioClip _street;
         [SerializeField] private AudioClip _explosion;
+        [SerializeField] private AudioClip _music;
 
         public VoiceLine[] Lines => _lines;
         public AudioClip Press => _press;
         public AudioClip Release => _release;
         public AudioClip Street => _street;
         public AudioClip Explosion => _explosion;
+        public AudioClip Music => _music;
     }
 }

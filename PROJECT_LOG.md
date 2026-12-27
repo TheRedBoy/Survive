@@ -2,6 +2,8 @@
 
 ## Current checkpoint — YALDA main menu
 
+- Main menu music uses the owner-supplied yevhenastafiev-suspense-suspense-music-639289.mp3 unchanged as Audio/Suspense.mp3. MenuAudio/Music streams and loops at 0.5 volume through Master/Music (MusicVolume). MenuBuilder applies the clip from MenuAudioConfig when regenerating. Unity 2022.1.24f1 isolated ./Logs/MenuFraming/Run.ps1 Build and EditMode and ./Logs/Part.ps1 musicLoop exited 0. Passed 48 Edit Mode project tests, one local render and 7 Play Mode tests including automatic startup and a seek across the loop boundary. Android playback remains untested.
+
 - MenuBackdrop provides an unscaled play clock and lowered initial receiver, MenuPower skips missed cycles and both low-pass filters support live tuning. Unity 2022.1.24f1 isolated runner passed the timing, filter and explosion cases in ./Logs/Part.ps1 navclock and the shader suite in ./Logs/MenuFraming/Run.ps1 EditMode. Resume tested by simulating an overdue timer.
 
 - Menu buttons bind directly to a screen and optional custom panel. Continue stays hidden until valid progress exists. Regenerated MainMenuView. ./Logs/Part.ps1 navclock passed 8 Play Mode tests including reordered bindings and Continue into ShelterDefense. ./Logs/MenuFraming/Run.ps1 EditMode passed 43 project tests and one local render.

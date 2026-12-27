@@ -19,15 +19,21 @@ namespace Survive.Menus.Tests
             {
                 var root = scene.GetRootGameObjects().Single(go => go.name == "MenuAudio");
                 var sources = root.GetComponentsInChildren<AudioSource>();
-                Assert.AreEqual(4, sources.Length);
+                Assert.AreEqual(5, sources.Length);
                 var mixer = AssetDatabase.LoadAssetAtPath<UnityEngine.Audio.AudioMixer>("Assets/Features/Menus/Audio/Menu.mixer");
                 foreach (var source in sources)
                 {
-                    Assert.IsFalse(source.playOnAwake);
-                    string route = source.name == "Voice" ? "Voice" : source.name == "Street Battle" ? "Ambience" : "SFX";
+                    string route = source.name switch
+                    {
+                        "Voice" => "Voice",
+                        "Music" => "Music",
+                        "Street Battle" => "Ambience",
+                        _ => "SFX"
+                    };
+                    Assert.AreEqual(route == "Music", source.playOnAwake);
                     Assert.AreSame(mixer, source.outputAudioMixerGroup.audioMixer);
                     Assert.AreEqual(route, source.outputAudioMixerGroup.name);
-                    Assert.AreEqual(route == "Ambience", source.loop);
+                    Assert.AreEqual(route == "Ambience" || route == "Music", source.loop);
                 }
             }
             finally
@@ -47,6 +53,7 @@ namespace Survive.Menus.Tests
             Assert.AreEqual(6, clips.Distinct().Count());
             Assert.IsTrue(clips.All(clip => clip && clip.length > 0));
             Assert.IsTrue(config.Press && config.Release && config.Street && config.Explosion);
+            Assert.AreEqual("Assets/Features/Menus/Audio/Suspense.mp3", AssetDatabase.GetAssetPath(config.Music));
             Assert.AreNotSame(config.Press, config.Release);
             Assert.AreNotSame(config.Street, config.Explosion);
         }

@@ -120,7 +120,7 @@ namespace Survive.Menus
         {
             var config = AssetDatabase.LoadAssetAtPath<MenuAudioConfig>(Root + "/Audio/MenuAudioConfig.asset");
             var mixer = AssetDatabase.LoadAssetAtPath<UnityEngine.Audio.AudioMixer>(Root + "/Audio/Menu.mixer");
-            if (!mixer || !config || !config.Street || !config.Explosion || !config.Press || !config.Release)
+            if (!mixer || !config || !config.Street || !config.Explosion || !config.Press || !config.Release || !config.Music)
                 throw new System.IO.InvalidDataException("Menu audio configuration is incomplete.");
 
             var root = new GameObject("MenuAudio").transform;
@@ -134,6 +134,12 @@ namespace Survive.Menus
             street.gameObject.AddComponent<MenuStreetAmbience>().Configure(broadcast, config);
             var blast = Source("Explosion", "SFX");
             blast.gameObject.AddComponent<MenuExplosion>().Configure(broadcast, config, backdrop);
+
+            var music = Source("Music", "Music");
+            music.clip = config.Music;
+            music.volume = .5f;
+            music.loop = true;
+            music.playOnAwake = true;
 
             AudioSource Source(string name, string route)
             {
