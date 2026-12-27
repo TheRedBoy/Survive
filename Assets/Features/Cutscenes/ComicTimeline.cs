@@ -28,6 +28,15 @@ namespace Survive.Cutscenes
         [SerializeField, Range(0, 1)] private float _maxDim = 0.34f;
         [SerializeField, Tooltip("Ordered by increasing time in seconds.")]
         private Shot[] _shots;
+        [Header("Impact shake")]
+        [SerializeField, Min(0)] private double _shakeStart;
+        [SerializeField, Min(0)] private double _shakeDuration;
+        [SerializeField, Min(0), Tooltip("Seconds from shake start to peak impact.")]
+        private double _shakeRise;
+        [SerializeField, Min(0), Tooltip("Peak displacement in page pixels.")]
+        private float _shakeAmplitude;
+        [SerializeField, Min(0), Tooltip("Vertical vibration frequency in Hz.")]
+        private float _shakeFrequency;
 
         public static ComicTimeline OpeningPage1() => new ComicTimeline
         {
@@ -42,6 +51,43 @@ namespace Survive.Cutscenes
                 new Shot(17.35, 672, 378, 1f, -1)
             }
         };
+
+        public static ComicTimeline OpeningPage2(double duration) => new ComicTimeline
+        {
+            _shots = new[]
+            {
+                new Shot(0, 672, 350, 1.10f, 0),
+                new Shot(4.40, 672, 340, 1.15f, 0),
+                new Shot(4.84, 997, 560, 2f, 1),
+                new Shot(18.11, 1003, 561, 2.06f, 1),
+                new Shot(18.59, 348, 560, 2.01f, 2),
+                new Shot(22.80, 343, 562, 2.06f, 2),
+                new Shot(duration, 672, 378, 1f, -1)
+            },
+            _shakeStart = 2.20,
+            _shakeDuration = 1.35,
+            _shakeRise = .22475, // Master audio peaks at 2.42475 seconds.
+            _shakeAmplitude = 11,
+            _shakeFrequency = 8
+        };
+
+        public Vector2 ShakeAt(double time)
+        {
+            double elapsed = time - _shakeStart;
+            if (_shakeAmplitude <= 0 || elapsed <= 0 || elapsed >= _shakeDuration)
+                return Vector2.zero;
+
+            double sincePeak = elapsed - _shakeRise;
+            float envelope = sincePeak < 0
+                ? Mathf.SmoothStep(0, 1, (float)(elapsed / _shakeRise))
+                : 1 - (float)(sincePeak / (_shakeDuration - _shakeRise));
+            if (sincePeak >= 0) envelope *= envelope;
+
+            // Both axes crest at impact, then drift apart at different frequencies.
+            float phase = (float)sincePeak * (2 * Mathf.PI * _shakeFrequency);
+            var motion = new Vector2(.6f * Mathf.Cos(.73f * phase), .8f * Mathf.Cos(phase));
+            return motion * (_shakeAmplitude * envelope);
+        }
 
         public Vector3 CameraAt(double time)
         {
@@ -107,6 +153,13 @@ namespace Survive.Cutscenes
                     throw new ArgumentOutOfRangeException(nameof(panel));
             }
         }
+
+        public static OverlayTiming Speech(double start, double fadeOutStart, double fadeOutDuration) =>
+            new OverlayTiming
+            {
+                Start = start, _entranceDuration = .14,
+                _fadeOutStart = fadeOutStart, _fadeOutDuration = fadeOutDuration
+            };
 
         public float Alpha(double time)
         {

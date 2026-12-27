@@ -60,6 +60,37 @@ namespace Survive.Cutscenes
             return Rasterize(path, width, Mathf.Max(height, Mathf.CeilToInt(tip.y)), false);
         }
 
+        public static Texture2D Starburst(int width, int height, Vector2 tipDirection, int pointCount)
+        {
+            if (width <= 0) throw new System.ArgumentOutOfRangeException(nameof(width));
+            if (height <= 0) throw new System.ArgumentOutOfRangeException(nameof(height));
+            if (tipDirection == Vector2.zero) throw new System.ArgumentOutOfRangeException(nameof(tipDirection));
+            if (pointCount < 3) throw new System.ArgumentOutOfRangeException(nameof(pointCount));
+
+            // Reserve a strip on the speaker side so only the leading spike reaches that edge.
+            const float reserve = .18f;
+            var halfSize = new Vector2(width, height) * .5f;
+            float edge = Mathf.Max(Mathf.Abs(tipDirection.x / halfSize.x), Mathf.Abs(tipDirection.y / halfSize.y));
+            Vector2 offset = tipDirection * ((1 + reserve) / edge);
+            Vector2 tip = Vector2.Max(Vector2.zero, Vector2.Min(halfSize * 2, halfSize + offset));
+            Vector2 center = tip - offset;
+            Vector2 radii = Vector2.Min(center, halfSize * 2 - center);
+            var path = new List<Vector2>(pointCount * 2) { tip };
+            float start = Mathf.Atan2(tipDirection.y / radii.y, tipDirection.x / radii.x);
+
+            for (int i = 1; i < pointCount * 2; i++)
+            {
+                float angle = start + i * Mathf.PI / pointCount;
+                var ray = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                // Intersect a rounded rectangle (x^4 + y^4 = 1) to keep the text area wide.
+                Vector2 squared = Vector2.Scale(ray, ray);
+                float radius = 1f / Mathf.Sqrt(squared.magnitude);
+                float scale = i % 2 == 0 ? .96f + .04f * Mathf.Sin(i * 2f) : .78f;
+                path.Add(center + Vector2.Scale(radii, ray) * (radius * scale));
+            }
+            return Rasterize(path, width, height, false);
+        }
+
         private static void AddCurve(List<Vector2> path, Vector2 a, Vector2 control, Vector2 b)
         {
             // Both cubic control points coincide in the reference tail.

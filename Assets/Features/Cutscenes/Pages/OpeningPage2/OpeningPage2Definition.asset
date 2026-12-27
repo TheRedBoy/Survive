@@ -1,0 +1,174 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 075c31f0d2de2aa4693fdcb3edec876c, type: 3}
+  m_Name: OpeningPage2Definition
+  m_EditorClassIdentifier: 
+  Art: {fileID: 21300000, guid: 12d05db3b0eec0d44871659ff48ac075, type: 3}
+  Pixels: {x: 1344, y: 756}
+  Duration: 24.255125045776367
+  MasterAudioClip: {fileID: 8300000, guid: 95278090f074a87499ba688abb3154ad, type: 3}
+  Font: {fileID: 11400000, guid: dcc82370dcc682448933ac0e4c50986c, type: 2}
+  Timeline:
+    _maxDim: 0.34
+    _shots:
+    - Time: 0
+      Camera: {x: 672, y: 350, z: 1.1}
+      Panel: 0
+    - Time: 4.4
+      Camera: {x: 672, y: 340, z: 1.15}
+      Panel: 0
+    - Time: 4.84
+      Camera: {x: 997, y: 560, z: 2}
+      Panel: 1
+    - Time: 18.11
+      Camera: {x: 1003, y: 561, z: 2.06}
+      Panel: 1
+    - Time: 18.59
+      Camera: {x: 348, y: 560, z: 2.01}
+      Panel: 2
+    - Time: 22.8
+      Camera: {x: 343, y: 562, z: 2.06}
+      Panel: 2
+    - Time: 24.255125045776367
+      Camera: {x: 672, y: 378, z: 1}
+      Panel: -1
+    _shakeStart: 2.2
+    _shakeDuration: 1.35
+    _shakeRise: 0.22475
+    _shakeAmplitude: 11
+    _shakeFrequency: 8
+  Panels:
+  - serializedVersion: 2
+    x: 27
+    y: 26
+    width: 1290
+    height: 352
+  - serializedVersion: 2
+    x: 680
+    y: 394
+    width: 637
+    height: 336
+  - serializedVersion: 2
+    x: 27
+    y: 394
+    width: 637
+    height: 336
+  Overlays:
+  - Panel: 0
+    BelowShade: 0
+    Background: {fileID: 21300000, guid: 8647397cf91c3ac4086e793568ec93ec, type: 3}
+    Anchor: {x: 1174, y: 168}
+    TextCenter: {x: 1174, y: 158}
+    FontSize: 32
+    Text: "\u0639\u0647! \u0622\u0642\u0627!"
+    Timing:
+      Start: 0.52
+      _entranceDuration: 0.14
+      _initialScale: 0.84
+      _initialOffsetY: 0
+      _fadeOutStart: 2.06
+      _fadeOutDuration: 0.14
+      _returnStart: 0
+      _returnDuration: 0
+    VoiceOverride: {fileID: 0}
+  - Panel: 1
+    BelowShade: 0
+    Background: {fileID: 21300000, guid: dfa30212562ff144fae798c738e50ed0, type: 3}
+    Anchor: {x: 830, y: 448}
+    TextCenter: {x: 830, y: 439}
+    FontSize: 21
+    Text: "\u06CC\u0627 \u062E\u062F\u0627\u060C \u0686\u06CC \u0634\u062F\u061F!\n\u06A9\u0644
+      \u0645\u0627\u0634\u06CC\u0646\u0647 \u0631\u0641\u062A \u062A\u0648 \u0632\u0645\u06CC\u0646!"
+    Timing:
+      Start: 4.8
+      _entranceDuration: 0.14
+      _initialScale: 0.84
+      _initialOffsetY: 0
+      _fadeOutStart: 9.1
+      _fadeOutDuration: 0.2
+      _returnStart: 0
+      _returnDuration: 0
+    VoiceOverride: {fileID: 0}
+  - Panel: 1
+    BelowShade: 0
+    Background: {fileID: 21300000, guid: a990634d4742628469c64ec1c6f12c71, type: 3}
+    Anchor: {x: 839, y: 441.5}
+    TextCenter: {x: 839, y: 439}
+    FontSize: 19.5
+    Text: "\u0648\u0627\u06CC \u06CC\u0627 \u062E\u062F\u0627\u060C \u062E\u06CC\u0627\u0628\u0648\u0646
+      \u0631\u06CC\u062E\u062A \u067E\u0627\u06CC\u06CC\u0646!\n\u0646\u06CC\u0627\u06CC\u0646
+      \u0644\u0628\u0647\u200C\u0634 \u0645\u06CC\u200C\u0631\u06CC\u0632\u0647!"
+    Timing:
+      Start: 9.46
+      _entranceDuration: 0.14
+      _initialScale: 0.84
+      _initialOffsetY: 0
+      _fadeOutStart: 13.13
+      _fadeOutDuration: 0.15
+      _returnStart: 0
+      _returnDuration: 0
+    VoiceOverride: {fileID: 0}
+  - Panel: 1
+    BelowShade: 0
+    Background: {fileID: 21300000, guid: 05bac6dc24dc3834384f6f96d9abec4c, type: 3}
+    Anchor: {x: 1106, y: 441.5}
+    TextCenter: {x: 1106, y: 439}
+    FontSize: 20
+    Text: "\u06CC\u06A9\u06CC \u0632\u0646\u06AF \u0628\u0632\u0646\u0647 \u0627\u0648\u0631\u0698\u0627\u0646\u0633!\n\u062F\u0648
+      \u0646\u0641\u0631 \u062A\u0648 \u0627\u0648\u0646 \u0645\u0627\u0634\u06CC\u0646\u0647
+      \u0628\u0648\u062F\u0646!"
+    Timing:
+      Start: 13.29
+      _entranceDuration: 0.14
+      _initialScale: 0.84
+      _initialOffsetY: 0
+      _fadeOutStart: 15.94
+      _fadeOutDuration: 0.18
+      _returnStart: 0
+      _returnDuration: 0
+    VoiceOverride: {fileID: 0}
+  - Panel: 1
+    BelowShade: 0
+    Background: {fileID: 21300000, guid: 4622cb90bb7d39249b1fdc107d26ba17, type: 3}
+    Anchor: {x: 1109, y: 448}
+    TextCenter: {x: 1109, y: 439}
+    FontSize: 21
+    Text: "\u0628\u0631\u06CC\u0646 \u0639\u0642\u0628\u060C \u062F\u0627\u0631\u0647
+      \u0627\u0632 \u0686\u0627\u0644\u0647\n\u062F\u0648\u062F \u0645\u06CC\u200C\u0632\u0646\u0647
+      \u0628\u06CC\u0631\u0648\u0646!"
+    Timing:
+      Start: 16.32
+      _entranceDuration: 0.14
+      _initialScale: 0.84
+      _initialOffsetY: 0
+      _fadeOutStart: 18.1
+      _fadeOutDuration: 0.14
+      _returnStart: 0
+      _returnDuration: 0
+    VoiceOverride: {fileID: 0}
+  - Panel: 2
+    BelowShade: 0
+    Background: {fileID: 21300000, guid: 40b1459ba07ab514486f9d406c11d5bc, type: 3}
+    Anchor: {x: 149, y: 603}
+    TextCenter: {x: 149, y: 612}
+    FontSize: 22
+    Text: "\u0627\u06CC\u0646 \u0686\u0647 \u06A9\u0648\u0641\u062A\u06CC\u0647\u061F!"
+    Timing:
+      Start: 20.52
+      _entranceDuration: 0.14
+      _initialScale: 0.84
+      _initialOffsetY: 0
+      _fadeOutStart: 22.15
+      _fadeOutDuration: 0.2
+      _returnStart: 0
+      _returnDuration: 0
+    VoiceOverride: {fileID: 0}

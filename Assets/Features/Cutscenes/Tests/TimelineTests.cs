@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using UnityEngine;
 
 namespace Survive.Cutscenes.Tests
 {
@@ -30,6 +31,63 @@ namespace Survive.Cutscenes.Tests
         {
             var timeline = ComicTimeline.OpeningPage1();
             Assert.That(timeline.CameraAt(3.5125).x, Is.EqualTo(825.24609375).Within(.0001));
+        }
+
+        [TestCase(0, 672, 350, 1.10f, 0)]
+        [TestCase(4.40, 672, 340, 1.15f, 0)]
+        [TestCase(4.84, 997, 560, 2f, 1)]
+        [TestCase(18.11, 1003, 561, 2.06f, 1)]
+        [TestCase(18.59, 348, 560, 2.01f, 2)]
+        [TestCase(22.80, 343, 562, 2.06f, 2)]
+        public void Page2MovesFromTopToLowerRightThenLeft(double time, float x, float y, float zoom, int lit)
+        {
+            var timeline = ComicTimeline.OpeningPage2(24);
+            Assert.That(timeline.CameraAt(time), Is.EqualTo(new Vector3(x, y, zoom)));
+            for (int panel = 0; panel < 3; panel++)
+                Assert.That(timeline.Dim(panel, time), Is.EqualTo(panel == lit ? 0f : .34f));
+        }
+
+        [TestCase(23.6)]
+        [TestCase(25)]
+        public void Page2PullsBackToTheFullPageAtTheEndOfTheTrack(double duration)
+        {
+            var timeline = ComicTimeline.OpeningPage2(duration);
+            double halfway = (22.80 + duration) / 2;
+            Assert.That(timeline.CameraAt(halfway).z, Is.EqualTo(1.53f).Within(.00001));
+            Assert.That(timeline.Dim(0, halfway), Is.EqualTo(.17f).Within(.00001));
+            Assert.That(timeline.CameraAt(duration), Is.EqualTo(new Vector3(672, 378, 1)));
+            for (int panel = 0; panel < 3; panel++)
+                Assert.That(timeline.Dim(panel, duration), Is.Zero);
+        }
+
+        [Test]
+        public void Page2ShakePeaksOnImpactAndDampsOutEvenWhenSeeking()
+        {
+            const double impact = 2.42475;
+            var timeline = ComicTimeline.OpeningPage2(24);
+            Assert.That(ComicTimeline.OpeningPage1().ShakeAt(impact), Is.EqualTo(Vector2.zero));
+            Assert.That(timeline.ShakeAt(2.2), Is.EqualTo(Vector2.zero));
+            Assert.That(timeline.ShakeAt(2.3).magnitude, Is.InRange(.1f, 10.9f));
+            var peak = timeline.ShakeAt(impact);
+            Assert.That(peak.magnitude, Is.EqualTo(11).Within(.0001));
+            Assert.That(peak.x, Is.Not.Zero);
+            Assert.That(peak.y, Is.Not.Zero);
+            Assert.That(timeline.ShakeAt(3.3).magnitude, Is.InRange(.001f, 1f));
+            Assert.That(timeline.ShakeAt(3.55), Is.EqualTo(Vector2.zero));
+            Assert.That(timeline.ShakeAt(impact), Is.EqualTo(peak));
+        }
+
+        [Test]
+        public void SpeechEntersIn140MillisecondsAndFadesAtTheSpecifiedCue()
+        {
+            var speech = OverlayTiming.Speech(5, 8, .2);
+            Assert.That(speech.Alpha(5), Is.Zero);
+            Assert.That(speech.Alpha(5.07), Is.EqualTo(.5f));
+            Assert.That(speech.Alpha(5.14), Is.EqualTo(1));
+            Assert.That(speech.Alpha(8), Is.EqualTo(1));
+            Assert.That(speech.Alpha(8.1), Is.EqualTo(.5f));
+            Assert.That(speech.Alpha(8.2), Is.Zero);
+            Assert.That(speech.Alpha(24), Is.Zero);
         }
 
         [Test]

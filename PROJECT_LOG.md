@@ -1,5 +1,12 @@
 # Survive project log
 
+## 2026-12-27 opening motion comic, Page 2
+
+- Open `Assets/Features/Cutscenes/Scenes/OpeningCutscenePage2.unity` and press Play. Rebuild with Tools → Survive → Build Opening Comic Page 2. This scene remains separate from Page 1 and the menu. Page 1 assets, the shared BMitra font and build settings are unchanged.
+- The owner's 1344×756 illustration and v2 mono master are unchanged from their source files. The WAV SHA-256 is `d8c0bf83563a1a5a7e8b866d61df08da5b635a60547ee381fba1cc9e72d3daa1`. The first 450,000 samples match v1. The audio GUID is unchanged. Unity reports 582,123 samples at 24 kHz and 24.255125 seconds.
+- Six Persian bubbles use the shared text shaper. The deterministic shake peaks at sample 58,194 (2.42475 s). The pan to the coughing driver starts at 18.11 s. His 176×100 shout «این چه کوفتیه؟!» appears over his shirt at 20.52 s and fades from 22.15 to 22.35 s. The pull-back lights the full page from 22.8 s to the end of the master.
+- Unity 2022.1.24f1 rebuilt the scene with `Survive.Cutscenes.PageBuilder.BuildPage2`. Cutscenes and Shared matched the isolated runner. `./Logs/CutsceneTests.ps1 EditMode` passed [121/121](Logs/BarricadeAppearancePlayMode-12fbbc/comic-EditMode.xml) and `./Logs/CutsceneTests.ps1 PlayMode` passed [27/27](Logs/BarricadeAppearancePlayMode-12fbbc/comic-PlayMode.xml), both exit 0 with no failures or skips. Reviewed the [driver at 21.3 s](Logs/CutscenePage2PlayMode/05-Driver.png) and the [full page at clip end](Logs/CutscenePage2PlayMode/06-FullPage.png). The first four and final PNGs matched v1 byte for byte. The sandbox logged Visual Studio discovery and Editor shortcut preference errors outside the tests. Android playback and performance remain unverified.
+
 ## Current checkpoint — YALDA main menu
 
 - Raised menu explosion volume from 0.63 to 0.68 and from 0.30 to 0.324 during broadcasts. Unity Play Mode ./Logs/Part.ps1 blastGain MenuExplosionTests passed 1/1, exit 0.

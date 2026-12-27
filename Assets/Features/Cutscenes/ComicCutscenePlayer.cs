@@ -36,7 +36,7 @@ namespace Survive.Cutscenes
             _camera.backgroundColor = Matte;
             _master = GetComponent<AudioSource>();
             _master.clip = _page.MasterAudioClip;
-            _skip.onClick.AddListener(Skip);
+            if (_skip) _skip.onClick.AddListener(Skip);
             var canvas = new GameObject("Page", typeof(Canvas)).GetComponent<Canvas>();
             _canvas = canvas;
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(canvas.gameObject, gameObject.scene);
@@ -120,7 +120,7 @@ namespace Survive.Cutscenes
         public void Play()
         {
             _playing = true;
-            _skip.gameObject.SetActive(true);
+            if (_skip) _skip.gameObject.SetActive(true);
             Seek(0);
         }
 
@@ -160,14 +160,14 @@ namespace Survive.Cutscenes
             _master.Stop();
             foreach (var voice in _voices) if (voice) voice.Stop();
             EvaluateAtTime(_page.Duration);
-            _skip.gameObject.SetActive(false);
+            if (_skip) _skip.gameObject.SetActive(false);
             Completed?.Invoke();
         }
 
         public void EvaluateAtTime(double timeSeconds)
         {
             var timeline = _page.Timeline;
-            Vector3 shot = timeline.CameraAt(timeSeconds);
+            Vector3 shot = timeline.CameraAt(timeSeconds) + (Vector3)timeline.ShakeAt(timeSeconds);
             float ppu = _page.Art.pixelsPerUnit;
             Vector2 size = _page.Pixels;
             float halfHeight = Mathf.Max(size.y, size.x / _camera.aspect) / (2 * shot.z);
