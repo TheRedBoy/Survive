@@ -17,6 +17,58 @@ namespace Survive.Menus.Tests
         private const int Height = 720;
 
         [UnityTest]
+        public IEnumerator AudioControlsFitLandscapeScreens()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
+                "Assets/Features/Menus/Scenes/MainMenu.unity", new LoadSceneParameters(LoadSceneMode.Single));
+            var camera = Camera.main;
+            var view = Object.FindObjectOfType<MainMenuView>();
+            view.GetComponentsInChildren<Button>().Single(b => b.name == "SettingsButton").onClick.Invoke();
+            var panel = view.GetComponentInChildren<AudioSettingsView>();
+            var output = Directory.CreateDirectory(Path.Combine(Application.dataPath, "../Logs/MenuReview"));
+            foreach (var canvas in Object.FindObjectsOfType<Canvas>().Where(c => c.isRootCanvas))
+            {
+                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                canvas.worldCamera = camera;
+            }
+            foreach (int width in new[] { 960, 1280, 1600 })
+            {
+                var target = RenderTexture.GetTemporary(width, Height, 24);
+                try
+                {
+                    camera.targetTexture = target;
+                    yield return null;
+                    yield return null;
+                    Canvas.ForceUpdateCanvases();
+                    Capture(camera, target, Path.Combine(output.FullName, $"audio-{width}.png"));
+                    foreach (var control in panel.GetComponentsInChildren<Selectable>())
+                    {
+                        var bounds = ScreenBounds(control, camera, width);
+                        Assert.That(bounds.xMin, Is.GreaterThanOrEqualTo(0), control.name);
+                        Assert.That(bounds.xMax, Is.LessThanOrEqualTo(width), control.name);
+                        Assert.That(bounds.yMin, Is.GreaterThanOrEqualTo(0), control.name);
+                        Assert.That(bounds.yMax, Is.LessThanOrEqualTo(Height), control.name);
+                    }
+                    foreach (var text in panel.GetComponentsInChildren<TMPro.TMP_Text>())
+                        Assert.IsFalse(text.isTextOverflowing, text.text);
+                    if (width == 1280)
+                    {
+                        panel.GetComponentsInChildren<Button>().Single(b => b.name == "ResetButton").onClick.Invoke();
+                        yield return null;
+                        Capture(camera, target, Path.Combine(output.FullName, "audio-reset.png"));
+                        view.Back();
+                        Assert.IsTrue(panel.isActiveAndEnabled);
+                    }
+                }
+                finally
+                {
+                    camera.targetTexture = null;
+                    RenderTexture.ReleaseTemporary(target);
+                }
+            }
+        }
+
+        [UnityTest]
         public IEnumerator HomeShowsArtworkAndPrimaryActionAcrossAspectRatios()
         {
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(

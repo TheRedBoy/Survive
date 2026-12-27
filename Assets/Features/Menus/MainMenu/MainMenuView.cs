@@ -117,6 +117,9 @@ namespace Survive.Menus
 
         public void Back()
         {
+            if (_navigator.Current == MenuScreenId.Settings &&
+                GetComponentInChildren<AudioSettingsView>() is AudioSettingsView audio &&
+                audio.DismissConfirmation()) return;
             if (_navigator.Current != MenuScreenId.Continue && _navigator.Back()) ShowHome();
         }
 

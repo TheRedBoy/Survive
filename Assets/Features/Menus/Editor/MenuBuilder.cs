@@ -9,7 +9,7 @@ using UnityEngine.UI;
 
 namespace Survive.Menus
 {
-    public static class MenuBuilder
+    public static partial class MenuBuilder
     {
         private const string Root = "Assets/Features/Menus";
         private const string FontPath = "Assets/Features/Shared/UI/Fonts/BMitra SDF.asset";
@@ -232,6 +232,8 @@ namespace Survive.Menus
             layout.childForceExpandWidth = layout.childForceExpandHeight = false;
             layout.childAlignment = TextAnchor.UpperCenter;
             layout.spacing = 2;
+            var view = root.gameObject.AddComponent<MainMenuView>();
+            var settings = CreateSettings(view, theme);
             var buttons = new[]
             {
                 Bind(MenuScreenId.Continue, "ادامه بازی"),
@@ -259,14 +261,15 @@ namespace Survive.Menus
             back.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -90);
             PrefabUtility.RecordPrefabInstancePropertyModifications(back.transform);
             panel.gameObject.SetActive(false);
-            root.gameObject.AddComponent<MainMenuView>().Configure(theme, home.gameObject, buttons,
+            view.Configure(theme, home.gameObject, buttons,
                 panel.gameObject, heading, back, version);
             return SavePrefab(root);
 
             MainMenuView.ScreenBinding Bind(MenuScreenId screen, string caption)
             {
                 var color = screen == MenuScreenId.Continue ? theme.Primary : theme.Normal;
-                return new MainMenuView.ScreenBinding(screen, Action(stack, screen.ToString(), caption, color));
+                return new MainMenuView.ScreenBinding(screen, Action(stack, screen.ToString(), caption, color),
+                    screen == MenuScreenId.Settings ? settings : null);
             }
 
             Button Action(Transform parent, string name, string caption, Color color)

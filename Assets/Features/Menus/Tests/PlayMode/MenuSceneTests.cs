@@ -100,9 +100,11 @@ namespace Survive.Menus.Tests
                     Assert.Greater(label.mesh.vertexCount, 4);
                     button.onClick.Invoke();
                     Assert.IsFalse(stack.isActiveAndEnabled);
-                    Assert.AreEqual(label.text, view.transform.Find("SecondaryPanel/Heading").GetComponent<TMP_Text>().text);
-                    var back = view.GetComponentInChildren<Button>();
-                    Assert.AreEqual("BackButton", back.name);
+                    bool settings = button.name == "SettingsButton";
+                    var heading = settings ? "SettingsPanel/Controls/Heading" : "SecondaryPanel/Heading";
+                    Assert.AreEqual(label.text, view.transform.Find(heading).GetComponent<TMP_Text>().text);
+                    var back = view.GetComponentsInChildren<Button>()
+                        .Single(b => b.name == (settings ? "SettingsBackButton" : "BackButton"));
                     back.onClick.Invoke();
                     Assert.IsTrue(stack.isActiveAndEnabled);
                 }

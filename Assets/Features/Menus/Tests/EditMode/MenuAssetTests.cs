@@ -66,7 +66,7 @@ namespace Survive.Menus.Tests
                 "Assets/Features/Shared/UI/Fonts/BMitra SDF.asset"), theme.PersianFont);
             Assert.IsNotNull(theme.VersionFont);
             var labels = root.GetComponentsInChildren<TextMeshProUGUI>(true);
-            Assert.AreEqual(9, labels.Length);
+            Assert.AreEqual(9, labels.Count(label => !label.transform.IsChildOf(root.transform.Find("SettingsPanel"))));
             foreach (var label in labels)
             {
                 var font = label.name == "Version" ? theme.VersionFont : theme.PersianFont;
@@ -105,7 +105,8 @@ namespace Survive.Menus.Tests
 
             var source = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Prefabs/MenuButton.prefab");
             Assert.IsNotNull(source);
-            var buttons = root.GetComponentsInChildren<Button>(true);
+            var buttons = stack.GetComponentsInChildren<Button>(true)
+                .Append((Button)view.FindProperty("_back").objectReferenceValue).ToArray();
             Assert.AreEqual(7, buttons.Length);
             foreach (var button in buttons)
                 Assert.AreEqual(source, PrefabUtility.GetCorrespondingObjectFromSource(button.gameObject));
