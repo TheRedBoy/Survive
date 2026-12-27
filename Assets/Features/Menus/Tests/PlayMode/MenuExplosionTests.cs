@@ -32,7 +32,7 @@ namespace Survive.Menus.Tests
             Assert.IsTrue(source.isPlaying);
             Assert.IsFalse(source.loop);
             Assert.IsNotNull(source.GetComponent<AudioLowPassFilter>());
-            Assert.AreEqual(.63f, source.volume, .001f);
+            Assert.AreEqual(.68f, source.volume, .001f);
             float deadline = Time.unscaledTime + 4f;
             float camera = 0f, rattle = 0f, flinch = 0f;
             float dust = 0f;
@@ -73,7 +73,7 @@ namespace Survive.Menus.Tests
 
             mina.SetSpeaking(true);
             yield return new WaitForSecondsRealtime(.3f);
-            Assert.AreEqual(.30f, source.volume, .001f);
+            Assert.AreEqual(.324f, source.volume, .001f);
             yield return new WaitForSecondsRealtime(1f);
             Assert.AreEqual(Vector4.zero, material.GetVector("_BlastAftermath"));
             explosion.Trigger();

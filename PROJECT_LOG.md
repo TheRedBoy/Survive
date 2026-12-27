@@ -2,6 +2,8 @@
 
 ## Current checkpoint — YALDA main menu
 
+- Raised menu explosion volume from 0.63 to 0.68 and from 0.30 to 0.324 during broadcasts. Unity Play Mode ./Logs/Part.ps1 blastGain MenuExplosionTests passed 1/1, exit 0.
+
 - Main menu music uses the owner-supplied yevhenastafiev-suspense-suspense-music-639289.mp3 unchanged as Audio/Suspense.mp3. MenuAudio/Music streams and loops at 0.5 volume through Master/Music (MusicVolume). MenuBuilder applies the clip from MenuAudioConfig when regenerating. Unity 2022.1.24f1 isolated ./Logs/MenuFraming/Run.ps1 Build and EditMode and ./Logs/Part.ps1 musicLoop exited 0. Passed 48 Edit Mode project tests, one local render and 7 Play Mode tests including automatic startup and a seek across the loop boundary. Android playback remains untested.
 
 - MenuBackdrop provides an unscaled play clock and lowered initial receiver, MenuPower skips missed cycles and both low-pass filters support live tuning. Unity 2022.1.24f1 isolated runner passed the timing, filter and explosion cases in ./Logs/Part.ps1 navclock and the shader suite in ./Logs/MenuFraming/Run.ps1 EditMode. Resume tested by simulating an overdue timer.

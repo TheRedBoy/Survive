@@ -10,8 +10,8 @@ namespace Survive.Menus
 
         [SerializeField] private MenuBroadcast _broadcast;
         [SerializeField] private MenuAudioConfig _config;
-        [SerializeField, Range(0f, 1f)] private float _volume = .63f;
-        [SerializeField, Range(0f, 1f)] private float _broadcastVolume = .30f;
+        [SerializeField, Range(0f, 1f)] private float _volume = .68f;
+        [SerializeField, Range(0f, 1f)] private float _broadcastVolume = .324f;
         [SerializeField, Range(10f, 22000f)] private float _cutoffHz = 2200f;
         [Header("Timing (seconds)")]
         [SerializeField] private Vector2 _firstDelay = new Vector2(10f, 16f);

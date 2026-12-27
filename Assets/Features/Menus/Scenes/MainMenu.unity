@@ -1524,8 +1524,8 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   _broadcast: {fileID: 507043686}
   _config: {fileID: 11400000, guid: d78cd40e5d01425ca6efd3f014bdc54a, type: 2}
-  _volume: 0.63
-  _broadcastVolume: 0.3
+  _volume: 0.68
+  _broadcastVolume: 0.324
   _cutoffHz: 2200
   _firstDelay: {x: 10, y: 16}
   _interval: {x: 25, y: 50}
