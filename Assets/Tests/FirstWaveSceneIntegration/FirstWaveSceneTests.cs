@@ -7,6 +7,7 @@ using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using Survive.Waves;
+using Survive.Persistence;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -70,6 +71,81 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             if (_scene.isLoaded)
             {
                 yield return SceneManager.UnloadSceneAsync(_scene);
+            }
+        }
+
+        private void PrepareFastKill(int count)
+        {
+            WriteField(_combat, "_enemyCount", count);
+            WriteField(_combat, "_spawnX", 1.6f);
+            WriteField(_combat, "_enemyHealth", 1);
+            WriteField(_combat, "_spawnInterval", 30f);
+            Assert.IsTrue(_wave.TryStartWave());
+        }
+
+        private void AssertPersisted(int coins, int wave)
+        {
+            var store = new ProgressStore(_saveDirectory);
+            Assert.AreEqual(ProgressLoadStatus.Loaded, store.Load(out var snapshot));
+            Assert.AreEqual(coins, snapshot.WalletBalance);
+            Assert.AreEqual(wave, snapshot.CurrentWave);
+        }
+
+        [UnityTest]
+        public IEnumerator VictoryAndDefeat_FlushPermanentRewards()
+        {
+            PrepareFastKill(2);
+            yield return WaitFor(() => Balance == 20, "Expected immediate kill credit.");
+            Assert.IsFalse(File.Exists(Path.Combine(_saveDirectory, ProgressStore.FileName)));
+            Barricade.TakeDamage(Barricade.MaxHealth);
+            yield return WaitFor(() => State == WaveState.Defeat, "Expected defeat.");
+            AssertPersisted(20, 1);
+            PrepareFastKill(1);
+            yield return WaitFor(() => State == WaveState.Victory, "Expected victory.");
+            AssertPersisted(65, 2);
+        }
+
+        [UnityTest]
+        public IEnumerator Pause_FlushesPendingProgress()
+        {
+            PrepareFastKill(2);
+            yield return WaitFor(() => Balance == 20, "Expected immediate kill credit.");
+            _wave.SendMessage("OnApplicationPause", false);
+            _wave.SendMessage("OnApplicationFocus", true);
+            Assert.IsFalse(File.Exists(Path.Combine(_saveDirectory, ProgressStore.FileName)));
+            _wave.SendMessage("OnApplicationPause", true);
+            AssertPersisted(20, 1);
+        }
+
+        [UnityTest]
+        public IEnumerator FocusLossAndQuitFlushOnlyDirtyRewards()
+        {
+            PrepareFastKill(2);
+            yield return WaitFor(() => Balance == 20, "Expected immediate kill credit.");
+            _wave.SendMessage("OnApplicationFocus", false);
+            AssertPersisted(20, 1);
+            _wave.SendMessage("CreditKill", 20);
+            _wave.SendMessage("OnApplicationQuit");
+            AssertPersisted(40, 1);
+        }
+
+        [UnityTest]
+        public IEnumerator CheckpointUsesUnscaledTimeWhileCombatIsPaused()
+        {
+            PrepareFastKill(2);
+            yield return WaitFor(() => Balance == 20, "Expected immediate kill credit.");
+            Assert.IsFalse(File.Exists(Path.Combine(_saveDirectory, ProgressStore.FileName)));
+            float scale = Time.timeScale;
+            try
+            {
+                Time.timeScale = 0f;
+                yield return new WaitForSecondsRealtime(3.2f);
+                AssertPersisted(20, 1);
+                Assert.AreEqual(WaveState.Active, State);
+            }
+            finally
+            {
+                Time.timeScale = scale;
             }
         }
 

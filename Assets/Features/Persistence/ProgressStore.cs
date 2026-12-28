@@ -21,6 +21,8 @@ namespace Survive.Persistence
         private static readonly Encoding Utf8 = new UTF8Encoding(false, true);
         private readonly string _directory;
         private readonly Func<ProgressSnapshot, bool> _isValid;
+        private byte[] _validatedV2;
+        private byte[] _comparisonBuffer;
 
         public const string FileName = "progress.json";
         public string SavePath { get; }
@@ -55,7 +57,7 @@ namespace Survive.Persistence
             byte[] data = Utf8.GetBytes(ProgressJson.Write(snapshot));
             lock (FileLock)
             {
-                var status = ReadSnapshot(out _, out byte[] legacy);
+                var status = ReadSnapshot(out _, out byte[] legacy, validateOnly: true);
                 if (status == ProgressLoadStatus.UnsupportedVersion || status == ProgressLoadStatus.Corrupt)
                     throw new InvalidOperationException($"Progress needs recovery before saving ({status}).");
 
@@ -65,6 +67,7 @@ namespace Survive.Persistence
                     WriteAtomically(legacy, backupPath);
 
                 WriteAtomically(data, SavePath);
+                _validatedV2 = data;
             }
         }
 
@@ -97,12 +100,16 @@ namespace Survive.Persistence
             }
         }
 
-        private ProgressLoadStatus ReadSnapshot(out ProgressSnapshot snapshot, out byte[] legacy)
+        private ProgressLoadStatus ReadSnapshot(out ProgressSnapshot snapshot, out byte[] legacy,
+            bool validateOnly = false)
         {
             snapshot = null;
             legacy = null;
             try
             {
+                if (validateOnly && _validatedV2 != null && MatchesValidatedSave())
+                    return ProgressLoadStatus.Loaded;
+
                 byte[] bytes = File.ReadAllBytes(SavePath);
                 var status = ProgressJson.Read(Utf8.GetString(bytes), out snapshot, out int version);
                 if (status == ProgressLoadStatus.Loaded && _isValid != null && !_isValid(snapshot))
@@ -110,8 +117,13 @@ namespace Survive.Persistence
                     snapshot = null;
                     return ProgressLoadStatus.Corrupt;
                 }
-                if (status == ProgressLoadStatus.Loaded && version == 1)
-                    legacy = bytes;
+                if (status == ProgressLoadStatus.Loaded)
+                {
+                    if (version == 1)
+                        legacy = bytes;
+                    else
+                        _validatedV2 = bytes;
+                }
                 return status;
             }
             catch (FileNotFoundException)
@@ -127,6 +139,26 @@ namespace Survive.Persistence
                 // Invalid UTF-8 or JSON.
                 return ProgressLoadStatus.Corrupt;
             }
+        }
+
+        // File length and timestamps alone cannot detect an externally replaced save.
+        private bool MatchesValidatedSave()
+        {
+            using var stream = new FileStream(SavePath, FileMode.Open, FileAccess.Read, FileShare.Read, 1);
+            if (stream.Length != _validatedV2.Length)
+                return false;
+
+            _comparisonBuffer ??= new byte[4096];
+            int offset = 0;
+            while (offset < _validatedV2.Length)
+            {
+                int count = stream.Read(_comparisonBuffer, 0,
+                    Math.Min(_comparisonBuffer.Length, _validatedV2.Length - offset));
+                if (count == 0 || !_comparisonBuffer.AsSpan(0, count).SequenceEqual(_validatedV2.AsSpan(offset, count)))
+                    return false;
+                offset += count;
+            }
+            return stream.Length == offset;
         }
 
         private static void Commit(string tempPath, string savePath)

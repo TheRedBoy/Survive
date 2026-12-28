@@ -1,5 +1,10 @@
 # Survive project log
 
+## 2026-12-28 Phase 1.5E — timed progress saves
+
+- The wallet credits kills immediately. ProgressWriter checkpoints dirty rewards after three unscaled seconds from the first unsaved kill. Further kills do not postpone it. Purchases, assignment and victories save immediately. Defeat, pause, focus loss, quit and scene destruction flush pending changes. A failure retries in two seconds. An abrupt termination can lose unflushed coins, with a larger window on I/O failure. The store compares the on-disk bytes against the last validated v2 file before skipping repeat JSON parsing. Changed files still receive full validation. No background threads added.
+- Final Unity 2022.1.24f1 verification used `$env:SURVIVE_STAGE="E"` and `./Logs/Phase15.ps1 EditMode` [240/240](Logs/BarricadeAppearancePlayMode-12fbbc/phase15-E-EditMode.xml) and `./Logs/Phase15.ps1 PlayMode` [64/64](Logs/BarricadeAppearancePlayMode-12fbbc/phase15-E-PlayMode.xml) with PlayerPrefs access. Both exited 0 with no skips. All 98 added or changed Unity files matched the isolated runner by hash. All ten requested regressions passed. Physical Android timing, process termination and storage behavior remain unverified.
+
 ## 2026-12-28 Phase 1.5D — controller responsibilities
 
 - FirstWaveController coordinates attempts and transactions. ShelterHud handles the existing IMGUI layout, RoomInteraction handles touch and local hit tests, and ProgressWriter retries failed writes using the latest campaign state. Isolated Phase15.ps1 EditMode passed 233/233 and PlayMode "RoomTap_Uses;GeneratorPower_Fills;Victory_CreditsKills;RoomLifecycleSceneTests;DefenderPostTests" passed 8/8, exit 0. No new UI technology or presentation assets.

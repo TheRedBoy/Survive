@@ -35,6 +35,7 @@ namespace Survive.Waves
         public static string SaveDirectoryOverride { get; set; }
 #endif
         private RunProgression _progression;
+        [SerializeField, Min(0.1f)] private float _checkpointSeconds = 3f;
         private ProgressWriter _writer;
         private bool _canPlay = true;
         private string _loadMessage;
@@ -137,7 +138,7 @@ namespace Survive.Waves
             _floor2DefenderCost = rules.Heroes.Single(hero => hero.Id == "defender-02").HireCost;
             _progression = new RunProgression(saved ?? rules.CreateStartingSnapshot(_initialSupplies), rules, _waveClearBonus,
                 new GeneratorPower(_generatorCapacity, _generatorStartingCharge, _generatorFillRatePerSecond));
-            _writer = new ProgressWriter(() => store.Save(_progression.CreateSnapshot()));
+            _writer = new ProgressWriter(() => store.Save(_progression.CreateSnapshot()), _checkpointSeconds);
             _writer.WriteFailed += message => Debug.LogWarning(message, this);
             BindPosts();
             if (_progression.Shelter.ReleasedDefenderOnLoad)
@@ -154,6 +155,27 @@ namespace Survive.Waves
         private void OnDestroy()
         {
             _combat.EnemyKilled -= CreditKill;
+            FlushPendingProgress();
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused)
+                FlushPendingProgress();
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!focused)
+                FlushPendingProgress();
+        }
+
+        private void OnApplicationQuit() => FlushPendingProgress();
+
+        private void FlushPendingProgress()
+        {
+            if (_writer?.Pending == true)
+                SaveProgress();
         }
 
         public bool TryStartWave()
@@ -173,9 +195,9 @@ namespace Survive.Waves
             {
                 _combat.Stop();
                 if (State == WaveState.Victory)
-                {
                     SaveProgress();
-                }
+                else
+                    FlushPendingProgress();
             }
 
             _progression.Tick(Time.deltaTime);
@@ -193,9 +215,7 @@ namespace Survive.Waves
         private void CreditKill(int reward)
         {
             if (_progression.TryCreditKill(reward) && reward > 0)
-            {
-                SaveProgress();
-            }
+                _writer.MarkDirty(Time.unscaledTime);
         }
 
         public bool TrySpendForAbility(int cost, bool isEligible)
