@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 $ErrorActionPreference = 'Stop'
 
-$sourcePath = Join-Path $PSScriptRoot '../Assets/Features/Waves/WaveLifecycle.cs'
+$sourcePath = Join-Path $PSScriptRoot '../Assets/Features/Domain/WaveLifecycle.cs'
 Add-Type -Path $sourcePath
 
 function Assert-Rule([bool] $condition, [string] $message) {

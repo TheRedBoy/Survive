@@ -2,9 +2,9 @@
 using System.Collections;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using NUnit.Framework;
 using Survive.Persistence;
+using Survive.Waves;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -157,52 +157,37 @@ namespace Survive.Menus.Tests
         [UnityTest]
         public IEnumerator ContinueRestoresSavedShelterWithoutChangingProgress()
         {
-            var controller = System.Type.GetType("Survive.Waves.FirstWaveController, Assembly-CSharp", true);
-            var saveOverride = controller.GetField("_saveDirectoryOverride", BindingFlags.Static | BindingFlags.NonPublic);
-            var previous = saveOverride.GetValue(null);
-            string directory = Path.Combine(Application.temporaryCachePath, System.Guid.NewGuid().ToString("N"));
-            var store = new ProgressStore(directory);
-            saveOverride.SetValue(null, directory);
-            try
-            {
-                store.Save(new ProgressSnapshot(73, 4, new[] { "floor-2" }, hasBarbedWire: true,
-                    hasHiredFloor2Defender: true, isFloor2DefenderAssigned: true));
-                var original = File.ReadAllBytes(store.SavePath);
-                yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
-                var view = Object.FindObjectOfType<MainMenuView>();
-                view.Refresh(store);
-                var button = view.GetComponentInChildren<VerticalLayoutGroup>().GetComponentInChildren<Button>();
-                Assert.AreEqual("ContinueButton", button.name);
-                button.onClick.Invoke();
-                button.onClick.Invoke();
+            using var shelter = new IsolatedShelterSave();
+            var store = shelter.Store;
+            store.Save(new ProgressSnapshot(73, 4, new[] { "floor-2" }, hasBarbedWire: true,
+                hasHiredFloor2Defender: true, isFloor2DefenderAssigned: true));
+            var original = File.ReadAllBytes(store.SavePath);
+            yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
+            var view = Object.FindObjectOfType<MainMenuView>();
+            view.Refresh(store);
+            var button = view.GetComponentInChildren<VerticalLayoutGroup>().GetComponentInChildren<Button>();
+            Assert.AreEqual("ContinueButton", button.name);
+            button.onClick.Invoke();
+            button.onClick.Invoke();
 
-                float deadline = Time.realtimeSinceStartup + 20f;
-                while (SceneManager.GetActiveScene().name != "ShelterDefense")
-                {
-                    Assert.Less(Time.realtimeSinceStartup, deadline, "Continue did not load ShelterDefense.");
-                    yield return null;
-                }
-
-                Assert.IsTrue(view == null);
-                var wave = Object.FindObjectOfType(controller);
-                Assert.IsNotNull(wave);
-                object Read(string name) => controller.GetProperty(name).GetValue(wave);
-                Assert.AreEqual("Ready", Read("State").ToString());
-                Assert.AreEqual(4, Read("CurrentWave"));
-                Assert.AreEqual(73, Read("Balance"));
-                Assert.AreEqual(true, Read("IsRoomCleared"));
-                Assert.AreEqual(true, Read("HasBarbedWire"));
-                Assert.AreEqual(true, Read("HasHiredFloor2Defender"));
-                Assert.AreEqual(true, Read("IsFloor2DefenderAssigned"));
-                CollectionAssert.AreEqual(original, File.ReadAllBytes(store.SavePath));
-                yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
-            }
-            finally
+            float deadline = Time.realtimeSinceStartup + 20f;
+            while (SceneManager.GetActiveScene().name != "ShelterDefense")
             {
-                saveOverride.SetValue(null, previous);
-                if (File.Exists(store.SavePath)) File.Delete(store.SavePath);
-                if (Directory.Exists(directory)) Directory.Delete(directory);
+                Assert.Less(Time.realtimeSinceStartup, deadline, "Continue did not load ShelterDefense.");
+                yield return null;
             }
+
+            Assert.IsTrue(view == null);
+            var wave = shelter.FindController();
+            Assert.AreEqual(WaveState.Ready, wave.State);
+            Assert.AreEqual(4, wave.CurrentWave);
+            Assert.AreEqual(73, wave.Balance);
+            Assert.IsTrue(wave.IsRoomCleared);
+            Assert.IsTrue(wave.HasBarbedWire);
+            Assert.IsTrue(wave.HasHiredFloor2Defender);
+            Assert.IsTrue(wave.IsFloor2DefenderAssigned);
+            CollectionAssert.AreEqual(original, File.ReadAllBytes(store.SavePath));
+            yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
         }
     }
 }

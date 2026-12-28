@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 $ErrorActionPreference = 'Stop'
 
-$sourcePath = Join-Path $PSScriptRoot '../Assets/Features/Heroes/StarterDefenderAttack.cs'
+$sourcePath = Join-Path $PSScriptRoot '../Assets/Features/Domain/StarterDefenderAttack.cs'
 Add-Type -Path $sourcePath
 
 function Assert-Rule([bool] $condition, [string] $message) {

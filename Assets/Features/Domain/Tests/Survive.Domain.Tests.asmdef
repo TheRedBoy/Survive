@@ -1,0 +1,14 @@
+{
+  "name": "Survive.Domain.Tests",
+  "references": [
+    "Survive.Persistence",
+    "Survive.Domain"
+  ],
+  "autoReferenced": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

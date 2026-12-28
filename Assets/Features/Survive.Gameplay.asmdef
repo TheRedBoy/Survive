@@ -1,0 +1,7 @@
+{
+  "name": "Survive.Gameplay",
+  "references": [
+    "Survive.Persistence",
+    "Survive.Domain"
+  ]
+}

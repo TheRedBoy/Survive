@@ -1,0 +1,15 @@
+{
+  "name": "Survive.Gameplay.EditMode.Tests",
+  "references": [
+    "Survive.Persistence",
+    "Survive.Domain",
+    "Survive.Gameplay"
+  ],
+  "autoReferenced": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

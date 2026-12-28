@@ -32,7 +32,7 @@ namespace Survive.Waves
 
         private const string Floor2Id = "front-2";
 #if UNITY_EDITOR
-        private static string _saveDirectoryOverride = null;
+        public static string SaveDirectoryOverride { get; set; }
         // Legacy scene tests inspect the second post directly.
         private GameObject[] _roomRubble;
 #endif
@@ -118,9 +118,9 @@ namespace Survive.Waves
         {
             _store = new ProgressStore();
 #if UNITY_EDITOR
-            if (_saveDirectoryOverride != null)
+            if (SaveDirectoryOverride != null)
             {
-                _store = new ProgressStore(_saveDirectoryOverride);
+                _store = new ProgressStore(SaveDirectoryOverride);
             }
 #endif
             ProgressSnapshot saved = null;

@@ -1,4 +1,3 @@
-using System;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
@@ -10,19 +9,16 @@ namespace Survive.Tests.WaveEnemyCounts
     public sealed class WaveEnemyCountTests
     {
         private GameObject _root;
-        private Component _combat;
-        private Type _combatType;
+        private Waves.FirstWaveCombat _combat;
         private SerializedObject _settings;
 
         [SetUp]
         public void SetUp()
         {
-            _combatType = Type.GetType("Survive.Waves.FirstWaveCombat, Assembly-CSharp", true);
-            Type barricadeType = Type.GetType("Survive.Shelter.BarricadeHealth, Assembly-CSharp", true);
             _root = new GameObject("Wave enemy count test");
-            _combat = _root.AddComponent(_combatType);
+            _combat = _root.AddComponent<Waves.FirstWaveCombat>();
             _settings = new SerializedObject(_combat);
-            _settings.FindProperty("_barricade").objectReferenceValue = _root.AddComponent(barricadeType);
+            _settings.FindProperty("_barricade").objectReferenceValue = _root.AddComponent<Shelter.BarricadeHealth>();
             _settings.FindProperty("_defenderAimPivot").objectReferenceValue = _root.transform;
             _settings.ApplyModifiedPropertiesWithoutUndo();
         }
@@ -39,7 +35,7 @@ namespace Survive.Tests.WaveEnemyCounts
         [TestCase(9, 6)]
         public void BeginWave_UsesDefaultCount(int waveNumber, int expectedCount)
         {
-            BeginWave(waveNumber);
+            _combat.BeginWave(waveNumber);
 
             AssertSpawningFinishesAt(expectedCount);
         }
@@ -51,7 +47,7 @@ namespace Survive.Tests.WaveEnemyCounts
         {
             TuneCounts(3, 8);
 
-            BeginWave(waveNumber);
+            _combat.BeginWave(waveNumber);
 
             AssertSpawningFinishesAt(expectedCount);
         }
@@ -61,7 +57,7 @@ namespace Survive.Tests.WaveEnemyCounts
         {
             TuneCounts(3, 8);
 
-            _combatType.GetMethod("Begin").Invoke(_combat, null);
+            _combat.Begin();
 
             AssertSpawningFinishesAt(3);
         }
@@ -69,14 +65,14 @@ namespace Survive.Tests.WaveEnemyCounts
         [Test]
         public void ActiveAttempt_KeepsCountUntilFreshStart()
         {
-            BeginWave(2);
+            _combat.BeginWave(2);
             TuneCounts(3, 8);
-            BeginWave(1);
+            _combat.BeginWave(1);
 
             AssertSpawningFinishesAt(6);
 
-            _combatType.GetMethod("Stop").Invoke(_combat, null);
-            BeginWave(2);
+            _combat.Stop();
+            _combat.BeginWave(2);
 
             AssertSpawningFinishesAt(8);
         }
@@ -89,20 +85,14 @@ namespace Survive.Tests.WaveEnemyCounts
             _settings.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private void BeginWave(int waveNumber)
-        {
-            _combatType.GetMethod("BeginWave").Invoke(_combat, new object[] { waveNumber });
-        }
-
         private void AssertSpawningFinishesAt(int count)
         {
             // Advance the spawn counter without instantiating enemies in Edit Mode.
-            FieldInfo spawned = _combatType.GetField("_spawned", BindingFlags.Instance | BindingFlags.NonPublic);
-            PropertyInfo spawningFinished = _combatType.GetProperty("SpawningFinished");
+            FieldInfo spawned = typeof(Waves.FirstWaveCombat).GetField("_spawned", BindingFlags.Instance | BindingFlags.NonPublic);
             spawned.SetValue(_combat, count - 1);
-            Assert.That(spawningFinished.GetValue(_combat), Is.False);
+            Assert.That(_combat.SpawningFinished, Is.False);
             spawned.SetValue(_combat, count);
-            Assert.That(spawningFinished.GetValue(_combat), Is.True);
+            Assert.That(_combat.SpawningFinished, Is.True);
         }
     }
 }

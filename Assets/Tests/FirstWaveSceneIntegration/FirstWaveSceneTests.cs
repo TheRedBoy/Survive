@@ -6,11 +6,13 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
+using Survive.Waves;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using ZombieMovement = Survive.Enemies.ZombieMovement;
 
 namespace Survive.Tests.FirstWaveSceneIntegration
 {
@@ -21,20 +23,19 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         private const BindingFlags InstanceMembers = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         private Scene _previousScene;
         private Scene _scene;
-        private MonoBehaviour _wave;
-        private MonoBehaviour _combat;
-        private FieldInfo _savePathOverride;
+        private FirstWaveController _wave;
+        private FirstWaveCombat _combat;
+        private string _previousSaveDirectory;
         private string _saveDirectory;
 
         [UnitySetUp]
         public IEnumerator LoadShelter()
         {
             _previousScene = SceneManager.GetActiveScene();
-            Type controllerType = Type.GetType("Survive.Waves.FirstWaveController, Assembly-CSharp", true);
-            _savePathOverride = controllerType.GetField("_saveDirectoryOverride", BindingFlags.Static | BindingFlags.NonPublic);
+            _previousSaveDirectory = FirstWaveController.SaveDirectoryOverride;
             _saveDirectory = Path.Combine(Application.temporaryCachePath, "SurviveSceneTests-" + Guid.NewGuid());
             Directory.CreateDirectory(_saveDirectory);
-            _savePathOverride.SetValue(null, _saveDirectory);
+            FirstWaveController.SaveDirectoryOverride = _saveDirectory;
             yield return LoadScene();
         }
 
@@ -44,15 +45,15 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             _scene = SceneManager.GetSceneByPath(ScenePath);
             Assert.That(_scene.isLoaded, Is.True);
             Assert.That(SceneManager.SetActiveScene(_scene), Is.True);
-            _wave = FindComponent("Survive.Waves.FirstWaveController");
-            _combat = FindComponent("Survive.Waves.FirstWaveCombat");
+            _wave = FindComponent<FirstWaveController>();
+            _combat = FindComponent<FirstWaveCombat>();
         }
 
         [UnityTearDown]
         public IEnumerator UnloadShelter()
         {
             yield return UnloadScene();
-            _savePathOverride?.SetValue(null, null);
+            FirstWaveController.SaveDirectoryOverride = _previousSaveDirectory;
             if (_saveDirectory != null && Directory.Exists(_saveDirectory))
             {
                 Directory.Delete(_saveDirectory, true);
@@ -80,29 +81,29 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             ObserveKills(coins =>
             {
                 killCount++;
-                if (coins != 20 || Balance != killCount * 20 || State != "Active"
-                    || !ReadProperty<string>(_wave, "StatusText").Contains($"Coins {Balance}"))
+                if (coins != 20 || Balance != killCount * 20 || State != WaveState.Active
+                    || !_wave.StatusText.Contains($"Coins {Balance}"))
                 {
                     killErrors.Add($"Kill {killCount} awarded {coins}; balance {Balance}; wave {State}.");
                 }
             });
 
-            Assert.That(State, Is.EqualTo("Ready"));
+            Assert.That(State, Is.EqualTo(WaveState.Ready));
             Assert.That(Enemies.Count, Is.Zero);
-            Assert.That(TrySpendForAbility(1, true), Is.False);
-            Assert.That(TryStartWave(), Is.True);
-            Assert.That(TryStartWave(), Is.False);
+            Assert.That(_wave.TrySpendForAbility(1, true), Is.False);
+            Assert.That(_wave.TryStartWave(), Is.True);
+            Assert.That(_wave.TryStartWave(), Is.False);
             bool damagedBeforeArrival = false;
             bool arrivedBeforeFirstReward = false;
             float deadline = Time.realtimeSinceStartup + TimeoutSeconds;
-            while (State == "Ready" || State == "Active")
+            while (State == WaveState.Ready || State == WaveState.Active)
             {
                 Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline), "Timed out waiting for the default wave.");
                 Assert.That(Balance, Is.EqualTo(killCount * 20), "Only a kill should add coins.");
-                Assert.That(TryClearRoom(), Is.False, "Floor 2 must stay locked during the wave.");
+                Assert.That(_wave.TryClearRoom(), Is.False, "Floor 2 must stay locked during the wave.");
                 foreach (object enemy in Enemies)
                 {
-                    bool arrived = ReadProperty<bool>(Movement(enemy), "HasArrived");
+                    bool arrived = Movement(enemy).HasArrived;
                     damagedBeforeArrival |= Health(enemy) < 40 && !arrived;
                     arrivedBeforeFirstReward |= arrived && killCount == 0;
                 }
@@ -110,7 +111,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                 yield return null;
             }
 
-            Assert.That(State, Is.EqualTo("Victory"));
+            Assert.That(State, Is.EqualTo(WaveState.Victory));
             Assert.That(damagedBeforeArrival, Is.True, "An approaching zombie should lose health before reaching the barricade.");
             Assert.That(arrivedBeforeFirstReward, Is.True, "The default run should exercise arrival without a payout.");
             Assert.That(killErrors, Is.Empty);
@@ -124,16 +125,16 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             Rect area = ReadField<Rect>(_wave, "_roomTapArea");
             Vector2 tap = camera.WorldToScreenPoint(room.TransformPoint(area.center));
             Vector2 outside = camera.WorldToScreenPoint(room.TransformPoint(area.center + Vector2.up * area.height));
-            Assert.That(TryClearRoomAt(outside), Is.False);
+            Assert.That(_wave.TryClearRoomAt(outside), Is.False);
             Assert.That(Balance, Is.EqualTo(victoryBalance));
-            Assert.That(ReadProperty<bool>(_wave, "IsRoomCleared"), Is.False);
+            Assert.That(_wave.IsRoomCleared, Is.False);
 
             Rect hudArea = ReadField<Rect>(_wave, "_hudArea");
             try
             {
                 var guiTap = new Vector2(tap.x, Screen.height - tap.y);
                 WriteField(_wave, "_hudArea", new Rect(guiTap - Vector2.one, Vector2.one * 2f));
-                Assert.That(TryClearRoomAt(tap), Is.False, "A HUD tap must not clear the room behind it.");
+                Assert.That(_wave.TryClearRoomAt(tap), Is.False, "A HUD tap must not clear the room behind it.");
                 Assert.That(Balance, Is.EqualTo(victoryBalance));
             }
             finally
@@ -142,9 +143,9 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             }
 
             int remainingBalance = victoryBalance - ReadField<int>(_wave, "_roomClearCost");
-            Assert.That(TryClearRoomAt(tap), Is.True);
+            Assert.That(_wave.TryClearRoomAt(tap), Is.True);
             Assert.That(Balance, Is.EqualTo(remainingBalance));
-            Assert.That(TryClearRoomAt(tap), Is.False);
+            Assert.That(_wave.TryClearRoomAt(tap), Is.False);
             AssertRoomCleared();
 
             yield return null;
@@ -154,7 +155,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
 
             yield return UnloadScene();
             yield return LoadScene();
-            Assert.That(State, Is.EqualTo("Ready"));
+            Assert.That(State, Is.EqualTo(WaveState.Ready));
             Assert.That(CurrentWave, Is.EqualTo(2));
             Assert.That(Balance, Is.EqualTo(remainingBalance));
             Assert.That(Enemies.Count, Is.Zero);
@@ -172,72 +173,72 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                 WriteField(_combat, "_defenderEnabled", false);
             });
 
-            Assert.That(TryStartWave(), Is.True);
-            yield return WaitFor(() => State == "Defeat", "The barricade should fall after the defender stops.");
+            Assert.That(_wave.TryStartWave(), Is.True);
+            yield return WaitFor(() => State == WaveState.Defeat, "The barricade should fall after the defender stops.");
             Assert.That(killCount, Is.EqualTo(1));
             Assert.That(Balance, Is.EqualTo(20));
-            Assert.That(ReadProperty<int>(ReadProperty<object>(_combat, "Barricade"), "CurrentHealth"), Is.Zero);
-            Assert.That(TryClearRoom(), Is.False);
+            Assert.That(_combat.Barricade.CurrentHealth, Is.Zero);
+            Assert.That(_wave.TryClearRoom(), Is.False);
             yield return null;
             Assert.That(Balance, Is.EqualTo(20), "Survivor arrival and defeat must add no coins.");
             Assert.That(CurrentWave, Is.EqualTo(1));
             Assert.That(Enemies.Count, Is.Zero);
-            Assert.That(TryStartWave(), Is.True);
-            object barricade = ReadProperty<object>(_combat, "Barricade");
-            Assert.That(ReadProperty<int>(barricade, "CurrentHealth"), Is.EqualTo(ReadProperty<int>(barricade, "MaxHealth")));
-            Assert.That(TrySpendForAbility(5, false), Is.False);
-            Assert.That(TrySpendForAbility(26, true), Is.False);
+            Assert.That(_wave.TryStartWave(), Is.True);
+            var barricade = _combat.Barricade;
+            Assert.That(barricade.CurrentHealth, Is.EqualTo(barricade.MaxHealth));
+            Assert.That(_wave.TrySpendForAbility(5, false), Is.False);
+            Assert.That(_wave.TrySpendForAbility(26, true), Is.False);
             Assert.That(Power, Is.EqualTo(25));
             Assert.That(Balance, Is.EqualTo(20));
-            Assert.That(TrySpendForAbility(5, true), Is.True);
+            Assert.That(_wave.TrySpendForAbility(5, true), Is.True);
             Assert.That(Power, Is.EqualTo(20));
             Assert.That(Balance, Is.EqualTo(20));
 
             yield return UnloadScene();
             yield return LoadScene();
-            Assert.That(State, Is.EqualTo("Ready"));
+            Assert.That(State, Is.EqualTo(WaveState.Ready));
             Assert.That(CurrentWave, Is.EqualTo(1));
             Assert.That(Balance, Is.EqualTo(20));
-            Assert.That(TryClearRoom(), Is.False);
+            Assert.That(_wave.TryClearRoom(), Is.False);
         }
 
         [UnityTest]
         public IEnumerator Floor2Defender_SeparateActionsRestoreThePostAndBothDefendersFireInWaveTwo()
         {
-            Assert.That(TryDefenderAction("TryHireFloor2Defender"), Is.False);
+            Assert.That(_wave.TryHireFloor2Defender(), Is.False);
             Assert.That(Floor2Presentation.gameObject.activeSelf, Is.False);
-            Assert.That(TryStartWave(), Is.True);
-            yield return WaitFor(() => State == "Victory", "Default Wave 1 did not clear.");
+            Assert.That(_wave.TryStartWave(), Is.True);
+            yield return WaitFor(() => State == WaveState.Victory, "Default Wave 1 did not clear.");
             Assert.That(Balance, Is.EqualTo(125));
-            Assert.That(TryClearRoom(), Is.True);
+            Assert.That(_wave.TryClearRoom(), Is.True);
             Assert.That(Balance, Is.EqualTo(65));
-            Assert.That(TryDefenderAction("TryAssignFloor2Defender"), Is.False);
+            Assert.That(_wave.TryAssignFloor2Defender(), Is.False);
 
             yield return UnloadScene();
             File.WriteAllText(Path.Combine(_saveDirectory, "progress.json"),
                 "{\"_version\":1,\"_walletBalance\":65,\"_currentWave\":2,\"_clearedRoomIds\":[\"floor-2\"]}");
             yield return LoadScene();
             AssertRoomCleared();
-            Assert.That(ReadProperty<bool>(_wave, "HasHiredFloor2Defender"), Is.False);
-            Assert.That(ReadProperty<bool>(_wave, "IsFloor2DefenderAssigned"), Is.False);
+            Assert.That(_wave.HasHiredFloor2Defender, Is.False);
+            Assert.That(_wave.IsFloor2DefenderAssigned, Is.False);
             Assert.That(Floor2Presentation.gameObject.activeSelf, Is.False);
 
-            Assert.That(TryDefenderAction("TryHireFloor2Defender"), Is.True);
-            Assert.That(TryDefenderAction("TryHireFloor2Defender"), Is.False);
+            Assert.That(_wave.TryHireFloor2Defender(), Is.True);
+            Assert.That(_wave.TryHireFloor2Defender(), Is.False);
             Assert.That(Balance, Is.EqualTo(15));
             yield return UnloadScene();
             yield return LoadScene();
-            Assert.That(ReadProperty<bool>(_wave, "HasHiredFloor2Defender"), Is.True);
+            Assert.That(_wave.HasHiredFloor2Defender, Is.True);
             Assert.That(Floor2Presentation.gameObject.activeSelf, Is.False);
-            Assert.That(TryDefenderAction("TryAssignFloor2Defender"), Is.True);
-            Assert.That(TryDefenderAction("TryAssignFloor2Defender"), Is.False);
+            Assert.That(_wave.TryAssignFloor2Defender(), Is.True);
+            Assert.That(_wave.TryAssignFloor2Defender(), Is.False);
             Assert.That(Balance, Is.EqualTo(15));
             yield return UnloadScene();
             yield return LoadScene();
-            Assert.That(ReadProperty<bool>(_wave, "HasHiredFloor2Defender"), Is.True);
-            Assert.That(ReadProperty<bool>(_wave, "IsFloor2DefenderAssigned"), Is.True);
+            Assert.That(_wave.HasHiredFloor2Defender, Is.True);
+            Assert.That(_wave.IsFloor2DefenderAssigned, Is.True);
             Assert.That(Floor2Presentation.gameObject.activeInHierarchy, Is.True);
-            var groundPresentation = ReadField<Component>(_combat, "_defenderPresentation");
+            var groundPresentation = ReadField<Heroes.Hero02Presentation>(_combat, "_defenderPresentation");
             AssertMountedHands(groundPresentation);
             AssertMountedHands(Floor2Presentation);
             AssertStanceFitsLedge(groundPresentation, -1.19f);
@@ -247,13 +248,13 @@ namespace Survive.Tests.FirstWaveSceneIntegration
 
             var killRewards = new List<int>();
             ObserveKills(killRewards.Add);
-            Transform upstairsAim = ReadProperty<Transform>(Floor2Presentation, "AimPivot");
-            Transform upstairsSocket = ReadProperty<Transform>(Floor2Presentation, "WeaponSocket");
+            Transform upstairsAim = Floor2Presentation.AimPivot;
+            Transform upstairsSocket = Floor2Presentation.WeaponSocket;
             float restSocketX = upstairsSocket.localPosition.x;
             var groundFlash = ReadField<SpriteRenderer>(_combat, "_muzzleFlash");
             bool groundShot = false;
             bool upstairsShot = false;
-            Assert.That(TryStartWave(), Is.True);
+            Assert.That(_wave.TryStartWave(), Is.True);
             yield return WaitFor(() =>
             {
                 if (groundFlash.enabled && !groundShot)
@@ -275,17 +276,17 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                     }
                     upstairsShot = true;
                 }
-                return State != "Active";
+                return State != WaveState.Active;
             }, "Wave 2 did not finish.");
 
             Assert.That(groundShot && upstairsShot, Is.True, "Both defenders should fire during Wave 2.");
-            Assert.That(State, Is.EqualTo("Victory"));
+            Assert.That(State, Is.EqualTo(WaveState.Victory));
             Assert.That(killRewards, Is.EqualTo(Enumerable.Repeat(20, 6)));
             Assert.That(Balance, Is.EqualTo(160));
             Assert.That(CurrentWave, Is.EqualTo(3));
         }
 
-        private Component Floor2Presentation => ReadField<Component>(_combat, "_floor2DefenderPresentation");
+        private Heroes.Hero02Presentation Floor2Presentation => ReadField<Heroes.Hero02Presentation>(_combat, "_floor2DefenderPresentation");
 
         private static void AssertStanceFitsLedge(Component defender, float ledgeX)
         {
@@ -332,10 +333,10 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             }
         }
 
-        private static void AssertMountedHands(Component defender)
+        private static void AssertMountedHands(Heroes.Hero02Presentation defender)
         {
             const string assetDirectory = "Assets/Features/Heroes/Hero02/Art/RigLayers/";
-            Transform socket = ReadProperty<Transform>(defender, "WeaponSocket");
+            Transform socket = defender.WeaponSocket;
             SpriteRenderer rifle = socket.Find("Wood-stock rifle").GetComponent<SpriteRenderer>();
             SpriteRenderer body = defender.transform.Find("Body").GetComponent<SpriteRenderer>();
             Assert.That(rifle.enabled && rifle.gameObject.activeInHierarchy, Is.True);
@@ -366,13 +367,11 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             }
         }
 
-        private bool TryDefenderAction(string action) => (bool)_wave.GetType().GetMethod(action).Invoke(_wave, null);
-
         [UnityTest]
         public IEnumerator BarbedWire_FromLegacySave_ChargesOnceAndRestoresUpgradeBeforePlay()
         {
             AssertBarricadeAppearance(upgraded: false);
-            Assert.That(TryBuyBarbedWire(), Is.False, "A fresh wallet cannot afford the upgrade.");
+            Assert.That(_wave.TryBuyBarbedWire(), Is.False, "A fresh wallet cannot afford the upgrade.");
             Assert.That(Balance, Is.Zero);
 
             yield return UnloadScene();
@@ -381,47 +380,47 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             yield return LoadScene();
             Assert.That(HasBarbedWire, Is.False);
             AssertBarricadeAppearance(upgraded: false);
-            int baseHealth = ReadProperty<int>(Barricade, "MaxHealth");
+            int baseHealth = Barricade.MaxHealth;
             Assert.That(BarricadeHealth, Is.EqualTo(baseHealth));
 
             WriteField(_wave, "_barbedWireCost", 0);
-            Assert.That(TryBuyBarbedWire(), Is.False);
+            Assert.That(_wave.TryBuyBarbedWire(), Is.False);
             WriteField(_wave, "_barbedWireCost", 100);
             WriteField(_wave, "_barbedWireHealthBonus", 0);
-            Assert.That(TryBuyBarbedWire(), Is.False);
+            Assert.That(_wave.TryBuyBarbedWire(), Is.False);
             WriteField(_wave, "_barbedWireHealthBonus", 25);
-            Assert.That(TryStartWave(), Is.True);
-            Assert.That(TryBuyBarbedWire(), Is.False);
+            Assert.That(_wave.TryStartWave(), Is.True);
+            Assert.That(_wave.TryBuyBarbedWire(), Is.False);
             Assert.That(Balance, Is.EqualTo(205));
             AssertBarricadeAppearance(upgraded: false);
 
-            TakeBarricadeDamage(int.MaxValue);
-            yield return WaitFor(() => State == "Defeat", "The destroyed barricade should end the attempt.");
-            Assert.That(TryBuyBarbedWire(), Is.True);
+            Barricade.TakeDamage(int.MaxValue);
+            yield return WaitFor(() => State == WaveState.Defeat, "The destroyed barricade should end the attempt.");
+            Assert.That(_wave.TryBuyBarbedWire(), Is.True);
             Assert.That(HasBarbedWire, Is.True);
             AssertBarricadeAppearance(upgraded: true);
-            Assert.That(ReadProperty<int>(Barricade, "MaxHealth"), Is.EqualTo(baseHealth + 25));
+            Assert.That(Barricade.MaxHealth, Is.EqualTo(baseHealth + 25));
             Assert.That(BarricadeHealth, Is.Zero, "A purchase after defeat should leave health at zero until retry.");
-            Assert.That(TryBuyBarbedWire(), Is.False, "The remaining coins could pay a second fee.");
+            Assert.That(_wave.TryBuyBarbedWire(), Is.False, "The remaining coins could pay a second fee.");
             Assert.That(Balance, Is.EqualTo(105));
-            Assert.That(ReadProperty<string>(_wave, "StatusText"), Does.Contain("Barbed Wire installed"));
-            Assert.That(TryStartWave(), Is.True);
+            Assert.That(_wave.StatusText, Does.Contain("Barbed Wire installed"));
+            Assert.That(_wave.TryStartWave(), Is.True);
             Assert.That(BarricadeHealth, Is.EqualTo(baseHealth + 25));
 
             yield return UnloadScene();
             yield return LoadScene();
-            Assert.That(State, Is.EqualTo("Ready"));
+            Assert.That(State, Is.EqualTo(WaveState.Ready));
             Assert.That(Balance, Is.EqualTo(105));
             Assert.That(HasBarbedWire, Is.True);
             AssertBarricadeAppearance(upgraded: true);
             Assert.That(BarricadeHealth, Is.EqualTo(baseHealth + 25));
-            Assert.That(TryBuyBarbedWire(), Is.False);
+            Assert.That(_wave.TryBuyBarbedWire(), Is.False);
 
-            Assert.That(TryStartWave(), Is.True);
+            Assert.That(_wave.TryStartWave(), Is.True);
             yield return WaitFor(() => Enemies.Count == 1, "The first enemy should spawn.");
             object enemy = Enemies[0];
             yield return WaitFor(() => Health(enemy) < 40, "The defender should still hit an approaching enemy.");
-            Assert.That(ReadProperty<bool>(Movement(enemy), "HasArrived"), Is.False);
+            Assert.That(Movement(enemy).HasArrived, Is.False);
             AssertAim(ReadField<Transform>(_combat, "_defenderAimPivot"),
                 TorsoPosition(enemy, ReadField<Vector2>(_combat, "_enemyAimOffset")));
         }
@@ -452,8 +451,8 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                     Is.EqualTo(renderer == expected), renderer.name);
             }
 
-            var hero = ReadField<Component>(_combat, "_defenderPresentation");
-            var pivot = ReadProperty<Transform>(hero, "AimPivot");
+            var hero = ReadField<Heroes.Hero02Presentation>(_combat, "_defenderPresentation");
+            var pivot = hero.AimPivot;
             var stop = ReadField<Component>(_combat, "_zombieTemplate").transform;
             Vector3 target = stop.TransformPoint(ReadField<Vector2>(_combat, "_enemyVisualAimOffset"));
             Bounds artBounds = expected.bounds;
@@ -468,7 +467,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         [UnityTest]
         public IEnumerator SuppliedFightArt_ShowsStrikeAfterArrivalAndKeepsDeathVisualOutOfCombat()
         {
-            var hero = ReadField<Component>(_combat, "_defenderPresentation");
+            var hero = ReadField<Heroes.Hero02Presentation>(_combat, "_defenderPresentation");
             SpriteRenderer body = hero.transform.Find("Body").GetComponent<SpriteRenderer>();
             Assert.That(AssetDatabase.GetAssetPath(body.sprite),
                 Is.EqualTo("Assets/Features/Heroes/Hero02/Art/RigLayers/FiringStanceBody.png"));
@@ -487,11 +486,11 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             WriteField(_combat, "_defenderEnabled", false);
             WriteField(_combat, "_enemyHealth", 10);
             WriteField(_combat, "_enemyCount", 1);
-            Assert.That(TryStartWave(), Is.True);
+            Assert.That(_wave.TryStartWave(), Is.True);
             yield return WaitFor(() => Enemies.Count == 1, "The Walker should spawn.");
-            Component movement = Movement(Enemies[0]);
+            var movement = Movement(Enemies[0]);
             GameObject clone = movement.gameObject;
-            var presentation = clone.GetComponent(Type.GetType("Survive.Enemies.WalkerPresentation, Assembly-CSharp", true));
+            var presentation = clone.GetComponent<Survive.Enemies.WalkerPresentation>();
             var walker = ReadField<SpriteRenderer>(presentation, "_visual");
             Assert.That(walker.sprite.name, Is.EqualTo("Walker01"));
             Assert.That(walker.flipX, Is.True);
@@ -505,7 +504,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                 Is.InRange(0.95f, 1.00f));
             int startingHealth = BarricadeHealth;
             float arrivalDeadline = Time.realtimeSinceStartup + TimeoutSeconds;
-            while (!ReadProperty<bool>(movement, "HasArrived"))
+            while (!movement.HasArrived)
             {
                 Assert.That(Time.realtimeSinceStartup, Is.LessThan(arrivalDeadline), "The Walker should reach the barricade.");
                 Assert.That(ReadField<bool>(presentation, "_striking"), Is.False);
@@ -532,15 +531,15 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             Assert.That(ReadField<bool>(presentation, "_dying"), Is.True);
             Assert.That(clone.activeInHierarchy, Is.True, "The death pose remains visible after the coin reward.");
             Assert.That(flash.enabled, Is.True);
-            var visualPivot = ReadProperty<Transform>(hero, "AimPivot");
+            var visualPivot = hero.AimPivot;
             Vector2 expectedAim = movement.transform.TransformPoint(ReadField<Vector2>(_combat, "_enemyVisualAimOffset"));
             Vector2 shotDirection = (expectedAim - (Vector2)visualPivot.position).normalized;
             Assert.That(Vector2.Dot(flash.transform.right, shotDirection), Is.GreaterThan(0.999f));
             Assert.That(Vector2.Dot(((Vector2)(flash.transform.position - visualPivot.position)).normalized,
                 shotDirection), Is.GreaterThan(0.999f), "The flash should start along the weapon's aim ray.");
 
-            yield return WaitFor(() => State == "Victory", "The final death animation should not delay victory.");
-            Assert.That(TryStartWave(), Is.True);
+            yield return WaitFor(() => State == WaveState.Victory, "The final death animation should not delay victory.");
+            Assert.That(_wave.TryStartWave(), Is.True);
             Assert.That(clone == null || !clone.activeSelf, Is.True, "A new attempt should hide old death visuals immediately.");
             Assert.That(flash.enabled, Is.False);
         }
@@ -562,7 +561,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             {
                 // Sample every authored frame even if the Editor stalls between updates.
                 Time.captureFramerate = 120;
-                Assert.That(TryStartWave(), Is.True);
+                Assert.That(_wave.TryStartWave(), Is.True);
                 yield return WaitFor(() => flash.enabled, "The defender's first shot should show a flash.");
                 Assert.That(Enemies.Count, Is.Zero, "The one-shot kill should stop combat while the effect plays.");
 
@@ -581,7 +580,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                         frames.Add(AssetDatabase.GetAssetPath(previousFrame));
                         if (frames.Count == 3)
                         {
-                            Assert.That(State, Is.EqualTo("Victory"),
+                            Assert.That(State, Is.EqualTo(WaveState.Victory),
                                 "The wave should resolve while the terminal effect is still visible.");
                         }
                     }
@@ -671,37 +670,37 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         [UnityTest]
         public IEnumerator GeneratorPower_FillsOnlyDuringCombat_AndResetsBetweenAttempts()
         {
-            yield return AssertPowerStaysStill("Ready");
+            yield return AssertPowerStaysStill(WaveState.Ready);
             WriteField(_combat, "_enemyCount", 1);
             WriteField(_combat, "_enemyHealth", 10);
-            Assert.That(TryStartWave(), Is.True);
+            Assert.That(_wave.TryStartWave(), Is.True);
             Assert.That(Power, Is.EqualTo(25));
-            yield return WaitFor(() => State == "Victory", "The single walker should fall.");
+            yield return WaitFor(() => State == WaveState.Victory, "The single walker should fall.");
             Assert.That(Power, Is.GreaterThan(25));
-            yield return AssertPowerStaysStill("Victory");
+            yield return AssertPowerStaysStill(WaveState.Victory);
 
-            Assert.That(TryStartWave(), Is.True);
+            Assert.That(_wave.TryStartWave(), Is.True);
             Assert.That(Power, Is.EqualTo(25));
-            Assert.That(TrySpendForAbility(20, true), Is.True);
-            TakeBarricadeDamage(int.MaxValue);
-            yield return WaitFor(() => State == "Defeat", "The destroyed barricade should end Wave 2.");
+            Assert.That(_wave.TrySpendForAbility(20, true), Is.True);
+            Barricade.TakeDamage(int.MaxValue);
+            yield return WaitFor(() => State == WaveState.Defeat, "The destroyed barricade should end Wave 2.");
             Assert.That(Power, Is.LessThan(25));
-            yield return AssertPowerStaysStill("Defeat");
+            yield return AssertPowerStaysStill(WaveState.Defeat);
 
             // Keep the retry active long enough to reach capacity.
             WriteField(_combat, "_spawnX", 100f);
-            Assert.That(TryStartWave(), Is.True);
+            Assert.That(_wave.TryStartWave(), Is.True);
             Assert.That(Power, Is.EqualTo(25));
             _wave.GetType().GetMethod("RefreshHudContent", InstanceMembers).Invoke(_wave, null);
             yield return new WaitForSeconds(10f);
-            Assert.That(State, Is.EqualTo("Active"));
+            Assert.That(State, Is.EqualTo(WaveState.Active));
             Assert.That(Power, Is.EqualTo(100));
             _wave.GetType().GetMethod("RefreshHudContent", InstanceMembers).Invoke(_wave, null);
             Assert.That(ReadField<GUIContent>(_wave, "_statusContent").text, Does.Contain("Generator Power 100/100"));
             Assert.That(ReadField<GUIContent>(_wave, "_repairContent").text, Does.Contain("20 power").IgnoreCase);
         }
 
-        private IEnumerator AssertPowerStaysStill(string expectedState)
+        private IEnumerator AssertPowerStaysStill(WaveState expectedState)
         {
             int charge = Power;
             Assert.That(charge, Is.LessThan(100), "A full generator would mask accidental regeneration.");
@@ -713,36 +712,36 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         [UnityTest]
         public IEnumerator EmergencyRepair_UsesRegeneratingPowerWithAnEmptyWallet_AndPersistsOnlyCoins()
         {
-            Assert.That(TryStartWave(), Is.True);
-            Assert.That(ReadProperty<string>(_wave, "StatusText"), Does.Contain("Generator Power 25/100"));
+            Assert.That(_wave.TryStartWave(), Is.True);
+            Assert.That(_wave.StatusText, Does.Contain("Generator Power 25/100"));
             Assert.That(Balance, Is.Zero);
 
-            int maxHealth = ReadProperty<int>(Barricade, "MaxHealth");
-            TakeBarricadeDamage(BarricadeHealth - 50);
+            int maxHealth = Barricade.MaxHealth;
+            Barricade.TakeDamage(BarricadeHealth - 50);
             Assert.That(BarricadeHealth, Is.EqualTo(50));
-            Assert.That(TryEmergencyRepair(), Is.True);
+            Assert.That(_wave.TryEmergencyRepair(), Is.True);
             Assert.That(BarricadeHealth, Is.EqualTo(75));
             Assert.That(Power, Is.EqualTo(5));
             Assert.That(Balance, Is.Zero);
             AssertRepairRejected(75, 0);
-            Assert.That(TryStartWave(), Is.False);
+            Assert.That(_wave.TryStartWave(), Is.False);
             Assert.That(Power, Is.EqualTo(5));
 
             yield return WaitFor(() => Balance == 20 && Power >= 20, "Power should regenerate by the first kill.");
             int beforeRepair = Power;
             int beforeHealth = BarricadeHealth;
-            Assert.That(TryEmergencyRepair(), Is.True);
+            Assert.That(_wave.TryEmergencyRepair(), Is.True);
             Assert.That(BarricadeHealth, Is.EqualTo(beforeHealth + 25));
             Assert.That(Power, Is.EqualTo(beforeRepair - 20));
             Assert.That(Balance, Is.EqualTo(20));
 
             yield return UnloadScene();
             yield return LoadScene();
-            Assert.That(State, Is.EqualTo("Ready"));
+            Assert.That(State, Is.EqualTo(WaveState.Ready));
             Assert.That(CurrentWave, Is.EqualTo(1));
             Assert.That(Balance, Is.EqualTo(20));
             Assert.That(BarricadeHealth, Is.EqualTo(maxHealth));
-            Assert.That(TryStartWave(), Is.True);
+            Assert.That(_wave.TryStartWave(), Is.True);
             Assert.That(Power, Is.EqualTo(25));
             Assert.That(BarricadeHealth, Is.EqualTo(maxHealth));
         }
@@ -750,19 +749,19 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         [UnityTest]
         public IEnumerator EmergencyRepair_RejectsInactiveFullInvalidAndDestroyedBarricadesWithoutCharging()
         {
-            Assert.That(TryStartWave(), Is.True);
-            yield return WaitFor(() => State == "Victory", "The first clear should leave enough coins to detect wallet spending.");
+            Assert.That(_wave.TryStartWave(), Is.True);
+            yield return WaitFor(() => State == WaveState.Victory, "The first clear should leave enough coins to detect wallet spending.");
             int balance = Balance;
-            int maxHealth = ReadProperty<int>(Barricade, "MaxHealth");
+            int maxHealth = Barricade.MaxHealth;
             Assert.That(balance, Is.GreaterThanOrEqualTo(20));
 
-            TakeBarricadeDamage(10);
+            Barricade.TakeDamage(10);
             Assert.That(BarricadeHealth, Is.InRange(1, maxHealth - 1));
             AssertRepairRejected(BarricadeHealth, balance);
 
-            Assert.That(TryStartWave(), Is.True);
+            Assert.That(_wave.TryStartWave(), Is.True);
             AssertRepairRejected(maxHealth, balance);
-            TakeBarricadeDamage(10);
+            Barricade.TakeDamage(10);
             foreach (int invalid in new[] { 0, -1 })
             {
                 WriteField(_wave, "_repairCost", invalid);
@@ -773,48 +772,48 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                 WriteField(_wave, "_repairAmount", 25);
             }
 
-            Assert.That(TryEmergencyRepair(), Is.True);
+            Assert.That(_wave.TryEmergencyRepair(), Is.True);
             Assert.That(BarricadeHealth, Is.EqualTo(maxHealth), "Repair should clamp to maximum health.");
             Assert.That(Balance, Is.EqualTo(balance));
             Assert.That(Power, Is.EqualTo(5));
-            TakeBarricadeDamage(10);
+            Barricade.TakeDamage(10);
             AssertRepairRejected(maxHealth - 10, balance);
             yield return WaitFor(() => Power >= 20, "The generator should recharge before testing destruction.");
-            TakeBarricadeDamage(int.MaxValue);
-            Assert.That(State, Is.EqualTo("Active"));
+            Barricade.TakeDamage(int.MaxValue);
+            Assert.That(State, Is.EqualTo(WaveState.Active));
             AssertRepairRejected(0, Balance);
         }
 
         [UnityTest]
         public IEnumerator LaterDefeat_AllowsRoomPurchaseAfterFirstClear()
         {
-            Assert.That(TryStartWave(), Is.True);
-            yield return WaitFor(() => State == "Victory", "The defender should win the first wave.");
+            Assert.That(_wave.TryStartWave(), Is.True);
+            yield return WaitFor(() => State == WaveState.Victory, "The defender should win the first wave.");
             int victoryBalance = Balance;
             Assert.That(CurrentWave, Is.EqualTo(2));
 
             yield return StartAndCountAllSpawns(6);
-            Assert.That(TryClearRoom(), Is.False);
-            TakeBarricadeDamage(int.MaxValue);
-            yield return WaitFor(() => State == "Defeat", "The second attempt should end in defeat.");
+            Assert.That(_wave.TryClearRoom(), Is.False);
+            Barricade.TakeDamage(int.MaxValue);
+            yield return WaitFor(() => State == WaveState.Defeat, "The second attempt should end in defeat.");
             Assert.That(CurrentWave, Is.EqualTo(2));
             Assert.That(Balance, Is.EqualTo(victoryBalance));
-            Assert.That(TryClearRoom(), Is.True);
+            Assert.That(_wave.TryClearRoom(), Is.True);
             Assert.That(Balance, Is.EqualTo(victoryBalance - ReadField<int>(_wave, "_roomClearCost")));
             AssertRoomCleared();
             yield return StartAndCountAllSpawns(6);
             Assert.That(CurrentWave, Is.EqualTo(2));
-            Assert.That(BarricadeHealth, Is.EqualTo(ReadProperty<int>(Barricade, "MaxHealth")));
+            Assert.That(BarricadeHealth, Is.EqualTo(Barricade.MaxHealth));
         }
 
         private IEnumerator StartAndCountAllSpawns(int expectedCount)
         {
             WriteField(_combat, "_defenderEnabled", false);
             WriteField(_combat, "_spawnInterval", 0.05f);
-            Assert.That(TryStartWave(), Is.True);
-            yield return WaitFor(() => ReadProperty<bool>(_combat, "SpawningFinished"),
+            Assert.That(_wave.TryStartWave(), Is.True);
+            yield return WaitFor(() => _combat.SpawningFinished,
                 $"Wave {CurrentWave} should finish spawning.");
-            Assert.That(State, Is.EqualTo("Active"));
+            Assert.That(State, Is.EqualTo(WaveState.Active));
             Assert.That(Enemies.Count, Is.EqualTo(expectedCount));
         }
 
@@ -823,7 +822,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         {
             WriteField(_combat, "_enemyCount", 2);
             WriteField(_combat, "_spawnInterval", 0.15f);
-            Assert.That(TryStartWave(), Is.True);
+            Assert.That(_wave.TryStartWave(), Is.True);
             yield return WaitFor(() => Enemies.Count == 2, "Two enemies should spawn.");
             var pivot = ReadField<Transform>(_combat, "_defenderAimPivot");
             var torso = ReadField<Vector2>(_combat, "_enemyAimOffset");
@@ -862,31 +861,31 @@ namespace Survive.Tests.FirstWaveSceneIntegration
 
         private IEnumerator PlayDefaultWaveTwo(bool useRepair)
         {
-            Assert.That(TryStartWave(), Is.True);
-            yield return WaitFor(() => State == "Victory", "The defender should win the first wave.");
+            Assert.That(_wave.TryStartWave(), Is.True);
+            yield return WaitFor(() => State == WaveState.Victory, "The defender should win the first wave.");
             Assert.That(CurrentWave, Is.EqualTo(2));
             int startingBalance = Balance;
             int killCount = 0;
             ObserveKills(_ => killCount++);
 
-            Assert.That(TryStartWave(), Is.True);
+            Assert.That(_wave.TryStartWave(), Is.True);
             int repairAtHealth = 0;
             if (useRepair)
             {
-                yield return WaitFor(() => State != "Active" || BarricadeHealth <= 75,
+                yield return WaitFor(() => State != WaveState.Active || BarricadeHealth <= 75,
                     "Wave 2 should damage the barricade enough for a full repair.");
-                Assert.That(State, Is.EqualTo("Active"));
+                Assert.That(State, Is.EqualTo(WaveState.Active));
                 repairAtHealth = BarricadeHealth;
                 int powerBeforeRepair = Power;
-                Assert.That(TryEmergencyRepair(), Is.True);
+                Assert.That(_wave.TryEmergencyRepair(), Is.True);
                 Assert.That(Power, Is.EqualTo(powerBeforeRepair - 20));
                 Assert.That(BarricadeHealth, Is.EqualTo(repairAtHealth + 25));
             }
 
-            yield return WaitFor(() => State != "Active", "The default second wave should resolve.");
-            Assert.That(State, Is.EqualTo("Victory").Or.EqualTo("Defeat"));
+            yield return WaitFor(() => State != WaveState.Active, "The default second wave should resolve.");
+            Assert.That(State, Is.EqualTo(WaveState.Victory).Or.EqualTo(WaveState.Defeat));
             int expectedBalance = startingBalance + killCount * 20;
-            if (State == "Victory")
+            if (State == WaveState.Victory)
             {
                 Assert.That(killCount, Is.EqualTo(6));
                 expectedBalance += ReadField<int>(_wave, "_waveClearBonus");
@@ -902,55 +901,36 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                 + $"{State} with {BarricadeHealth} HP, {killCount} kills and {Balance} coins.");
         }
 
-        private string State => ReadProperty<object>(_wave, "State").ToString();
-        private int Balance => ReadProperty<int>(_wave, "Balance");
-        private int Power => ReadProperty<int>(_wave, "CurrentPower");
-        private bool HasBarbedWire => ReadProperty<bool>(_wave, "HasBarbedWire");
-        private int CurrentWave => ReadProperty<int>(_wave, "CurrentWave");
+        private WaveState State => _wave.State;
+        private int Balance => _wave.Balance;
+        private int Power => _wave.CurrentPower;
+        private bool HasBarbedWire => _wave.HasBarbedWire;
+        private int CurrentWave => _wave.CurrentWave;
         private IList Enemies => ReadField<IList>(_combat, "_enemies");
-        private object Barricade => ReadProperty<object>(_combat, "Barricade");
-        private int BarricadeHealth => ReadProperty<int>(Barricade, "CurrentHealth");
-
-        private void TakeBarricadeDamage(int amount)
-        {
-            object barricade = Barricade;
-            barricade.GetType().GetMethod("TakeDamage").Invoke(barricade, new object[] { amount });
-        }
-
-        private bool TryEmergencyRepair()
-            => (bool)_wave.GetType().GetMethod("TryEmergencyRepair").Invoke(_wave, null);
-
-        private bool TryBuyBarbedWire()
-            => (bool)_wave.GetType().GetMethod("TryBuyBarbedWire").Invoke(_wave, null);
+        private Shelter.BarricadeHealth Barricade => _combat.Barricade;
+        private int BarricadeHealth => Barricade.CurrentHealth;
 
         private void AssertRepairRejected(int health, int balance)
         {
             int charge = Power;
-            Assert.That(TryEmergencyRepair(), Is.False);
+            Assert.That(_wave.TryEmergencyRepair(), Is.False);
             Assert.That(Power, Is.EqualTo(charge));
             Assert.That(BarricadeHealth, Is.EqualTo(health));
             Assert.That(Balance, Is.EqualTo(balance));
         }
 
-        private MonoBehaviour FindComponent(string typeName)
+        private T FindComponent<T>() where T : Component
         {
             foreach (GameObject root in _scene.GetRootGameObjects())
             {
-                foreach (MonoBehaviour component in root.GetComponentsInChildren<MonoBehaviour>(true))
+                if (root.GetComponentInChildren<T>(true) is T component)
                 {
-                    if (component != null && component.GetType().FullName == typeName)
-                    {
-                        return component;
-                    }
+                    return component;
                 }
             }
 
-            throw new AssertionException($"Missing scene component {typeName}.");
+            throw new AssertionException($"Missing scene component {typeof(T).Name}.");
         }
-
-        // Test assemblies cannot reference the predefined Assembly-CSharp assembly.
-        private static T ReadProperty<T>(object instance, string name)
-            => (T)instance.GetType().GetProperty(name, InstanceMembers).GetValue(instance);
 
         private static T ReadField<T>(object instance, string name)
             => (T)instance.GetType().GetField(name, InstanceMembers).GetValue(instance);
@@ -959,31 +939,19 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             => instance.GetType().GetField(name, InstanceMembers).SetValue(instance, value);
 
         private void ObserveKills(Action<int> handler)
-            => _combat.GetType().GetEvent("EnemyKilled").AddEventHandler(_combat, handler);
-
-        private bool TryClearRoom()
-            => (bool)_wave.GetType().GetMethod("TryClearRoom").Invoke(_wave, null);
-
-        private bool TryClearRoomAt(Vector2 position)
-            => (bool)_wave.GetType().GetMethod("TryClearRoomAt").Invoke(_wave, new object[] { position });
-
-        private bool TryStartWave()
-            => (bool)_wave.GetType().GetMethod("TryStartWave").Invoke(_wave, null);
-
-        private bool TrySpendForAbility(int cost, bool isEligible)
-            => (bool)_wave.GetType().GetMethod("TrySpendForAbility").Invoke(_wave, new object[] { cost, isEligible });
+            => _combat.EnemyKilled += handler;
 
         private void AssertRoomCleared()
         {
-            Assert.That(ReadProperty<bool>(_wave, "IsRoomCleared"), Is.True);
+            Assert.That(_wave.IsRoomCleared, Is.True);
             foreach (GameObject rubble in ReadField<GameObject[]>(_wave, "_roomRubble"))
             {
                 Assert.That(rubble.activeSelf, Is.False);
             }
         }
 
-        private static Component Movement(object enemy) => ReadField<Component>(enemy, "Movement");
-        private static int Health(object enemy) => ReadProperty<int>(enemy, "Health");
+        private static ZombieMovement Movement(object enemy) => ReadField<ZombieMovement>(enemy, "Movement");
+        private static int Health(object enemy) => (int)enemy.GetType().GetProperty("Health").GetValue(enemy);
 
         private static Vector3 TorsoPosition(object enemy, Vector2 offset)
             => Movement(enemy).transform.TransformPoint(offset);

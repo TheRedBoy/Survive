@@ -1,0 +1,12 @@
+{
+  "name": "Survive.Gameplay.PlayMode.Tests",
+  "references": [
+    "Survive.Persistence",
+    "Survive.Domain",
+    "Survive.Gameplay"
+  ],
+  "autoReferenced": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

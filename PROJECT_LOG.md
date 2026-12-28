@@ -1,5 +1,9 @@
 # Survive project log
 
+## 2026-12-28 Phase 1.5A — assembly boundaries
+
+- Added Survive.Domain (no engine references) and Survive.Gameplay above Survive.Persistence. Consolidated gameplay tests into Domain.Tests, Gameplay.EditMode.Tests and Gameplay.PlayMode.Tests. Preserved script GUIDs and replaced Assembly-CSharp lookups with typed API calls. Unity 2022.1.24f1 isolated ./Logs/Phase15.ps1 EditMode passed 227/227 and targeted PlayMode (restart, Hero02, Walker, room lifecycle and migration) passed 14/14, both exit 0. Standalone checks passed, including ZombieMovement after allowing Unity package cache access. Existing Arash preview fixtures remain in the runner only.
+
 ## 2026-12-27 modular shelter, Phase 1
 
 - The owner approved the four-slot Kaj Street Relief Base and v2 migration. Open MainMenu and Continue with existing progress, or play ShelterDefense directly. Four RoomSlotViews drive existing rubble. The current two firing posts, integrated artwork, camera and battle HUD stay in place. Command and Mina are fixed on front-1, with the starter on its balcony. The catalog also includes Workshop, Armory and defender-02. Clearing opens the balcony immediately. Hiring, installation and free daytime assignment are separate. One instance per blueprint and one assignment per hero.

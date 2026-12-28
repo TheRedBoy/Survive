@@ -2,9 +2,9 @@
 using System.Collections;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using NUnit.Framework;
 using Survive.Persistence;
+using Survive.Waves;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -56,19 +56,19 @@ namespace Survive.Menus.Tests
                 yield return null;
             }
 
-            shelter.FindController();
-            Assert.AreEqual(500, shelter.Read("Balance"));
-            Assert.AreEqual(4, shelter.Read("CurrentWave"));
-            Assert.AreEqual(true, shelter.Read("HasBarbedWire"));
-            Assert.AreEqual(true, shelter.Read("HasHiredFloor2Defender"));
-            Assert.AreEqual(true, shelter.Read("IsFloor2DefenderAssigned"));
-            Assert.AreEqual("command", shelter.Call("GetBlueprintId", "front-1"));
-            Assert.AreEqual(true, shelter.Call("HasUsableBalcony", "front-2"));
-            Assert.AreEqual(false, shelter.Call("HasUsableBalcony", "front-3"));
-            Assert.AreEqual(true, shelter.Call("HasUsableBalcony", "front-4"));
+            var wave = shelter.FindController();
+            Assert.AreEqual(500, wave.Balance);
+            Assert.AreEqual(4, wave.CurrentWave);
+            Assert.IsTrue(wave.HasBarbedWire);
+            Assert.IsTrue(wave.HasHiredFloor2Defender);
+            Assert.IsTrue(wave.IsFloor2DefenderAssigned);
+            Assert.AreEqual("command", wave.GetBlueprintId("front-1"));
+            Assert.IsTrue(wave.HasUsableBalcony("front-2"));
+            Assert.IsFalse(wave.HasUsableBalcony("front-3"));
+            Assert.IsTrue(wave.HasUsableBalcony("front-4"));
             CollectionAssert.AreEqual(original, File.ReadAllBytes(store.SavePath));
 
-            Assert.AreEqual(true, shelter.Call("TryBuild", "front-2", "workshop"));
+            Assert.IsTrue(wave.TryBuild("front-2", "workshop"));
             Assert.AreEqual(ProgressLoadStatus.Loaded, store.Load(out var saved));
             var command = saved.Slots.Single(s => s.Id == "front-1");
             Assert.AreEqual("mina", command.Specialist);
@@ -80,40 +80,31 @@ namespace Survive.Menus.Tests
         }
     }
 
-    // The menu test assembly cannot directly reference the scene's Assembly-CSharp controller.
     internal sealed class IsolatedShelterSave : System.IDisposable
     {
-        private readonly System.Type _controller = System.Type.GetType(
-            "Survive.Waves.FirstWaveController, Assembly-CSharp", true);
         private readonly string _directory = Path.Combine(Application.temporaryCachePath, System.Guid.NewGuid().ToString("N"));
-        private readonly FieldInfo _override;
-        private readonly object _previous;
-        private Object _wave;
+        private readonly string _previous;
 
         public ProgressStore Store { get; }
 
         public IsolatedShelterSave()
         {
-            _override = _controller.GetField("_saveDirectoryOverride", BindingFlags.Static | BindingFlags.NonPublic);
-            _previous = _override.GetValue(null);
+            _previous = FirstWaveController.SaveDirectoryOverride;
             Store = new ProgressStore(_directory);
             Directory.CreateDirectory(_directory);
-            _override.SetValue(null, _directory);
+            FirstWaveController.SaveDirectoryOverride = _directory;
         }
 
-        public void FindController()
+        public FirstWaveController FindController()
         {
-            _wave = Object.FindObjectOfType(_controller);
-            Assert.IsNotNull(_wave);
+            var wave = Object.FindObjectOfType<FirstWaveController>();
+            Assert.IsNotNull(wave);
+            return wave;
         }
-
-        public object Read(string property) => _controller.GetProperty(property).GetValue(_wave);
-
-        public object Call(string method, params object[] args) => _controller.GetMethod(method).Invoke(_wave, args);
 
         public void Dispose()
         {
-            _override.SetValue(null, _previous);
+            FirstWaveController.SaveDirectoryOverride = _previous;
             Directory.Delete(_directory, true);
         }
     }

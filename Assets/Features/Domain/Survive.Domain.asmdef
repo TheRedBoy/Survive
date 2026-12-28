@@ -1,0 +1,7 @@
+{
+  "name": "Survive.Domain",
+  "references": [
+    "Survive.Persistence"
+  ],
+  "noEngineReferences": true
+}

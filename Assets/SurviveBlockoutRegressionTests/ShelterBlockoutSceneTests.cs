@@ -122,8 +122,7 @@ namespace Survive.Tests
 
         private SerializedObject ReadController()
         {
-            var controller = Root("First Wave").GetComponents<MonoBehaviour>()
-                .Single(component => component.GetType().FullName == "Survive.Waves.FirstWaveController");
+            var controller = Root("First Wave").GetComponents<Waves.FirstWaveController>().Single();
             return new SerializedObject(controller);
         }
 

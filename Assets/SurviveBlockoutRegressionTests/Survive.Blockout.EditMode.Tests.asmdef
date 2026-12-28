@@ -1,5 +1,0 @@
-{
-    "name": "Survive.Blockout.EditMode.Tests",
-    "includePlatforms": ["Editor"],
-    "optionalUnityReferences": ["TestAssemblies"]
-}

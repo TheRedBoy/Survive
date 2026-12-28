@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 $ErrorActionPreference = 'Stop'
 
-$sourcePath = Join-Path $PSScriptRoot '../Assets/Features/Shelter/ShelterRoomState.cs'
+$sourcePath = Join-Path $PSScriptRoot '../Assets/Features/Domain/ShelterRoomState.cs'
 Add-Type -Path $sourcePath
 
 # Passing Missing uses the optional C# constructor argument's actual default.

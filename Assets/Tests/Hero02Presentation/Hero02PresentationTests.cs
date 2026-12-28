@@ -1,8 +1,6 @@
 #if UNITY_EDITOR
-using System;
 using System.Collections;
 using System.IO;
-using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -16,7 +14,7 @@ namespace Survive.Tests.Hero02Presentation
         private const string PrefabPath = "Assets/Features/Heroes/Hero02/Prefabs/Hero02Defender.prefab";
         private const string RigArt = "Assets/Features/Heroes/Hero02/Art/RigLayers/";
         private GameObject _hero;
-        private Component _presentation;
+        private Heroes.Hero02Presentation _presentation;
         private Transform _aimPivot;
         private Transform _weaponSocket;
 
@@ -26,11 +24,10 @@ namespace Survive.Tests.Hero02Presentation
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
             Assert.That(prefab, Is.Not.Null);
             _hero = Object.Instantiate(prefab);
-            Type presentationType = Type.GetType("Survive.Heroes.Hero02Presentation, Assembly-CSharp", true);
-            _presentation = _hero.GetComponent(presentationType);
+            _presentation = _hero.GetComponent<Heroes.Hero02Presentation>();
             Assert.That(_presentation, Is.Not.Null);
-            _aimPivot = GetAttachment("AimPivot");
-            _weaponSocket = GetAttachment("WeaponSocket");
+            _aimPivot = _presentation.AimPivot;
+            _weaponSocket = _presentation.WeaponSocket;
         }
 
         [TearDown]
@@ -107,7 +104,7 @@ namespace Survive.Tests.Hero02Presentation
             Quaternion idleFar = farForearm.rotation;
             Vector3 restPosition = _weaponSocket.localPosition;
             _aimPivot.rotation = Quaternion.Euler(0f, 0f, -24f);
-            Invoke("SetAiming", true);
+            _presentation.SetAiming(true);
             Assert.That(Vector3.Dot(_weaponSocket.right, _aimPivot.right), Is.EqualTo(1f).Within(0.0001f));
             AssertConnectedArms();
             Assert.That(body.TransformPoint(new Vector3(-0.25f, 0f, 0f)), Is.EqualTo(rearBoot));
@@ -122,7 +119,7 @@ namespace Survive.Tests.Hero02Presentation
 
             Vector3 nearBeforeShot = nearForearm.position;
             Vector3 farBeforeShot = farForearm.position;
-            Invoke("PlayShot");
+            _presentation.PlayShot();
             Assert.That(_weaponSocket.localPosition.x, Is.LessThan(restPosition.x));
             Assert.That(_weaponSocket.localPosition.y, Is.EqualTo(restPosition.y));
             Assert.That(Vector3.Dot(_weaponSocket.right, _aimPivot.right), Is.EqualTo(1f).Within(0.0001f));
@@ -137,8 +134,8 @@ namespace Survive.Tests.Hero02Presentation
             Assert.That(Vector3.Dot(_weaponSocket.right, _aimPivot.right), Is.EqualTo(1f).Within(0.0001f));
             AssertConnectedArms();
 
-            Invoke("PlayShot");
-            Invoke("ResetPose");
+            _presentation.PlayShot();
+            _presentation.ResetPose();
             Assert.That(_weaponSocket.localPosition, Is.EqualTo(restPosition));
             Assert.That(Quaternion.Angle(_weaponSocket.rotation, _aimPivot.rotation), Is.GreaterThan(0f));
             AssertConnectedArms();
@@ -172,17 +169,6 @@ namespace Survive.Tests.Hero02Presentation
             Assert.That(Vector3.Distance(lower.TransformPoint(Vector3.down * lowerLength), wrist.position),
                 Is.LessThan(0.0001f), side + " cuff");
             Assert.That(lower.localScale.y, Is.EqualTo(1f).Within(0.001f), side + " forearm length");
-        }
-
-        private Transform GetAttachment(string property)
-        {
-            return (Transform)_presentation.GetType().GetProperty(property).GetValue(_presentation);
-        }
-
-        private void Invoke(string methodName, params object[] arguments)
-        {
-            MethodInfo method = _presentation.GetType().GetMethod(methodName);
-            method.Invoke(_presentation, arguments);
         }
     }
 }

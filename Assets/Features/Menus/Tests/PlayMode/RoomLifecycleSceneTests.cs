@@ -16,28 +16,29 @@ namespace Survive.Menus.Tests
             using var shelter = new IsolatedShelterSave();
             shelter.Store.Save(new ProgressSnapshot(500, 2, System.Array.Empty<string>()));
             yield return SceneManager.LoadSceneAsync("ShelterDefense");
-            shelter.FindController();
+            var wave = shelter.FindController();
 
-            Assert.AreEqual(false, shelter.Call("HasUsableBalcony", slot));
-            Assert.AreEqual(true, shelter.Call("TryClearRoom"));
-            Assert.AreEqual(true, shelter.Call("HasUsableBalcony", slot));
-            Assert.That(shelter.Call("GetBlueprintId", slot), Is.Null.Or.Empty);
-            Assert.AreEqual(440, shelter.Read("Balance"));
-            Assert.AreEqual(false, shelter.Read("HasHiredFloor2Defender"));
+            Assert.IsFalse(wave.HasUsableBalcony(slot));
+            Assert.IsTrue(wave.TryClearRoom());
+            Assert.IsTrue(wave.HasUsableBalcony(slot));
+            Assert.That(wave.GetBlueprintId(slot), Is.Null.Or.Empty);
+            Assert.AreEqual(440, wave.Balance);
+            Assert.IsFalse(wave.HasHiredFloor2Defender);
 
-            Assert.AreEqual(true, shelter.Call("TryBuild", slot, "workshop"));
-            Assert.AreEqual("workshop", shelter.Call("GetBlueprintId", slot));
-            Assert.AreEqual(true, shelter.Call("TryRetrofit", slot, "armory"));
-            Assert.AreEqual("armory", shelter.Call("GetBlueprintId", slot));
-            int balance = (int)shelter.Read("Balance");
+            Assert.IsTrue(wave.TryBuild(slot, "workshop"));
+            Assert.AreEqual("workshop", wave.GetBlueprintId(slot));
+            Assert.AreEqual(400, wave.Balance);
+            Assert.IsTrue(wave.TryRetrofit(slot, "armory"));
+            Assert.AreEqual("armory", wave.GetBlueprintId(slot));
+            int balance = wave.Balance;
             Assert.AreEqual(380, balance);
 
             yield return SceneManager.LoadSceneAsync("ShelterDefense");
-            shelter.FindController();
-            Assert.AreEqual(balance, shelter.Read("Balance"));
-            Assert.AreEqual(true, shelter.Call("HasUsableBalcony", slot));
-            Assert.AreEqual("armory", shelter.Call("GetBlueprintId", slot));
-            Assert.AreEqual(false, shelter.Read("HasHiredFloor2Defender"));
+            wave = shelter.FindController();
+            Assert.AreEqual(balance, wave.Balance);
+            Assert.IsTrue(wave.HasUsableBalcony(slot));
+            Assert.AreEqual("armory", wave.GetBlueprintId(slot));
+            Assert.IsFalse(wave.HasHiredFloor2Defender);
             yield return SceneManager.LoadSceneAsync("MainMenu");
         }
     }

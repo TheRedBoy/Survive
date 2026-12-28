@@ -16,8 +16,8 @@ namespace Survive.Tests.WalkerPresentation
         private GameObject _walker;
         private GameObject _stop;
         private SpriteRenderer _visual;
-        private Component _movement;
-        private Component _presentation;
+        private Enemies.ZombieMovement _movement;
+        private Enemies.WalkerPresentation _presentation;
 
         [SetUp]
         public void SetUp()
@@ -30,8 +30,8 @@ namespace Survive.Tests.WalkerPresentation
             var child = new GameObject("Visual");
             child.transform.SetParent(_walker.transform, false);
             _visual = child.AddComponent<SpriteRenderer>();
-            _movement = _walker.AddComponent(RuntimeType("Survive.Enemies.ZombieMovement"));
-            _presentation = _walker.AddComponent(RuntimeType("Survive.Enemies.WalkerPresentation"));
+            _movement = _walker.AddComponent<Enemies.ZombieMovement>();
+            _presentation = _walker.AddComponent<Enemies.WalkerPresentation>();
             _presentation.GetType().GetField("_visual", BindingFlags.Instance | BindingFlags.NonPublic)
                 .SetValue(_presentation, _visual);
             _walker.SetActive(true);
@@ -77,22 +77,22 @@ namespace Survive.Tests.WalkerPresentation
         [UnityTest]
         public IEnumerator WalkAndStrike_AnimateTheChildAndKeepTheGameplayPosition()
         {
-            Call(_presentation, "PlayStrike");
+            _presentation.PlayStrike();
             yield return null;
             Assert.That(_visual.transform.localPosition, Is.EqualTo(Vector3.zero), "Strike is only played at arrival.");
 
-            Call(_movement, "SetStopPoint", _stop.transform);
+            _movement.SetStopPoint(_stop.transform);
             yield return Until(() => _visual.transform.localPosition.y > 0.001f);
             Assert.That(_walker.transform.position.x, Is.LessThan(0f));
             Assert.That(_walker.transform.position.y, Is.Zero);
-            yield return Until(() => (bool)_movement.GetType().GetProperty("HasArrived").GetValue(_movement));
+            yield return Until(() => _movement.HasArrived);
             yield return null;
 
             Vector3 stopPosition = _walker.transform.position;
             Assert.That(stopPosition, Is.EqualTo(_stop.transform.position));
             Assert.That(_visual.transform.localPosition, Is.EqualTo(Vector3.zero));
 
-            Call(_presentation, "PlayStrike");
+            _presentation.PlayStrike();
             yield return Until(() => _visual.transform.localPosition.x < -0.02f);
             Assert.That(_walker.transform.position, Is.EqualTo(stopPosition));
             yield return Until(() => Mathf.Abs(_visual.transform.localPosition.x) < 0.00001f);
@@ -102,11 +102,11 @@ namespace Survive.Tests.WalkerPresentation
         [UnityTest]
         public IEnumerator Death_FallsAndFadesThenEnableResetsThePose()
         {
-            Call(_presentation, "PlayDeath");
+            _presentation.PlayDeath();
             yield return Until(() => _visual.color.a < 0.9f);
             Assert.That(Quaternion.Angle(Quaternion.identity, _visual.transform.localRotation), Is.GreaterThan(2f));
             Assert.That(_walker.transform.position, Is.EqualTo(Vector3.zero));
-            Call(_presentation, "PlayDeath");
+            _presentation.PlayDeath();
             yield return Until(() => _visual.color.a <= 0f);
             Assert.That(Quaternion.Angle(Quaternion.identity, _visual.transform.localRotation), Is.GreaterThan(75f));
 
@@ -126,10 +126,5 @@ namespace Survive.Tests.WalkerPresentation
                 yield return null;
             }
         }
-
-        private static Type RuntimeType(string name) => Type.GetType(name + ", Assembly-CSharp", true);
-
-        private static void Call(Component component, string method, params object[] arguments) =>
-            component.GetType().GetMethod(method).Invoke(component, arguments);
     }
 }
