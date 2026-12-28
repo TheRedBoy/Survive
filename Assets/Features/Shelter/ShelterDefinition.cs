@@ -12,6 +12,7 @@ namespace Survive.Shelter
         [SerializeField] private RoomSlotDefinition[] _slots;
         [SerializeField] private RoomBlueprintDefinition[] _blueprints;
         [SerializeField] private HeroDefinition[] _heroes;
+        [SerializeField] private string[] _upgradeIds = Array.Empty<string>();
 
         public string Id => _id;
         public int Chapter => _chapter;
@@ -20,7 +21,7 @@ namespace Survive.Shelter
         public ShelterRules CreateRules() => new ShelterRules(_id,
             Array.ConvertAll(_slots, slot => slot.CreateRules()),
             Array.ConvertAll(_blueprints, room => new BlueprintRules(room.Id, room.BuildCost, room.RetrofitCost)),
-            Array.ConvertAll(_heroes, hero => new HeroRules(hero.Id, hero.HireCost)));
+            Array.ConvertAll(_heroes, hero => new HeroRules(hero.Id, hero.HireCost)), _upgradeIds);
 
         [Serializable]
         private sealed class RoomSlotDefinition

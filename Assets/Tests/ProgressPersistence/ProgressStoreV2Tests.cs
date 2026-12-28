@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using Survive.Shelter;
 
 namespace Survive.Persistence.Tests
 {
@@ -14,7 +15,7 @@ namespace Survive.Persistence.Tests
         public void SetUp()
         {
             _directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
-            _store = new ProgressStore(_directory);
+            _store = new ProgressStore(_directory, new CampaignValidator(ShelterRules.Kaj()).IsValid);
         }
 
         [TearDown]
@@ -30,6 +31,46 @@ namespace Survive.Persistence.Tests
             },
             new[] { "mina", "starter", "defender-02" }, new[] { "command", "workshop", "armory" },
             new[] { "barbed-wire-01" }, new[] { "old-room" });
+
+        [Test]
+        public void UnknownCatalogEntry_DoesNotDestroySave()
+        {
+            _store.Save(Campaign());
+            string json = File.ReadAllText(_store.SavePath).Replace("armory", "missing-blueprint");
+            File.WriteAllText(_store.SavePath, json);
+            byte[] original = File.ReadAllBytes(_store.SavePath);
+            Assert.That(new ProgressStore(_directory).Load(out var parsed), Is.EqualTo(ProgressLoadStatus.Loaded));
+            Assert.That(parsed.BlueprintIds, Does.Contain("missing-blueprint"));
+            Assert.That(_store.Load(out var rejected), Is.EqualTo(ProgressLoadStatus.Corrupt));
+            Assert.That(rejected, Is.Null);
+            Assert.Throws<InvalidOperationException>(() => _store.Save(Campaign()));
+            CollectionAssert.AreEqual(original, File.ReadAllBytes(_store.SavePath));
+        }
+
+        [Test]
+        public void NewBlueprint_RequiresNoPersistenceCodeChange()
+        {
+            var kaj = ShelterRules.Kaj();
+            var expanded = new ShelterRules(kaj.Id, kaj.Slots.ToArray(),
+                kaj.Blueprints.Append(new BlueprintRules("clinic", 30, 10)).ToArray(),
+                kaj.Heroes.ToArray(), kaj.UpgradeIds.ToArray());
+            var validator = new CampaignValidator(expanded);
+            var store = new ProgressStore(_directory, validator.IsValid);
+            _store.Save(kaj.CreateStartingSnapshot(0));
+            Assert.That(store.Load(out var previous), Is.EqualTo(ProgressLoadStatus.Loaded));
+            Assert.That(validator.HasProgress(previous), Is.False);
+
+            var start = expanded.CreateStartingSnapshot(0);
+            var slots = start.Slots.ToArray();
+            slots[1] = new SlotSnapshot("front-2", true, "clinic");
+            var updated = new ProgressSnapshot(0, 2, start.ShelterId, slots, start.HeroIds,
+                start.BlueprintIds, start.UpgradeIds, start.UnknownRoomIds);
+            Assert.Throws<ArgumentException>(() => _store.Save(updated));
+            store.Save(updated);
+            Assert.That(store.Load(out var reopened), Is.EqualTo(ProgressLoadStatus.Loaded));
+            Assert.That(reopened.Slots.Single(s => s.Id == "front-2").Blueprint, Is.EqualTo("clinic"));
+            Assert.That(validator.HasProgress(reopened), Is.True);
+        }
 
         [Test]
         public void FirstWriteBacksUpOriginalBytesAndRoundTripsNewAssignments()

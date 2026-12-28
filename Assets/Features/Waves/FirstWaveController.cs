@@ -116,13 +116,12 @@ namespace Survive.Waves
 
         private void Awake()
         {
-            _store = new ProgressStore();
+            ShelterRules rules = _definition.CreateRules();
+            string directory = Application.persistentDataPath;
 #if UNITY_EDITOR
-            if (SaveDirectoryOverride != null)
-            {
-                _store = new ProgressStore(SaveDirectoryOverride);
-            }
+            directory = SaveDirectoryOverride ?? directory;
 #endif
+            _store = new ProgressStore(directory, new CampaignValidator(rules).IsValid);
             ProgressSnapshot saved = null;
             try
             {
@@ -145,7 +144,6 @@ namespace Survive.Waves
                 Debug.LogWarning(exception.Message, this);
             }
 
-            ShelterRules rules = _definition.CreateRules();
             _roomClearCost = rules.Slots.Single(slot => slot.Id == Floor2Id).ClearCost;
             _floor2DefenderCost = rules.Heroes.Single(hero => hero.Id == "defender-02").HireCost;
 #if UNITY_EDITOR

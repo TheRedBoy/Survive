@@ -1,4 +1,5 @@
 using Survive.Persistence;
+using Survive.Shelter;
 
 namespace Survive.Menus
 {
@@ -18,14 +19,17 @@ namespace Survive.Menus
     public sealed class MenuNavigator
     {
         public bool CanContinue { get; }
+        public ProgressLoadStatus LoadStatus { get; }
         public MenuScreenId Current { get; private set; } = MenuScreenId.Home;
 
-        public MenuNavigator(ProgressLoadStatus status, ProgressSnapshot snapshot)
+        public MenuNavigator(ProgressLoadStatus status, ProgressSnapshot snapshot, CampaignValidator validator)
         {
-            CanContinue = status == ProgressLoadStatus.Loaded && snapshot?.HasProgress == true;
+            LoadStatus = status == ProgressLoadStatus.Loaded && !validator.IsValid(snapshot)
+                ? ProgressLoadStatus.Corrupt : status;
+            CanContinue = LoadStatus == ProgressLoadStatus.Loaded && validator.HasProgress(snapshot);
+            if (LoadStatus == ProgressLoadStatus.Corrupt || LoadStatus == ProgressLoadStatus.UnsupportedVersion)
+                Current = MenuScreenId.SaveRecovery;
         }
-
-        internal void ShowRecovery() => Current = MenuScreenId.SaveRecovery;
 
         public bool Open(MenuScreenId screen)
         {

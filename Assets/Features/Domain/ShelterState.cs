@@ -9,7 +9,7 @@ namespace Survive.Shelter
     {
         internal ShelterState(ShelterRules rules, ProgressSnapshot saved)
         {
-            if (rules.Id != saved.ShelterId || rules.Slots.Count != saved.Slots.Count)
+            if (!new CampaignValidator(rules).IsValid(saved))
                 throw new ArgumentException("Save does not match the shelter layout.", nameof(saved));
 
             Rules = rules;
@@ -17,11 +17,6 @@ namespace Survive.Shelter
             foreach (SlotRules definition in rules.Slots)
             {
                 SlotSnapshot slot = saved.Slots.Single(s => s.Id == definition.Id);
-                if ((!definition.HasBalcony && slot.Defender != null) ||
-                    (definition.IsFixed && (slot.Blueprint != definition.StartingBlueprint ||
-                                            slot.Specialist != definition.StartingSpecialist)))
-                    throw new ArgumentException("Save conflicts with the room definition.", nameof(saved));
-
                 slots.Add(new ShelterRoomSlotState(definition, slot));
             }
 

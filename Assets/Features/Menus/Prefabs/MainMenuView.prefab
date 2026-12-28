@@ -208,6 +208,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _theme: {fileID: 11400000, guid: 9530cbf2b70b9a54abd2381f99232292, type: 2}
+  _definition: {fileID: 11400000, guid: 7ae43706adcab897661bebd30c953d84, type: 2}
   _home: {fileID: 5442829916170921535}
   _actions:
   - _screen: 1

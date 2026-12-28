@@ -1,5 +1,9 @@
 # Survive project log
 
+## 2026-12-28 Phase 1.5B — shared campaign validation
+
+- MainMenuView and its builder now reference the same Kaj definition as ShelterDefense. CampaignValidator checks catalog membership, grants, occupancy and layout. ProgressSnapshot handles structure, with explicit legacy room ID mapping isolated in its compatibility file. The menu rechecks Continue and the gameplay store guards loads and replacements. Existing v2 saves may lack newly added blueprints. Unity isolated Phase15.ps1 EditMode passed 230/230 and PlayMode "CampaignValidationSceneTests;ShelterMigrationSceneTests;RoomLifecycleSceneTests;MenuSceneTests" passed 8/8, exit 0 for both. The menu currently references the small Kaj definition directly. Revisit transitive presentation asset loading as the catalog grows.
+
 ## 2026-12-28 Phase 1.5A — assembly boundaries
 
 - Added Survive.Domain (no engine references) and Survive.Gameplay above Survive.Persistence. Consolidated gameplay tests into Domain.Tests, Gameplay.EditMode.Tests and Gameplay.PlayMode.Tests. Preserved script GUIDs and replaced Assembly-CSharp lookups with typed API calls. Unity 2022.1.24f1 isolated ./Logs/Phase15.ps1 EditMode passed 227/227 and targeted PlayMode (restart, Hero02, Walker, room lifecycle and migration) passed 14/14, both exit 0. Standalone checks passed, including ZombieMovement after allowing Unity package cache access. Existing Arash preview fixtures remain in the runner only.

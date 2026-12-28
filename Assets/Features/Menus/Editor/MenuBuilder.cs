@@ -1,4 +1,5 @@
 using Survive.Shared.UI;
+using Survive.Shelter;
 using TMPro;
 using UnityEditor;
 using UnityEditor.Events;
@@ -18,6 +19,11 @@ namespace Survive.Menus
 
         public static void Build()
         {
+            var definition = AssetDatabase.LoadAssetAtPath<ShelterDefinition>(
+                "Assets/Features/Shelter/Kaj/KajStreetReliefBase.asset");
+            if (!definition)
+                throw new System.InvalidOperationException("The menu needs a shelter definition to validate saves.");
+
             foreach (string folder in new[] { "Scenes", "Prefabs", "Theme" })
                 if (!AssetDatabase.IsValidFolder(Root + "/" + folder))
                     AssetDatabase.CreateFolder(Root, folder);
@@ -110,7 +116,7 @@ namespace Survive.Menus
             safe.gameObject.AddComponent<SafeAreaFitter>();
 
             var button = CreateButtonPrefab(theme);
-            var view = CreateViewPrefab(theme, button);
+            var view = CreateViewPrefab(theme, definition, button);
             PrefabUtility.InstantiatePrefab(view, safe);
             AssetDatabase.SaveAssets();
             if (!EditorSceneManager.SaveScene(scene, Root + "/Scenes/MainMenu.unity"))
@@ -217,7 +223,7 @@ namespace Survive.Menus
             return SavePrefab(rect);
         }
 
-        private static GameObject CreateViewPrefab(MenuTheme theme, GameObject prefab)
+        private static GameObject CreateViewPrefab(MenuTheme theme, ShelterDefinition definition, GameObject prefab)
         {
             var root = Stretch("MainMenuView", null);
             var home = Stretch("Home", root);
@@ -267,7 +273,7 @@ namespace Survive.Menus
             back.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -90);
             PrefabUtility.RecordPrefabInstancePropertyModifications(back.transform);
             panel.gameObject.SetActive(false);
-            view.Configure(theme, home.gameObject, buttons,
+            view.Configure(theme, definition, home.gameObject, buttons,
                 panel.gameObject, heading, back, version);
             return SavePrefab(root);
 

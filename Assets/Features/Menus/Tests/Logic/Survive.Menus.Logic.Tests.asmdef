@@ -1,7 +1,15 @@
 {
-    "name": "Survive.Menus.Logic.Tests",
-    "references": ["Survive.Menus", "Survive.Persistence"],
-    "includePlatforms": ["Editor"],
-    "autoReferenced": false,
-    "optionalUnityReferences": ["TestAssemblies"]
+  "name": "Survive.Menus.Logic.Tests",
+  "references": [
+    "Survive.Menus",
+    "Survive.Persistence",
+    "Survive.Domain"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
 }

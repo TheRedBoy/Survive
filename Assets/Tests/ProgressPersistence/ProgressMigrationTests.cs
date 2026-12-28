@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using Survive.Shelter;
 
 namespace Survive.Persistence.Tests
 {
@@ -25,7 +26,7 @@ namespace Survive.Persistence.Tests
         {
             var snapshot = Load("[]");
             Assert.That(snapshot.ShelterId, Is.EqualTo("kaj-relief-base"));
-            Assert.That(snapshot.HasProgress, Is.False);
+            Assert.That(new CampaignValidator(ShelterRules.Kaj()).HasProgress(snapshot), Is.False);
             Assert.That(snapshot.HeroIds, Is.EquivalentTo(new[] { "starter", "mina" }));
             Assert.That(snapshot.BlueprintIds, Is.EquivalentTo(new[] { "command", "workshop", "armory" }));
             var command = snapshot.Slots.Single(s => s.Cleared);
@@ -33,6 +34,18 @@ namespace Survive.Persistence.Tests
             Assert.That(command.Blueprint, Is.EqualTo("command"));
             Assert.That(command.Specialist, Is.EqualTo("mina"));
             Assert.That(command.Defender, Is.EqualTo("starter"));
+        }
+
+        [Test]
+        public void LegacyRoomMapping_DoesNotDependOnStringLength()
+        {
+            var snapshot = new ProgressSnapshot(0, 1, "other", new[]
+                {
+                    new SlotSnapshot("x", true),
+                    new SlotSnapshot("front-21", true),
+                    new SlotSnapshot("front-3", true)
+                }, Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>(), new[] { "floor-21" });
+            Assert.That(snapshot.ClearedRoomIds, Is.EqualTo(new[] { "floor-3", "floor-21" }));
         }
 
         [Test]

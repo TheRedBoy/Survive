@@ -14,7 +14,7 @@ namespace Survive.Shelter.Tests
                 "Assets/Features/Shelter/Kaj/KajStreetReliefBase.asset");
             var rules = definition.CreateRules();
             var start = rules.CreateStartingSnapshot(0);
-            Assert.That(start.HasProgress, Is.False);
+            Assert.That(new CampaignValidator(rules).HasProgress(start), Is.False);
             Assert.That(start.Slots.Single(s => s.Cleared).Defender, Is.EqualTo("starter"));
             Assert.That(rules.Heroes.Single(h => h.Id == "defender-02").HireCost, Is.EqualTo(50));
             Assert.That(rules.Slots.Single(s => s.Id == "front-2").ClearCost, Is.EqualTo(60));
@@ -51,7 +51,8 @@ namespace Survive.Shelter.Tests
             var kaj = ShelterRules.Kaj();
             var slots = kaj.Slots.ToArray();
             slots[1] = new SlotRules("front-2", false, 60, 2, false, null, null, null);
-            var rules = new ShelterRules(kaj.Id, slots, kaj.Blueprints.ToArray(), kaj.Heroes.ToArray());
+            var rules = new ShelterRules(kaj.Id, slots, kaj.Blueprints.ToArray(), kaj.Heroes.ToArray(),
+                kaj.UpgradeIds.ToArray());
             var saved = new ProgressSnapshot(40, 2, new[] { "floor-2" });
             var run = new RunProgression(saved, rules, 125, new GeneratorPower());
             Assert.That(run.TryBuild("front-2", "workshop"), Is.True);

@@ -12,13 +12,16 @@ namespace Survive.Shelter
         public IReadOnlyList<SlotRules> Slots { get; }
         public IReadOnlyList<BlueprintRules> Blueprints { get; }
         public IReadOnlyList<HeroRules> Heroes { get; }
+        public IReadOnlyList<string> UpgradeIds { get; }
 
-        public ShelterRules(string id, SlotRules[] slots, BlueprintRules[] blueprints, HeroRules[] heroes)
+        public ShelterRules(string id, SlotRules[] slots, BlueprintRules[] blueprints, HeroRules[] heroes,
+            string[] upgradeIds)
         {
             Id = id;
             Slots = Array.AsReadOnly((SlotRules[])slots.Clone());
             Blueprints = Array.AsReadOnly((BlueprintRules[])blueprints.Clone());
             Heroes = Array.AsReadOnly((HeroRules[])heroes.Clone());
+            UpgradeIds = Array.AsReadOnly((string[])upgradeIds.Clone());
         }
 
         public ProgressSnapshot CreateStartingSnapshot(int balance)
@@ -46,7 +49,8 @@ namespace Survive.Shelter
                 new BlueprintRules("workshop", 40, 20),
                 new BlueprintRules("armory", 40, 20)
             },
-            new[] { new HeroRules("mina", 0), new HeroRules("starter", 0), new HeroRules("defender-02", 50) });
+            new[] { new HeroRules("mina", 0), new HeroRules("starter", 0), new HeroRules("defender-02", 50) },
+            new[] { "barbed-wire-01" });
     }
 
     public sealed class SlotRules

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using Survive.Persistence;
 using Survive.Shared.UI;
+using Survive.Shelter;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -12,6 +13,7 @@ namespace Survive.Menus
     public sealed class MainMenuView : MonoBehaviour
     {
         [SerializeField] private MenuTheme _theme;
+        [SerializeField] private ShelterDefinition _definition;
         [SerializeField] private GameObject _home;
         [SerializeField] private ScreenBinding[] _actions;
         [SerializeField] private GameObject _panel;
@@ -20,6 +22,7 @@ namespace Survive.Menus
         [SerializeField] private TMP_Text _version;
 
         private MenuNavigator _navigator;
+        private CampaignValidator _validator;
         private ProgressStore _store;
 
         [Serializable]
@@ -43,10 +46,11 @@ namespace Survive.Menus
         }
 
 #if UNITY_EDITOR
-        public void Configure(MenuTheme theme, GameObject home, ScreenBinding[] actions,
+        public void Configure(MenuTheme theme, ShelterDefinition definition, GameObject home, ScreenBinding[] actions,
             GameObject panel, TMP_Text heading, Button back, TMP_Text version)
         {
             _theme = theme;
+            _definition = definition;
             _home = home;
             _actions = actions;
             _panel = panel;
@@ -65,23 +69,22 @@ namespace Survive.Menus
                 action.Button.GetComponentInChildren<TMP_Text>(true).color = _theme.Ink;
             }
             _back.onClick.AddListener(Back);
+            _validator = new CampaignValidator(_definition.CreateRules());
             Refresh(new ProgressStore());
         }
 
         public void Refresh(ProgressStore store)
         {
             _store = store;
-            ProgressLoadStatus status;
             try
             {
-                status = store.Load(out var snapshot);
-                _navigator = new MenuNavigator(status, snapshot);
+                var status = store.Load(out var snapshot);
+                _navigator = new MenuNavigator(status, snapshot, _validator);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
                 Debug.LogWarning(ex.Message, this);
-                status = ProgressLoadStatus.Corrupt;
-                _navigator = new MenuNavigator(status, null);
+                _navigator = new MenuNavigator(ProgressLoadStatus.Corrupt, null, _validator);
             }
 
             var primary = _navigator.CanContinue ? MenuScreenId.Continue : MenuScreenId.NewGame;
@@ -92,10 +95,9 @@ namespace Survive.Menus
                 action.Button.image.color = action.Screen == primary ? _theme.Primary : _theme.Normal;
             }
             ShowHome();
-            if (status == ProgressLoadStatus.Corrupt || status == ProgressLoadStatus.UnsupportedVersion)
+            if (_navigator.Current == MenuScreenId.SaveRecovery)
             {
-                _navigator.ShowRecovery();
-                _heading.text = PersianTextShaper.Shape(status == ProgressLoadStatus.Corrupt
+                _heading.text = PersianTextShaper.Shape(_navigator.LoadStatus == ProgressLoadStatus.Corrupt
                     ? "ذخیره خوانده نشد" : "نسخه ذخیره ناسازگار است");
                 _home.SetActive(false);
                 _panel.SetActive(true);

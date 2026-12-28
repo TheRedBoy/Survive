@@ -20,6 +20,7 @@ namespace Survive.Persistence
         private static readonly object FileLock = new object();
         private static readonly Encoding Utf8 = new UTF8Encoding(false, true);
         private readonly string _directory;
+        private readonly Func<ProgressSnapshot, bool> _isValid;
 
         public const string FileName = "progress.json";
         public string SavePath { get; }
@@ -28,12 +29,13 @@ namespace Survive.Persistence
         {
         }
 
-        public ProgressStore(string directory)
+        public ProgressStore(string directory, Func<ProgressSnapshot, bool> isValid = null)
         {
             if (string.IsNullOrWhiteSpace(directory))
                 throw new ArgumentException("A save directory is required.", nameof(directory));
 
             _directory = Path.GetFullPath(directory);
+            _isValid = isValid;
             SavePath = Path.Combine(_directory, FileName);
         }
 
@@ -47,6 +49,8 @@ namespace Survive.Persistence
         {
             if (snapshot == null)
                 throw new ArgumentNullException(nameof(snapshot));
+            if (_isValid != null && !_isValid(snapshot))
+                throw new ArgumentException("Cannot save invalid campaign progress.", nameof(snapshot));
 
             byte[] data = Utf8.GetBytes(ProgressJson.Write(snapshot));
             lock (FileLock)
@@ -101,6 +105,11 @@ namespace Survive.Persistence
             {
                 byte[] bytes = File.ReadAllBytes(SavePath);
                 var status = ProgressJson.Read(Utf8.GetString(bytes), out snapshot, out int version);
+                if (status == ProgressLoadStatus.Loaded && _isValid != null && !_isValid(snapshot))
+                {
+                    snapshot = null;
+                    return ProgressLoadStatus.Corrupt;
+                }
                 if (status == ProgressLoadStatus.Loaded && version == 1)
                     legacy = bytes;
                 return status;
