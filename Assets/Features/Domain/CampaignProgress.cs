@@ -18,10 +18,27 @@ namespace Survive.Shelter
 
     public sealed class BlueprintProgress
     {
-        internal BlueprintProgress(IReadOnlyList<string> unlocked) => Unlocked = unlocked;
+        private readonly IReadOnlyList<BlueprintRules> _catalog;
+        private readonly List<string> _unlocked;
+
+        internal BlueprintProgress(IReadOnlyList<string> saved, ShelterRules rules)
+        {
+            _catalog = rules.Blueprints;
+            _unlocked = saved.Union(rules.DefaultBlueprintIds).ToList();
+            Unlocked = _unlocked.AsReadOnly();
+        }
 
         public IReadOnlyList<string> Unlocked { get; }
-        public bool IsUnlocked(string id) => Unlocked.Contains(id);
+        public bool IsUnlocked(string id) => _unlocked.Contains(id);
+
+        public bool TryUnlock(string id)
+        {
+            if (IsUnlocked(id) || !_catalog.Any(blueprint => blueprint.Id == id))
+                return false;
+
+            _unlocked.Add(id);
+            return true;
+        }
     }
 
     public sealed class CampaignProgress
@@ -33,7 +50,7 @@ namespace Survive.Shelter
         {
             Wallet = new SupplyWallet(saved.WalletBalance);
             Roster = new HeroRoster(saved.HeroIds);
-            Blueprints = new BlueprintProgress(saved.BlueprintIds);
+            Blueprints = new BlueprintProgress(saved.BlueprintIds, rules);
             Shelter = new ShelterState(rules, saved);
             _upgrades = new HashSet<string>(saved.UpgradeIds);
             _unknownRoomIds = saved.UnknownRoomIds;

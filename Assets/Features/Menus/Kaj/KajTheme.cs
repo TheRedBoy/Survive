@@ -17,6 +17,8 @@ namespace Survive.Menus
         public Color Signal = new Color32(193, 61, 37, 255);
         [Range(.8f, 1.2f)] public float TypeScale = 1;
 
+        public string NeedsDefender = "مدافع مستقر کن";
+
         [Header("Mina / Persian copy")]
         public string ClearTitle = "راه را باز کن";
         public string ClearTip = "با پاکسازی، بالکن برای دفاع آماده می‌شود";

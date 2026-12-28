@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Defender02
   m_EditorClassIdentifier:
   _id: defender-02
-  _presentation: {fileID: 1000, guid: 1216d776632e44e6930fc2bff42a8806, type: 3}
+  _displayName: "مدافع دوم"
   _weaponRole: rifle
   _hireCost: 50
   _signaturePassive:

@@ -125,6 +125,11 @@ namespace Survive.Waves
                 if (Button(button, _repairContent, wave.CanRepair))
                     wave.TryEmergencyRepair();
             }
+            else if (!wave.CanStartWave)
+            {
+                if (GUI.Button(button, "Assign starting defender", _buttonStyle))
+                    wave.TryRestoreStartingDefender();
+            }
             else if (GUI.Button(button, action, _buttonStyle))
             {
                 wave.TryStartWave();

@@ -50,7 +50,8 @@ namespace Survive.Shelter
         public bool HasProgress(ProgressSnapshot saved)
         {
             if (saved.CurrentWave > 1 || saved.WalletBalance > 0 || saved.UpgradeIds.Count > 0 ||
-                saved.UnknownRoomIds.Count > 0 || saved.HeroIds.Count > _startingHeroes.Count)
+                saved.UnknownRoomIds.Count > 0 || saved.HeroIds.Count > _startingHeroes.Count ||
+                saved.BlueprintIds.Except(_rules.DefaultBlueprintIds).Any())
                 return true;
 
             foreach (var slot in saved.Slots)

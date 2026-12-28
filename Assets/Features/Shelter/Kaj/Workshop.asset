@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Workshop
   m_EditorClassIdentifier:
   _id: workshop
-  _interior: {fileID: 0}
-  _icon: {fileID: 0}
+  _displayName: "کارگاه"
+  _unlockedByDefault: 1
   _buildCost: 40
   _retrofitCost: 20
   _specialty: workshop

@@ -10925,7 +10925,7 @@ MonoBehaviour:
     y: 0.1
     width: 7.41
     height: 1.37
-  _definition: {fileID: 11400000, guid: 7ae43706adcab897661bebd30c953d84, type: 2}
+  _presentation: {fileID: 11400000, guid: 4e5382a20547406489b6c4bb20c2cf73, type: 2}
   _rooms:
   - {fileID: 7352}
   - {fileID: 7542}

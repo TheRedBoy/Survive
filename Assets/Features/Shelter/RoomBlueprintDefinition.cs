@@ -8,8 +8,8 @@ namespace Survive.Shelter
     public sealed class RoomBlueprintDefinition : ScriptableObject
     {
         [SerializeField] private string _id;
-        [SerializeField] private GameObject _interior;
-        [SerializeField] private Sprite _icon;
+        [SerializeField] private string _displayName;
+        [SerializeField] private bool _unlockedByDefault = true;
         [SerializeField, Min(0)] private int _buildCost = 40;
         [SerializeField, Min(0)] private int _retrofitCost = 20;
         [SerializeField] private string _specialty;
@@ -17,8 +17,8 @@ namespace Survive.Shelter
         [SerializeField] private RoomSkillNodeDefinition[] _nodes = Array.Empty<RoomSkillNodeDefinition>();
 
         public string Id => _id;
-        public GameObject Interior => _interior;
-        public Sprite Icon => _icon;
+        public string DisplayName => _displayName;
+        public bool UnlockedByDefault => _unlockedByDefault;
         public int BuildCost => _buildCost;
         public int RetrofitCost => _retrofitCost;
         public string Specialty => _specialty;

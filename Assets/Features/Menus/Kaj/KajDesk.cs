@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Survive.Shared.UI;
 using Survive.Shelter;
@@ -10,7 +11,7 @@ using UnityEngine.UI;
 namespace Survive.Menus
 {
     // A view for the four-floor Kaj prototype. All transactions go through the wave controller.
-    public sealed class KajDesk : MonoBehaviour
+    public sealed partial class KajDesk : MonoBehaviour
     {
         [Serializable]
         public sealed class Control
@@ -33,7 +34,11 @@ namespace Survive.Menus
         public RectTransform Selection;
         public TMP_Text[] RoomSigns;
         public TMP_Text GroundKey, UpperKey;
-        public Control[] Tabs, Floors, Rows;
+        public Control[] Tabs, Floors;
+        public ScrollRect Options;
+        public KajOption RowTemplate;
+        private readonly List<Control> _rows = new List<Control>();
+        public IReadOnlyList<Control> Rows => _rows;
         public Control Launch, Preview, Return, Repair;
         public Image HealthBar, PowerBar;
         public float[] FloorHeights = { -2.37f, -.81f, .737f, 2.337f };
@@ -50,7 +55,6 @@ namespace Survive.Menus
         private string _hero, _moving;
         private bool _preview;
         private WaveState _state;
-        private Canvas _canvas;
         private int _coins = -1, _health = -1, _power = -1;
         private ShelterRoomSlotState Slot => Game.Shelter.Slots[_floor];
         private string Id => Slot.Definition.Id;
@@ -64,7 +68,7 @@ namespace Survive.Menus
                 return;
             }
 
-            _canvas = GetComponent<Canvas>();
+            RowTemplate.gameObject.SetActive(false);
             foreach (var item in Dark) item.color = Theme.Ink;
             foreach (var item in Panels) item.color = Theme.Panel;
             foreach (var item in GoldLines) item.color = Theme.Gold;
@@ -200,12 +204,16 @@ namespace Survive.Menus
             }
             if (wide) return;
             for (int i = 0; i < Tabs.Length; i++) Highlight(Tabs[i], (int)_page == i);
+            Options.StopMovement();
+            Options.content.anchoredPosition = Vector2.zero;
             foreach (var row in Rows)
             {
                 row.Drag.Hero = null;
                 row.Button.gameObject.SetActive(false);
             }
-            Launch.Label.text = Fa(_state == WaveState.Defeat ? "تلاش دوباره" : $"شروع موج {Game.CurrentWave}");
+            Launch.Button.interactable = Game.CanStartWave;
+            Launch.Label.text = Fa(!Game.CanStartWave ? Theme.NeedsDefender :
+                _state == WaveState.Defeat ? "تلاش دوباره" : $"شروع موج {Game.CurrentWave}");
             Subtitle.text = Fa($"طبقه {_floor + 1}    /    " + RoomName(Slot.BlueprintId, Slot.IsCleared));
             if (_page == Page.Rooms) Rooms();
             else if (_page == Page.Team) Team();
@@ -220,6 +228,8 @@ namespace Survive.Menus
 
         private void Row(int index, string title, string detail, Action action, bool enabled = true)
         {
+            while (_rows.Count <= index)
+                _rows.Add(Instantiate(RowTemplate, Options.content).Control);
             var row = Rows[index];
             row.Button.gameObject.SetActive(true);
             row.Label.text = Fa(title);
@@ -263,16 +273,21 @@ namespace Survive.Menus
             {
                 foreach (var plan in Game.Rules.Blueprints)
                 {
-                    if (Game.Shelter.Slots.Any(s => s.BlueprintId == plan.Id)) continue;
-                    Buy(index++, RoomName(plan.Id, true), built ? plan.RetrofitCost : plan.BuildCost,
+                    if (!Game.IsBlueprintUnlocked(plan.Id) || Game.Shelter.Slots.Any(s => s.BlueprintId == plan.Id))
+                        continue;
+                    Buy(index++, plan.DisplayName, built ? plan.RetrofitCost : plan.BuildCost,
                         () => built ? Game.TryRetrofit(Id, plan.Id) : Game.TryBuild(Id, plan.Id));
                 }
             }
-            else Row(index++, "فرمانده", "مینا", null, false);
-            Row(index++, "استقرار نیرو", HeroName(Slot.DefenderId), () => Open(Page.Team));
+            else Row(index++, "فرمانده", HeroName(Slot.SpecialistId), null, false);
+            Row(index++, "بالکن", HeroName(Slot.DefenderId, Slot.CanAssignDefender ? "خالی" : "غیرفعال"),
+                () => Open(Page.Team));
             if (built && !rule.IsFixed)
+            {
+                Row(index++, "داخل اتاق", HeroName(Slot.SpecialistId), () => Open(Page.Team));
                 Row(index, "برچیدن اتاق", "بدون بازگشت سکه", () =>
                     Row(index, "تأیید برچیدن", "لمس دوباره", () => { Game.TryDismantle(Id); Refresh(); }));
+            }
         }
 
         private void Team()
@@ -283,7 +298,7 @@ namespace Survive.Menus
             {
                 bool defender = Slot.CanAssignDefender && Slot.DefenderId == null;
                 bool specialist = !Slot.Definition.IsFixed && Slot.Status == RoomStatus.Built &&
-                    Slot.SpecialistId == null && Game.Shelter.Slots.Any(s => s.DefenderId != null && s.DefenderId != _hero);
+                    Slot.SpecialistId == null;
                 Row(0, "بالکن", defender ? "استقرار" : HeroName(Slot.DefenderId, "غیرفعال"), () => Assign(false), defender);
                 Row(1, "داخل اتاق", specialist ? "استقرار" : HeroName(Slot.SpecialistId, "غیرفعال"), () => Assign(true), specialist);
                 Row(2, "بازگشت", "نیروها", () => Open(Page.Team));
@@ -294,18 +309,23 @@ namespace Survive.Menus
             {
                 string id = hero.Id;
                 if (!Game.HasHero(id))
-                    Buy(i, "استخدام " + HeroName(id), hero.HireCost, () => Game.TryHireHero(id));
+                    Buy(i, "استخدام " + hero.DisplayName, hero.HireCost, () => Game.TryHireHero(id));
                 else
                 {
+                    bool movable = true;
                     string post = "آزاد";
                     for (int n = 0; n < Game.Shelter.Slots.Count; n++)
                     {
                         var room = Game.Shelter.Slots[n];
                         if (room.DefenderId == id) post = $"بالکن {n + 1}";
-                        if (room.SpecialistId == id) post = $"اتاق {n + 1}";
+                        if (room.SpecialistId == id)
+                        {
+                            post = $"اتاق {n + 1}";
+                            movable = !room.Definition.IsFixed;
+                        }
                     }
-                    Row(i, HeroName(id), post, () => { _hero = id; Refresh(); }, id != "mina");
-                    if (id != "mina") Rows[i].Drag.Hero = id;
+                    Row(i, hero.DisplayName, post, () => { _hero = id; Refresh(); }, movable);
+                    if (movable) Rows[i].Drag.Hero = id;
                 }
                 i++;
             }
@@ -327,52 +347,12 @@ namespace Survive.Menus
             else Buy(1, $"سیم خاردار   +{Game.BarbedWireHealthBonus}", Game.BarbedWireCost, Game.TryBuyBarbedWire, Game.CanBuyBarbedWire);
         }
 
-        public void BeginMove(string hero)
-        {
-            _moving = hero;
-            Ghost.gameObject.SetActive(true);
-            Ghost.text = Fa(HeroName(hero));
-            ShowPreview(true);
-        }
+        private string RoomName(string id, bool cleared) => id == null
+            ? (cleared ? "اتاق خالی" : "زیر آوار")
+            : Game.Rules.Blueprints.First(plan => plan.Id == id).DisplayName;
 
-        public void Drag(Vector2 position)
-        {
-            if (_moving == null) return;
-            RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)transform, position,
-                _canvas.worldCamera, out var local);
-            Ghost.rectTransform.anchoredPosition = local + Vector2.up * 48;
-        }
-
-        public void Drop(Vector2 position)
-        {
-            if (_moving == null) return;
-            Vector2 point = World.ScreenToWorldPoint(position);
-            int floor = Array.FindIndex(FloorHeights, y => Mathf.Abs(point.y - y) < HalfHeight);
-            string hero = _moving;
-            ShowPreview(false);
-            if (floor < 0 || point.x < MarkerX - .7f || point.x > RoomRight + 1) return;
-            _floor = floor;
-            _hero = hero;
-            Refresh();
-            Assign(false);
-        }
-
-        private void EndMove()
-        {
-            _moving = null;
-            Ghost.gameObject.SetActive(false);
-        }
-
-        private static string RoomName(string id, bool cleared) => id switch
-        {
-            "armory" => "اسلحه‌خانه", "workshop" => "کارگاه", "command" => "فرماندهی",
-            _ => cleared ? "اتاق خالی" : "زیر آوار"
-        };
-
-        private static string HeroName(string id, string empty = "خالی") => id switch
-        {
-            "starter" => "مدافع اول", "defender-02" => "مدافع دوم", "mina" => "مینا", _ => empty
-        };
+        private string HeroName(string id, string empty = "خالی") => id == null
+            ? empty : Game.Rules.Heroes.First(hero => hero.Id == id).DisplayName;
 
         public static string Fa(string text) => PersianTextShaper.Shape(string.Concat(text.Select(c =>
             c >= '0' && c <= '9' ? (char)('۰' + c - '0') : c)));

@@ -11,6 +11,8 @@ namespace Survive.Shelter
         public string Id { get; }
         public IReadOnlyList<SlotRules> Slots { get; }
         public IReadOnlyList<BlueprintRules> Blueprints { get; }
+        internal IEnumerable<string> DefaultBlueprintIds =>
+            Blueprints.Where(b => b.UnlockedByDefault).Select(b => b.Id);
         public IReadOnlyList<HeroRules> Heroes { get; }
         public IReadOnlyList<string> UpgradeIds { get; }
 
@@ -30,7 +32,7 @@ namespace Survive.Shelter
                 s.StartingBlueprint, s.StartingSpecialist, s.StartingDefender));
             var roster = Slots.SelectMany(s => new[] { s.StartingSpecialist, s.StartingDefender })
                 .Where(id => id != null);
-            return new ProgressSnapshot(balance, 1, Id, slots, roster, Blueprints.Select(b => b.Id),
+            return new ProgressSnapshot(balance, 1, Id, slots, roster, DefaultBlueprintIds,
                 Array.Empty<string>(), Array.Empty<string>());
         }
 
@@ -86,12 +88,17 @@ namespace Survive.Shelter
         public string Id { get; }
         public int BuildCost { get; }
         public int RetrofitCost { get; }
+        public bool UnlockedByDefault { get; }
+        public string DisplayName { get; }
 
-        public BlueprintRules(string id, int buildCost, int retrofitCost)
+        public BlueprintRules(string id, int buildCost, int retrofitCost,
+            bool unlockedByDefault = true, string displayName = null)
         {
             Id = id;
             BuildCost = buildCost;
             RetrofitCost = retrofitCost;
+            UnlockedByDefault = unlockedByDefault;
+            DisplayName = string.IsNullOrWhiteSpace(displayName) ? id : displayName;
         }
     }
 
@@ -99,11 +106,13 @@ namespace Survive.Shelter
     {
         public string Id { get; }
         public int HireCost { get; }
+        public string DisplayName { get; }
 
-        public HeroRules(string id, int hireCost)
+        public HeroRules(string id, int hireCost, string displayName = null)
         {
             Id = id;
             HireCost = hireCost;
+            DisplayName = string.IsNullOrWhiteSpace(displayName) ? id : displayName;
         }
     }
 }

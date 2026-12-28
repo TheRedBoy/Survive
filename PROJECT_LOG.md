@@ -1,5 +1,14 @@
 # Survive project log
 
+## 2026-12-28 Phase 1.6A–E — shelter hardening
+
+- **A · Unlocks.** A new campaign starts with the authored defaults. Restoring a validated v2 save merges those defaults with the saved grants in memory. Loading alone leaves the file untouched. Earned unlocks count as progress and persist through the existing v2 snapshot. The regression continues an earlier campaign through building a newly introduced room and reloading.
+- **B · Staffing.** A daytime shelter can have zero defenders. RunProgression requires an occupied, operational balcony before launch. The preview explains the disabled launch button. The live HUD offers an explicit action to restore the authored starting defender if a saved shelter is unstaffed. The vacant-post combat test exercises combat independently of the campaign launch guard.
+- **C · Presentation.** Both battle scenes use [KajPresentation](Assets/Features/Shelter/Kaj/KajPresentation.asset) for the shelter definition and gameplay art links. The main menu reads the lightweight rule asset directly. The existing two defender links were preserved. No new packages, assembly changes or save format changes.
+- **D–E · Preview and transactions.** Names come from hero and blueprint assets. The option list reuses rows from one scrollable template, filters locked blueprints and reports balcony and interior occupants separately. Vertical gestures scroll. Drag release uses the current camera and authored floor bounds. Interrupted drags clear without moving the hero. Hiring shares a save path across live and preview entry points, with disk I/O disabled for the preview. [Editing guide](Docs/Design/Kaj-Preview.md).
+- Scope remains the current four-floor shelter and two combat rigs. This pass did not implement Phase 2A art, additional combat rigs or the full Phase 3 UI. Physical Android input and memory profiling remain unverified.
+- Unity 2022.1.24f1 isolated runner with `$env:SURVIVE_STAGE='Final16'` passed `./Logs/Step16.ps1 EditMode` [249/249](Logs/BarricadeAppearancePlayMode-12fbbc/phase15-Final16-EditMode.xml) and `./Logs/Step16.ps1 PlayMode` [80/80](Logs/BarricadeAppearancePlayMode-12fbbc/phase15-Final16-PlayMode.xml). Both exited 0 with no skips, a net increase of 17 tests. Reviewed 16:9 and 20:9 drawer captures. All 40 changed Unity files matched the isolated runner by hash. No duplicate asset GUIDs.
+
 ## 2026-12-28 Kaj management design preview
 
 - [Preview and editing guide](Docs/Design/Kaj-Preview.md). Open `Assets/Features/Shelter/Design/Scenes/KajDesign.unity` directly. The preview starts at wave 2 with 125 coins, uses the current rules and combat and skips campaign reads and writes. The original ShelterDefense scene, build settings and menu routes are unchanged.

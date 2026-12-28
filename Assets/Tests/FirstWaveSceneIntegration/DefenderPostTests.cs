@@ -73,7 +73,9 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         {
             SavePosts(null, null);
             yield return LoadScene();
-            Assert.That(_wave.TryStartWave(), Is.True);
+            Assert.IsFalse(_wave.TryStartWave());
+            // Exercise the combat component separately even though the campaign blocks an unstaffed start.
+            _combat.BeginWave(_wave.CurrentWave);
             yield return WaitFor(() =>
             {
                 Assert.That(_groundFlash.enabled || _upstairsFlash.enabled, Is.False);
@@ -114,6 +116,20 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             Assert.AreEqual("defender-02", _combat.UpstairsDefenderId);
             Assert.AreEqual(ProgressLoadStatus.Loaded, store.Load(out var saved));
             Assert.IsNull(saved.Slots.Single(s => s.Id == "front-3").Defender);
+        }
+
+        [UnityTest]
+        public IEnumerator UnstaffedSaveCanRestoreItsStartingPostAndPersistBeforeLaunch()
+        {
+            SavePosts(null, null);
+            yield return LoadScene();
+            Assert.IsFalse(_wave.CanStartWave);
+            Assert.IsTrue(_wave.TryRestoreStartingDefender());
+            Assert.IsTrue(_wave.CanStartWave);
+            Assert.IsFalse(_wave.TryRestoreStartingDefender());
+            Assert.AreEqual(ProgressLoadStatus.Loaded, new ProgressStore(_directory).Load(out var restored));
+            Assert.AreEqual(_combat.GroundDefenderId, restored.Slots.Single(s => s.Id == "front-1").Defender);
+            Assert.IsTrue(_wave.TryStartWave());
         }
 
         private void SavePosts(string ground, string upstairs, string third = null)

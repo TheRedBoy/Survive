@@ -1,9 +1,11 @@
 #if UNITY_EDITOR
 using System.Collections;
 using System.IO;
+using System.Reflection;
 using System.Linq;
 using NUnit.Framework;
 using Survive.Waves;
+using Survive.Shelter;
 using TMPro;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -40,6 +42,80 @@ namespace Survive.Menus.Tests
             item.Button.onClick.Invoke();
         }
 
+        private RunProgression ExpandCatalog(bool cleared = false)
+        {
+            // Swap only the isolated session to exercise future content without mutating shared assets.
+            var kaj = _desk.Game.Rules;
+            var expanded = new ShelterRules(kaj.Id, kaj.Slots.ToArray(), kaj.Blueprints
+                    .Append(new BlueprintRules("clinic", 5, 3, true, "درمانگاه"))
+                    .Append(new BlueprintRules("reserve", 5, 3, false, "انبار")).ToArray(),
+                kaj.Heroes.Append(new HeroRules("scout", 10, "دیده‌بان")).ToArray(), kaj.UpgradeIds.ToArray());
+            if (cleared) Tap(_desk.Rows[0]);
+            var field = typeof(FirstWaveController).GetField("_progression", BindingFlags.NonPublic | BindingFlags.Instance);
+            var previous = (RunProgression)field.GetValue(_desk.Game);
+            var session = new RunProgression(previous.CreateSnapshot(), expanded, 0, new GeneratorPower());
+            field.SetValue(_desk.Game, session);
+            return session;
+        }
+
+        [UnityTest]
+        public IEnumerator ExpandedRosterScrollsAndBindsTheNewHeroOnlyOnce()
+        {
+            ExpandCatalog();
+            Tap(_desk.Tabs[1]);
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+            Assert.Greater(_desk.Options.content.rect.height, _desk.Options.viewport.rect.height);
+            var hire = _desk.Rows.Single(row => row.Label.text == KajDesk.Fa("استخدام دیده‌بان"));
+            _desk.Options.verticalNormalizedPosition = 0;
+            yield return null;
+            Tap(hire);
+            Assert.AreEqual("scout", hire.Drag.Hero);
+            Assert.AreEqual(115, _desk.Game.Balance);
+            Tap(_desk.Tabs[0]);
+            Tap(_desk.Tabs[1]);
+            Assert.AreEqual(_desk.Game.Rules.Heroes.Count, _desk.Rows.Count);
+            Assert.AreEqual(KajDesk.Fa("دیده‌بان"), hire.Label.text);
+        }
+
+        [UnityTest]
+        public IEnumerator ExpandedBlueprintListFiltersLockedAndBuildsAddedDefault()
+        {
+            var game = _desk.Game;
+            var session = ExpandCatalog(cleared: true);
+            Tap(_desk.Tabs[0]);
+            Assert.Greater(_desk.Rows.Count, 3);
+            Assert.IsFalse(_desk.Rows.Any(row => row.Label.text == KajDesk.Fa("انبار")));
+            Tap(_desk.Rows.Single(row => row.Label.text == KajDesk.Fa("درمانگاه")));
+            Assert.AreEqual("clinic", game.GetBlueprintId("front-2"));
+            Assert.AreEqual(60, game.Balance);
+            Assert.IsTrue(session.TryUnlockBlueprint("reserve"));
+            Tap(_desk.Tabs[0]);
+            Assert.IsTrue(_desk.Rows.Any(row => row.Label.text == KajDesk.Fa("انبار")));
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator IndoorAssignmentShowsBothPostsAndRequiresRestaffingForLaunch()
+        {
+            Tap(_desk.Rows[0]);
+            Tap(_desk.Rows[0]);
+            Tap(_desk.Tabs[1]);
+            Tap(_desk.Rows.Single(row => row.Drag.Hero == "starter"));
+            Tap(_desk.Rows[1]);
+            Tap(_desk.Tabs[0]);
+            Assert.IsFalse(_desk.Launch.Button.interactable);
+            Assert.AreEqual(KajDesk.Fa(_desk.Theme.NeedsDefender), _desk.Launch.Label.text);
+            Assert.AreEqual(KajDesk.Fa("خالی"), _desk.Rows.Single(r => r.Label.text == KajDesk.Fa("بالکن")).Detail.text);
+            var inside = _desk.Rows.Single(r => r.Label.text == KajDesk.Fa("داخل اتاق"));
+            Assert.AreEqual(KajDesk.Fa(_desk.Game.Rules.Heroes.Single(h => h.Id == "starter").DisplayName), inside.Detail.text);
+            Tap(inside);
+            Tap(_desk.Rows.Single(row => row.Drag.Hero == "starter"));
+            Tap(_desk.Rows[0]);
+            Assert.IsTrue(_desk.Launch.Button.interactable);
+            yield return null;
+        }
+
         [UnityTest]
         public IEnumerator HireAndDragToBalcony()
         {
@@ -65,9 +141,10 @@ namespace Survive.Menus.Tests
         {
             Tap(_desk.Rows[0]);
             Tap(_desk.Rows[0]);
-            Tap(_desk.Rows[2]);
+            var dismantle = _desk.Rows.Last(row => row.Button.gameObject.activeSelf);
+            Tap(dismantle);
             Assert.IsNotNull(_desk.Game.GetBlueprintId("front-2"));
-            Tap(_desk.Rows[2]);
+            Tap(dismantle);
             Assert.IsNull(_desk.Game.GetBlueprintId("front-2"));
             Assert.AreEqual(25, _desk.Game.Balance);
             yield return null;

@@ -106,6 +106,26 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         }
 
         [UnityTest]
+        public IEnumerator LiveHireWritesBalanceAndRosterBeforeAnotherFrame()
+        {
+            const string path = "Assets/Scenes/ShelterDefense.unity";
+            var store = new ProgressStore(_directory);
+            store.Save(new ProgressSnapshot(500, 2, new[] { "floor-2" }));
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(path, new LoadSceneParameters(LoadSceneMode.Additive));
+            _scene = SceneManager.GetSceneByPath(path);
+            _wave = Find<FirstWaveController>();
+            var recruit = _wave.Rules.Heroes.Single(hero => hero.Id == RunProgression.SecondDefender);
+            int balance = _wave.Balance;
+            Assert.IsTrue(_wave.TryHireFloor2Defender());
+            Assert.AreEqual(ProgressLoadStatus.Loaded, store.Load(out var saved));
+            Assert.AreEqual(balance - recruit.HireCost, saved.WalletBalance);
+            CollectionAssert.Contains(saved.HeroIds, recruit.Id);
+            var bytes = File.ReadAllBytes(store.SavePath);
+            Assert.IsFalse(_wave.TryHireFloor2Defender());
+            CollectionAssert.AreEqual(bytes, File.ReadAllBytes(store.SavePath));
+        }
+
+        [UnityTest]
         public IEnumerator LiveScene_RejectsPreviewTransactions()
         {
             const string liveScene = "Assets/Scenes/ShelterDefense.unity";
@@ -123,7 +143,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         }
 
         [UnityTest]
-        public IEnumerator RoomChanges_ProtectLastDefenderAndResetOnReload()
+        public IEnumerator RoomChanges_AllowVacanciesDuringDayAndResetOnReload()
         {
             yield return LoadPreview();
             var upstairs = _scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<RoomSlotView>())
@@ -132,7 +152,10 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             Assert.IsTrue(_wave.TryClearSlot("front-2"));
             Assert.IsFalse(upstairs.Rubble.Any(piece => piece.activeSelf));
             Assert.IsTrue(_wave.TryBuild("front-2", "workshop"));
-            Assert.IsFalse(_wave.TryAssignHero("front-2", "starter", true));
+            Assert.IsTrue(_wave.TryAssignHero("front-2", "starter", true));
+            Assert.IsNull(Find<FirstWaveCombat>().GroundDefenderId);
+            Assert.IsFalse(_wave.TryStartWave());
+            Assert.IsTrue(_wave.TryAssignHero("front-1", "starter", false));
             Assert.AreEqual("starter", Find<FirstWaveCombat>().GroundDefenderId);
             Assert.IsTrue(_wave.TryRetrofit("front-2", "armory"));
             Assert.IsTrue(_wave.TryStartWave());

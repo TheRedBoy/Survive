@@ -7,7 +7,7 @@ Open [KajDesign.unity](../../Assets/Features/Shelter/Design/Scenes/KajDesign.uni
 ## Try two routes
 
 * **Second defender** — On floor ۲, choose پاکسازی آوار (60). Open نیروها, hire the second defender (50), then drag them onto floor ۲. Alternatively, tap the defender, choose a floor and select بالکن. Check نمای دفاع to see the occupied posts’ reach along the enemy lane. Tap بازگشت به پایگاه to return.
-* **Rooms** — Restart, clear floor ۲, then build either available blueprint (40). Select the other blueprint to retrofit (20). The remaining balance should be 5. Dismantling requires a second tap and gives no refund. A hero can occupy the interior once another defender covers the street.
+* **Rooms** — Restart, clear floor ۲, then build either available blueprint (40). Select the other blueprint to retrofit (20). The remaining balance should be 5. Scroll down for dismantling. It requires a second tap and gives no refund. You can move the last defender indoors during the day. Assign at least one defender to an operational balcony before starting the wave.
 
 Choose شروع موج ۲ to fight. The repair control becomes available when the barricade is damaged and the generator has enough charge. Victory advances the wave. Defeat opens management for another attempt.
 
@@ -21,12 +21,16 @@ Choose شروع موج ۲ to fight. The repair control becomes available when th
 | Camera, glide time and range colors | Preview scene → **Main Camera → Kaj Framing**. Keep Day Width aligned with the Management panel’s left anchor. |
 | Floor placement | **KajDesk → Floor Heights**, ordered ground floor first. The numbered targets follow the world camera. |
 | Prices and unlocks | Shared [Kaj definitions](../../Assets/Features/Shelter/Kaj). Changes affect gameplay too. |
-| Dynamic labels and button actions | [KajDesk.cs](../../Assets/Features/Menus/Kaj/KajDesk.cs). Supply logical Persian text. The view shapes it for TMP. |
+| Hero and blueprint names | Edit **Display Name** on the hero or blueprint definition. Enter logical Persian text. The view shapes it for TMP. Keep published IDs stable. |
+| Drawer rows | Edit **Management → Options → Content → Option template** on the HUD prefab. The hidden template is cloned and reused as the list grows. The content layout controls spacing. |
+| Gameplay art | Assign prefab and icon links on [KajPresentation.asset](../../Assets/Features/Shelter/Kaj/KajPresentation.asset). Keep battle art out of the rule definitions used by the main menu. |
+
+To add a blueprint, give it a unique ID, name and prices and add the definition to **Blueprints** on the shelter. Enable **Unlocked By Default** for rooms that all campaigns receive, including existing saves. For earned rooms, leave it off and grant the ID through `RunProgression.TryUnlockBlueprint` when the reward is earned. Include the resulting snapshot in the reward save. The preview has no reward screen. Assign an entry in the presentation catalog when art is available.
 
 Use **Survive → Kaj → Refresh preview from battle scene** after changes to the live shelter or firing parameters. It replaces the preview scene, including scene-only overrides, and keeps the HUD prefab and theme. Review changes in Git before committing.
 
 ## Scope and verification
 
-This design targets the current four floors, three roster entries and three blueprints. The drawer has three option rows. Add scrolling before expanding the catalog. Only floors ۱ and ۲ have working defender rigs. The range marks show the reachable part of the current single street lane. The original stair and rubble art remains visible. Blueprint labels stand in for furnished interiors. Room powers, skill trees, specialization effects and recorded callouts are pending.
+This design targets the current four floors, three roster entries and three blueprints. The drawer scrolls vertically when options exceed the visible area. Drag a hired hero horizontally toward a balcony to move them. Only floors ۱ and ۲ have working defender rigs. The range marks show the reachable part of the current single street lane. The original stair and rubble art remains visible. Blueprint labels stand in for furnished interiors. Room powers, skill trees, specialization effects and recorded callouts are pending.
 
 Run **Test Runner → PlayMode** with the filter `DesignPreview`. The layout test writes day, built-room, range and combat captures to `Logs/Kaj`. Check the 1280 × 720 and 1600 × 720 day views and verify touch targets on a physical Android device before promotion.

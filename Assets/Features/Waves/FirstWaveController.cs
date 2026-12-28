@@ -14,7 +14,7 @@ namespace Survive.Waves
         [SerializeField] private Camera _camera;
         [SerializeField] private Transform _roomTapOrigin;
         [SerializeField] private Rect _roomTapArea = new Rect(-7.04f, 0.13f, 5.61f, 1.52f);
-        [SerializeField] private ShelterDefinition _definition;
+        [SerializeField] private ShelterPresentationCatalog _presentation;
         [SerializeField] private RoomSlotView[] _rooms;
         [SerializeField, Min(0)] private int _initialSupplies;
         [SerializeField, Tooltip("Use temporary progress and let the design UI handle input.")] private bool _designPreview;
@@ -51,6 +51,8 @@ namespace Survive.Waves
         internal int Floor2DefenderCost => _floor2DefenderCost;
 
         public bool IsDesignPreview => _designPreview;
+        public bool CanStartWave => _canPlay && _progression.CanStartWave;
+        public bool IsBlueprintUnlocked(string id) => _progression.IsBlueprintUnlocked(id);
         public ShelterState Shelter => _progression.Shelter;
         public ShelterRules Rules => Shelter.Rules;
         public int CurrentHealth => _combat.Barricade.CurrentHealth;
@@ -117,10 +119,10 @@ namespace Survive.Waves
 
         private void Awake()
         {
-            ShelterRules rules = _definition.CreateRules();
+            ShelterRules rules = _presentation.Shelter.CreateRules();
             ProgressSnapshot saved = _designPreview ? CreatePreview(rules) : LoadCampaign(rules);
             _roomClearCost = rules.Slots.Single(slot => slot.Id == Floor2Id).ClearCost;
-            _floor2DefenderCost = rules.Heroes.Single(hero => hero.Id == "defender-02").HireCost;
+            _floor2DefenderCost = rules.Heroes.Single(hero => hero.Id == RunProgression.SecondDefender).HireCost;
             _progression = new RunProgression(saved, rules, _waveClearBonus,
                 new GeneratorPower(_generatorCapacity, _generatorStartingCharge, _generatorFillRatePerSecond));
             BindPosts();
@@ -200,6 +202,22 @@ namespace Survive.Waves
         {
             if (_writer?.Pending == true)
                 SaveProgress();
+        }
+
+        // The live HUD has no generic roster editor yet. A valid unstaffed save must be recoverable.
+        public bool TryRestoreStartingDefender()
+        {
+            if (!_canPlay || State == WaveState.Active || CanStartWave) return false;
+            foreach (var slot in Shelter.Slots)
+            {
+                string hero = slot.Definition.StartingDefender;
+                if (hero == null || !_progression.TryAssignDefender(slot.Definition.Id, hero, reassign: true))
+                    continue;
+
+                BindPosts();
+                return CommitRoomChange();
+            }
+            return false;
         }
 
         public bool TryStartWave()
@@ -313,14 +331,18 @@ namespace Survive.Waves
             _designPreview && _progression.TryDismantle(id) && CommitRoomChange();
 
         public bool HasHero(string id) => _progression.HasHero(id);
-        public bool TryHireHero(string heroId) => _designPreview && _progression.TryHire(heroId);
+        public bool TryHireHero(string heroId) => _designPreview && Hire(heroId);
+
+        private bool Hire(string heroId)
+        {
+            if (!_canPlay || !_progression.TryHire(heroId)) return false;
+            SaveProgress();
+            return true;
+        }
 
         public bool TryAssignHero(string id, string heroId, bool specialist)
         {
             if (!_designPreview || State == WaveState.Active)
-                return false;
-
-            if (specialist && !Shelter.Slots.Any(slot => slot.DefenderId != null && slot.DefenderId != heroId))
                 return false;
 
             bool assigned = specialist
@@ -346,16 +368,7 @@ namespace Survive.Waves
             return true;
         }
 
-        public bool TryHireFloor2Defender()
-        {
-            if (!CanHireFloor2Defender || !_progression.TryHireFloor2Defender(_floor2DefenderCost))
-            {
-                return false;
-            }
-
-            SaveProgress();
-            return true;
-        }
+        public bool TryHireFloor2Defender() => CanHireFloor2Defender && Hire(RunProgression.SecondDefender);
 
         public bool TryAssignFloor2Defender()
         {

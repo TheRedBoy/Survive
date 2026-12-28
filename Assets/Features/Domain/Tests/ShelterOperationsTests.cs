@@ -92,6 +92,30 @@ namespace Survive.Shelter.Tests
         }
 
         [Test]
+        public void DaytimeVacancyBlocksLaunchWithoutChangingProgress()
+        {
+            var run = new RunProgression(100, 2, true, 25);
+            Assert.IsTrue(run.TryBuild("front-2", "workshop"));
+            Assert.IsTrue(run.TryAssignSpecialist("front-2", "starter", reassign: true));
+            Assert.IsFalse(run.CanStartWave);
+            Assert.IsFalse(run.TryStartAttempt());
+            Assert.AreEqual(WaveState.Ready, run.State);
+            Assert.AreEqual(60, run.Balance);
+            Assert.AreEqual("starter", run.Shelter.GetSlot("front-2").SpecialistId);
+        }
+
+        [Test]
+        public void StaffingOnlyAnUpperReadyPostEnablesLaunch()
+        {
+            var run = new RunProgression(100, 2, true, 25);
+            Assert.IsTrue(run.TryAssignDefender("front-2", "starter", reassign: true));
+            Assert.IsTrue(run.CanStartWave);
+            Assert.IsTrue(run.TryStartAttempt());
+            Assert.IsFalse(run.CanStartWave);
+            Assert.IsFalse(run.TryStartAttempt());
+        }
+
+        [Test]
         public void NightLocksAllShelterOperations()
         {
             var run = new RunProgression(200, 4, true, 125);

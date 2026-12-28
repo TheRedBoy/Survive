@@ -8,7 +8,6 @@ namespace Survive.Shelter
     {
         [SerializeField] private string _id;
         [SerializeField, Min(1)] private int _chapter = 1;
-        [SerializeField] private GameObject _shell;
         [SerializeField] private RoomSlotDefinition[] _slots;
         [SerializeField] private RoomBlueprintDefinition[] _blueprints;
         [SerializeField] private HeroDefinition[] _heroes;
@@ -16,12 +15,12 @@ namespace Survive.Shelter
 
         public string Id => _id;
         public int Chapter => _chapter;
-        public GameObject Shell => _shell;
 
         public ShelterRules CreateRules() => new ShelterRules(_id,
             Array.ConvertAll(_slots, slot => slot.CreateRules()),
-            Array.ConvertAll(_blueprints, room => new BlueprintRules(room.Id, room.BuildCost, room.RetrofitCost)),
-            Array.ConvertAll(_heroes, hero => new HeroRules(hero.Id, hero.HireCost)), _upgradeIds);
+            Array.ConvertAll(_blueprints, room => new BlueprintRules(room.Id, room.BuildCost, room.RetrofitCost,
+                room.UnlockedByDefault, room.DisplayName)),
+            Array.ConvertAll(_heroes, hero => new HeroRules(hero.Id, hero.HireCost, hero.DisplayName)), _upgradeIds);
 
         [Serializable]
         private sealed class RoomSlotDefinition

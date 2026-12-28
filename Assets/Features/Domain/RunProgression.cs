@@ -8,7 +8,7 @@ namespace Survive.Waves
     {
         private const string BarbedWire = "barbed-wire-01";
         private const string SecondPost = "front-2";
-        private const string SecondDefender = "defender-02";
+        public const string SecondDefender = "defender-02";
         private readonly CampaignProgress _campaign;
         private readonly ShelterOperations _operations;
         private readonly GeneratorPower _generatorPower;
@@ -76,9 +76,26 @@ namespace Survive.Waves
         public bool IsFloor2DefenderAssigned => Shelter.GetSlot(SecondPost).DefenderId != null;
         public bool IsSecondDefenderAvailable => HasHiredFloor2Defender && !_operations.IsAssigned(SecondDefender);
 
+        public bool IsBlueprintUnlocked(string id) => _campaign.Blueprints.IsUnlocked(id);
+        public bool TryUnlockBlueprint(string id) => _campaign.Blueprints.TryUnlock(id);
+
+        public bool CanStartWave
+        {
+            get
+            {
+                if (State == WaveState.Active) return false;
+                for (int i = 0; i < Shelter.Slots.Count; i++)
+                {
+                    var slot = Shelter.Slots[i];
+                    if (slot.CanAssignDefender && slot.DefenderId != null) return true;
+                }
+                return false;
+            }
+        }
+
         public bool TryStartAttempt()
         {
-            if (State == WaveState.Active)
+            if (!CanStartWave)
             {
                 return false;
             }

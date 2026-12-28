@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   _id: kaj-relief-base
   _chapter: 1
-  _shell: {fileID: 0}
   _slots:
   - _id: front-1
     _combatPostReady: 1

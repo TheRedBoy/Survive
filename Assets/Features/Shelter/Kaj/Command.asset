@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Command
   m_EditorClassIdentifier:
   _id: command
-  _interior: {fileID: 0}
-  _icon: {fileID: 0}
+  _displayName: "فرماندهی"
+  _unlockedByDefault: 1
   _buildCost: 0
   _retrofitCost: 0
   _specialty: command

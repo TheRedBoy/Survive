@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Armory
   m_EditorClassIdentifier:
   _id: armory
-  _interior: {fileID: 0}
-  _icon: {fileID: 0}
+  _displayName: "اسلحه‌خانه"
+  _unlockedByDefault: 1
   _buildCost: 40
   _retrofitCost: 20
   _specialty: armory

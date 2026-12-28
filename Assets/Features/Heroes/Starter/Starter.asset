@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Starter
   m_EditorClassIdentifier:
   _id: starter
-  _presentation: {fileID: 1000, guid: 1216d776632e44e6930fc2bff42a8806, type: 3}
+  _displayName: "مدافع اول"
   _weaponRole: rifle
   _hireCost: 0
   _signaturePassive:

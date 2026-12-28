@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using Survive.Shelter;
+using Survive.Waves;
 
 namespace Survive.Persistence.Tests
 {
@@ -47,29 +48,101 @@ namespace Survive.Persistence.Tests
             CollectionAssert.AreEqual(original, File.ReadAllBytes(_store.SavePath));
         }
 
-        [Test]
-        public void NewBlueprint_RequiresNoPersistenceCodeChange()
+        private static ShelterRules ExpandedRules()
         {
             var kaj = ShelterRules.Kaj();
-            var expanded = new ShelterRules(kaj.Id, kaj.Slots.ToArray(),
-                kaj.Blueprints.Append(new BlueprintRules("clinic", 30, 10)).ToArray(),
+            return new ShelterRules(kaj.Id, kaj.Slots.ToArray(),
+                kaj.Blueprints.Append(new BlueprintRules("clinic", 30, 10))
+                    .Append(new BlueprintRules("vault", 35, 15, unlockedByDefault: false)).ToArray(),
                 kaj.Heroes.ToArray(), kaj.UpgradeIds.ToArray());
+        }
+
+        [Test]
+        public void ReturningCampaign_CanBuildNewDefaultAndSaveWithoutRewritingOnLoad()
+        {
+            var expanded = ExpandedRules();
             var validator = new CampaignValidator(expanded);
             var store = new ProgressStore(_directory, validator.IsValid);
-            _store.Save(kaj.CreateStartingSnapshot(0));
+            _store.Save(Campaign());
+            byte[] original = File.ReadAllBytes(store.SavePath);
             Assert.That(store.Load(out var previous), Is.EqualTo(ProgressLoadStatus.Loaded));
-            Assert.That(validator.HasProgress(previous), Is.False);
-
-            var start = expanded.CreateStartingSnapshot(0);
-            var slots = start.Slots.ToArray();
-            slots[1] = new SlotSnapshot("front-2", true, "clinic");
-            var updated = new ProgressSnapshot(0, 2, start.ShelterId, slots, start.HeroIds,
-                start.BlueprintIds, start.UpgradeIds, start.UnknownRoomIds);
+            var run = new RunProgression(previous, expanded, 0, new GeneratorPower());
+            Assert.That(run.TryBuild("front-3", "clinic"), Is.True);
+            Assert.That(previous.BlueprintIds, Does.Not.Contain("clinic"));
+            Assert.That(File.ReadAllBytes(store.SavePath), Is.EqualTo(original));
+            var updated = run.CreateSnapshot();
             Assert.Throws<ArgumentException>(() => _store.Save(updated));
             store.Save(updated);
             Assert.That(store.Load(out var reopened), Is.EqualTo(ProgressLoadStatus.Loaded));
-            Assert.That(reopened.Slots.Single(s => s.Id == "front-2").Blueprint, Is.EqualTo("clinic"));
+            Assert.That(reopened.Version, Is.EqualTo(2));
+            Assert.That(reopened.WalletBalance, Is.EqualTo(69));
+            Assert.That(reopened.BlueprintIds, Is.EquivalentTo(previous.BlueprintIds.Append("clinic")));
+            var slot = reopened.Slots.Single(s => s.Id == "front-3");
+            Assert.That(slot.Blueprint, Is.EqualTo("clinic"));
+            Assert.That(reopened.HeroIds, Is.EquivalentTo(previous.HeroIds));
+            Assert.That(reopened.UnknownRoomIds, Is.EquivalentTo(previous.UnknownRoomIds));
             Assert.That(validator.HasProgress(reopened), Is.True);
+        }
+
+        [Test]
+        public void DefaultCatalogGrowth_DoesNotCountAsPlayerProgress()
+        {
+            var rules = ExpandedRules();
+            var validator = new CampaignValidator(rules);
+            var previous = ShelterRules.Kaj().CreateStartingSnapshot(0);
+            Assert.That(validator.IsValid(previous), Is.True);
+            Assert.That(validator.HasProgress(previous), Is.False);
+            var restored = new RunProgression(previous, rules, 0, new GeneratorPower()).CreateSnapshot();
+            Assert.That(restored.BlueprintIds, Does.Contain("clinic"));
+            Assert.That(validator.HasProgress(restored), Is.False);
+        }
+
+        [Test]
+        public void LockedBlueprint_CannotBeBuiltOrRetrofittedAndCostsNothing()
+        {
+            var rules = ExpandedRules();
+            var start = rules.CreateStartingSnapshot(0);
+            Assert.That(start.BlueprintIds, Does.Not.Contain("vault"));
+            var run = new RunProgression(Campaign(), rules, 0, new GeneratorPower());
+            Assert.That(run.TryBuild("front-3", "vault"), Is.False);
+            Assert.That(run.TryRetrofit("front-2", "vault"), Is.False);
+            Assert.That(run.Balance, Is.EqualTo(99));
+            Assert.That(run.Shelter.GetSlot("front-2").BlueprintId, Is.EqualTo("workshop"));
+            Assert.That(run.Shelter.GetSlot("front-3").BlueprintId, Is.Null);
+        }
+
+        [Test]
+        public void EarnedBlueprintAlone_EnablesContinueAndSurvivesReload()
+        {
+            var rules = ExpandedRules();
+            var validator = new CampaignValidator(rules);
+            var run = new RunProgression(rules.CreateStartingSnapshot(0), rules, 0, new GeneratorPower());
+            Assert.That(run.IsBlueprintUnlocked("vault"), Is.False);
+            Assert.That(run.TryUnlockBlueprint("vault"), Is.True);
+            var store = new ProgressStore(_directory, validator.IsValid);
+            store.Save(run.CreateSnapshot());
+            Assert.That(store.Load(out var reopened), Is.EqualTo(ProgressLoadStatus.Loaded));
+            Assert.That(validator.HasProgress(reopened), Is.True);
+            var restored = new RunProgression(reopened, rules, 0, new GeneratorPower());
+            Assert.That(restored.IsBlueprintUnlocked("vault"), Is.True);
+            Assert.That(restored.TryUnlockBlueprint("vault"), Is.False);
+        }
+
+        [Test]
+        public void Unlock_RejectsUnknownAndRepeatedGrantsAndLeavesOtherCampaignsAlone()
+        {
+            var rules = ExpandedRules();
+            var start = rules.CreateStartingSnapshot(95);
+            var campaign = new CampaignProgress(start, rules);
+            Assert.That(campaign.Blueprints.TryUnlock("unknown"), Is.False);
+            Assert.That(campaign.Blueprints.TryUnlock("clinic"), Is.False);
+            Assert.That(campaign.Blueprints.TryUnlock("vault"), Is.True);
+            Assert.That(campaign.Blueprints.TryUnlock("vault"), Is.False);
+            Assert.That(campaign.Blueprints.Unlocked, Is.EquivalentTo(start.BlueprintIds.Append("vault")));
+            Assert.That(new CampaignProgress(start, rules).Blueprints.IsUnlocked("vault"), Is.False);
+            var operations = new ShelterOperations(campaign);
+            Assert.That(operations.TryClearRoom("front-2", 2), Is.True);
+            Assert.That(operations.TryBuild("front-2", "vault"), Is.True);
         }
 
         [Test]
