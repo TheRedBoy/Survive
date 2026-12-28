@@ -33,31 +33,20 @@ namespace Survive.Waves
         private const string Floor2Id = "front-2";
 #if UNITY_EDITOR
         public static string SaveDirectoryOverride { get; set; }
-        // Legacy scene tests inspect the second post directly.
-        private GameObject[] _roomRubble;
 #endif
         private RunProgression _progression;
-        private ProgressStore _store;
+        private ProgressWriter _writer;
         private bool _canPlay = true;
-        private bool _savePending;
-        private float _nextSaveRetry;
         private string _loadMessage;
-        private GUIStyle _statusStyle;
-        private GUIStyle _buttonStyle;
-        private readonly GUIContent _statusContent = new GUIContent();
-        private readonly GUIContent _repairContent = new GUIContent();
-        private readonly GUIContent _barbedWireContent = new GUIContent();
-        private readonly GUIContent _hireContent = new GUIContent();
-        private readonly GUIContent _assignContent = new GUIContent("Assign to Floor 2");
-        private int _displayedHireCost = int.MinValue;
-        private int _displayedRepairCost = int.MinValue;
-        private int _displayedBarbedWireCost = int.MinValue;
-        private WaveState _displayedState;
-        private int _displayedHealth = -1;
-        private int _displayedBalance = -1;
-        private int _displayedPower = -1;
-        private bool _refreshStatus = true;
-        private Rect _hudArea;
+        private readonly ShelterHud _hud = new ShelterHud();
+
+        internal bool CanPlay => _canPlay;
+        internal bool ShowDefenderAction => State != WaveState.Active && IsRoomCleared && !IsFloor2DefenderAssigned
+            && (!HasHiredFloor2Defender || _progression.IsSecondDefenderAvailable);
+        internal int BarricadeHealth => _combat.Barricade.CurrentHealth;
+        internal int RepairCost => _repairCost;
+        internal int BarbedWireCost => _barbedWireCost;
+        internal int Floor2DefenderCost => _floor2DefenderCost;
 
         public WaveState State => _progression.State;
         public int Balance => _progression.Balance;
@@ -67,12 +56,12 @@ namespace Survive.Waves
         public bool HasBarbedWire => _progression.HasBarbedWire;
         public bool HasHiredFloor2Defender => _progression.HasHiredFloor2Defender;
         public bool IsFloor2DefenderAssigned => _progression.IsFloor2DefenderAssigned;
-        private bool CanHireFloor2Defender => _canPlay && State != WaveState.Active && IsRoomCleared
+        internal bool CanHireFloor2Defender => _canPlay && State != WaveState.Active && IsRoomCleared
             && !HasHiredFloor2Defender && _floor2DefenderCost > 0 && Balance >= _floor2DefenderCost;
         private bool CanTapRoom => _canPlay && State != WaveState.Active && _progression.IsFloor2Unlocked && !IsRoomCleared;
-        private bool CanRepair => _canPlay && State == WaveState.Active && _repairCost > 0
+        internal bool CanRepair => _canPlay && State == WaveState.Active && _repairCost > 0
             && _repairAmount > 0 && CurrentPower >= _repairCost && _combat.Barricade.CanRepair;
-        private bool CanBuyBarbedWire => _canPlay && State != WaveState.Active && !HasBarbedWire
+        internal bool CanBuyBarbedWire => _canPlay && State != WaveState.Active && !HasBarbedWire
             && _barbedWireCost > 0 && _barbedWireHealthBonus > 0 && Balance >= _barbedWireCost;
 
         public string StatusText
@@ -109,7 +98,7 @@ namespace Survive.Waves
                     status += "\nBarbed Wire installed";
                 }
 
-                return _savePending ? status + "\nSave failed. Retrying…"
+                return _writer.Failed ? status + "\nSave failed. Retrying…"
                     : status + _loadMessage;
             }
         }
@@ -121,11 +110,11 @@ namespace Survive.Waves
 #if UNITY_EDITOR
             directory = SaveDirectoryOverride ?? directory;
 #endif
-            _store = new ProgressStore(directory, new CampaignValidator(rules).IsValid);
+            var store = new ProgressStore(directory, new CampaignValidator(rules).IsValid);
             ProgressSnapshot saved = null;
             try
             {
-                ProgressLoadStatus status = _store.Load(out saved);
+                ProgressLoadStatus status = store.Load(out saved);
                 if (status == ProgressLoadStatus.UnsupportedVersion)
                 {
                     _canPlay = false;
@@ -146,11 +135,10 @@ namespace Survive.Waves
 
             _roomClearCost = rules.Slots.Single(slot => slot.Id == Floor2Id).ClearCost;
             _floor2DefenderCost = rules.Heroes.Single(hero => hero.Id == "defender-02").HireCost;
-#if UNITY_EDITOR
-            _roomRubble = _rooms.Single(room => room.SlotId == Floor2Id).Rubble;
-#endif
             _progression = new RunProgression(saved ?? rules.CreateStartingSnapshot(_initialSupplies), rules, _waveClearBonus,
                 new GeneratorPower(_generatorCapacity, _generatorStartingCharge, _generatorFillRatePerSecond));
+            _writer = new ProgressWriter(() => store.Save(_progression.CreateSnapshot()));
+            _writer.WriteFailed += message => Debug.LogWarning(message, this);
             BindPosts();
             if (_progression.Shelter.ReleasedDefenderOnLoad)
                 _loadMessage = "\nUpper post offline. Defender returned to roster.";
@@ -193,10 +181,10 @@ namespace Survive.Waves
             _progression.Tick(Time.deltaTime);
             if (CanTapRoom)
             {
-                ReadRoomTap();
+                RoomInteraction.ReadRoomTap(this);
             }
 
-            if (_savePending && Time.unscaledTime >= _nextSaveRetry)
+            if (_writer.IsDue(Time.unscaledTime))
             {
                 SaveProgress();
             }
@@ -237,7 +225,6 @@ namespace Survive.Waves
 
             ApplyBarbedWire();
             SaveProgress();
-            _refreshStatus = true;
             return true;
         }
 
@@ -254,17 +241,12 @@ namespace Survive.Waves
             }
         }
 
-        public bool IsRoomTap(Vector2 screenPosition)
-        {
-            Ray ray = _camera.ScreenPointToRay(screenPosition);
-            Plane roomPlane = new Plane(_roomTapOrigin.forward, _roomTapOrigin.position);
-            return roomPlane.Raycast(ray, out float distance)
-                && _roomTapArea.Contains(_roomTapOrigin.InverseTransformPoint(ray.GetPoint(distance)));
-        }
+        public bool IsRoomTap(Vector2 screenPosition) =>
+            RoomInteraction.IsRoomTap(_camera, _roomTapOrigin, _roomTapArea, screenPosition);
 
         public bool TryClearRoomAt(Vector2 screenPosition)
         {
-            return !IsHudTap(screenPosition) && IsRoomTap(screenPosition) && TryClearRoom();
+            return !_hud.Contains(screenPosition) && IsRoomTap(screenPosition) && TryClearRoom();
         }
 
         public bool TryClearRoom()
@@ -290,7 +272,6 @@ namespace Survive.Waves
         {
             ApplyRoomVisuals();
             SaveProgress();
-            _refreshStatus = true;
             return true;
         }
 
@@ -302,7 +283,6 @@ namespace Survive.Waves
             }
 
             SaveProgress();
-            _refreshStatus = true;
             return true;
         }
 
@@ -315,7 +295,6 @@ namespace Survive.Waves
 
             BindPosts();
             SaveProgress();
-            _refreshStatus = true;
             return true;
         }
 
@@ -333,178 +312,12 @@ namespace Survive.Waves
 
         private void SaveProgress()
         {
-            try
-            {
-                _store.Save(_progression.CreateSnapshot());
-                _refreshStatus |= _savePending || _loadMessage != null;
-                _savePending = false;
+            _writer.SaveNow(Time.unscaledTime);
+            if (!_writer.Failed)
                 _loadMessage = null;
-            }
-            catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException
-                || exception is InvalidOperationException)
-            {
-                if (!_savePending)
-                {
-                    Debug.LogWarning(exception.Message, this);
-                    _refreshStatus = true;
-                }
-                _savePending = true;
-                _nextSaveRetry = Time.unscaledTime + 2f;
-            }
+            _hud.Invalidate();
         }
 
-        private void ReadRoomTap()
-        {
-            int touchCount = Input.touchCount;
-            for (int i = 0; i < touchCount; i++)
-            {
-                Touch touch = Input.GetTouch(i);
-                if (touch.phase == TouchPhase.Began && TryClearRoomAt(touch.position))
-                {
-                    return;
-                }
-            }
-
-            if (touchCount == 0 && Input.GetMouseButtonDown(0))
-            {
-                TryClearRoomAt(Input.mousePosition);
-            }
-        }
-
-        private bool IsHudTap(Vector2 screenPosition)
-        {
-            return _hudArea.Contains(new Vector2(screenPosition.x, Screen.height - screenPosition.y));
-        }
-
-        private void RefreshHudContent()
-        {
-            int health = _combat.Barricade.CurrentHealth;
-            int balance = Balance;
-            if (_refreshStatus || State != _displayedState || health != _displayedHealth
-                || balance != _displayedBalance || CurrentPower != _displayedPower)
-            {
-                _statusContent.text = StatusText;
-                _displayedState = State;
-                _displayedHealth = health;
-                _displayedBalance = balance;
-                _displayedPower = CurrentPower;
-                _refreshStatus = false;
-            }
-
-            if (State == WaveState.Active && _displayedRepairCost != _repairCost)
-            {
-                _displayedRepairCost = _repairCost;
-                _repairContent.text = $"Emergency Repair ({_repairCost} power)";
-            }
-        }
-
-        private void OnGUI()
-        {
-            if (_statusStyle == null)
-            {
-                _statusStyle = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.UpperLeft };
-                _statusStyle.padding = new RectOffset(12, 12, 8, 8);
-                _statusStyle.normal.textColor = Color.white;
-                _buttonStyle = new GUIStyle(GUI.skin.button);
-            }
-
-            RefreshHudContent();
-
-            int fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height / 34f), 12, 48);
-            _statusStyle.fontSize = fontSize;
-            _buttonStyle.fontSize = fontSize;
-            Vector2 size = _statusStyle.CalcSize(_statusContent);
-            Rect safeArea = Screen.safeArea;
-            const float margin = 10f;
-            var statusRect = new Rect(safeArea.xMax - size.x - margin, Screen.height - safeArea.yMax + margin,
-                size.x, size.y);
-            _hudArea = statusRect;
-            GUI.Box(statusRect, _statusContent, _statusStyle);
-
-            if (_canPlay)
-            {
-                bool active = State == WaveState.Active;
-                bool showBarbedWire = !active && !HasBarbedWire;
-                bool showDefenderAction = !active && IsRoomCleared && !IsFloor2DefenderAssigned
-                    && (!HasHiredFloor2Defender || _progression.IsSecondDefenderAvailable);
-                if (showDefenderAction && _displayedHireCost != _floor2DefenderCost)
-                {
-                    _displayedHireCost = _floor2DefenderCost;
-                    _hireContent.text = $"Hire defender ({_floor2DefenderCost} coins)";
-                }
-                GUIContent defenderAction = HasHiredFloor2Defender ? _assignContent : _hireContent;
-                if (showBarbedWire && _displayedBarbedWireCost != _barbedWireCost)
-                {
-                    _displayedBarbedWireCost = _barbedWireCost;
-                    _barbedWireContent.text = $"Barbed Wire ({_barbedWireCost} coins)";
-                }
-
-                string action = State switch
-                {
-                    WaveState.Victory => "Next Wave",
-                    WaveState.Defeat => "Retry",
-                    _ => "Start"
-                };
-                float width = active ? Mathf.Max(size.x, _buttonStyle.CalcSize(_repairContent).x) : size.x;
-                if (showBarbedWire)
-                {
-                    width = Mathf.Max(width, _buttonStyle.CalcSize(_barbedWireContent).x);
-                }
-                if (showDefenderAction)
-                {
-                    width = Mathf.Max(width, _buttonStyle.CalcSize(defenderAction).x);
-                }
-                var button = new Rect(statusRect.xMax - width, statusRect.yMax + margin, width,
-                    Mathf.Max(44f, fontSize * 2f));
-                var wireButton = new Rect(button.xMin, button.yMax + margin, button.width, button.height);
-                var defenderButton = showBarbedWire
-                    ? new Rect(wireButton.xMin, wireButton.yMax + margin, wireButton.width, wireButton.height)
-                    : wireButton;
-                _hudArea = Rect.MinMaxRect(button.xMin, statusRect.yMin, statusRect.xMax,
-                    showDefenderAction ? defenderButton.yMax : showBarbedWire ? wireButton.yMax : button.yMax);
-                bool wasEnabled = GUI.enabled;
-                GUI.enabled = wasEnabled && (!active || CanRepair);
-                bool pressed = active ? GUI.Button(button, _repairContent, _buttonStyle)
-                    : GUI.Button(button, action, _buttonStyle);
-                GUI.enabled = wasEnabled;
-                if (pressed && active)
-                {
-                    TryEmergencyRepair();
-                }
-                else if (pressed)
-                {
-                    TryStartWave();
-                }
-
-                if (showBarbedWire)
-                {
-                    GUI.enabled = wasEnabled && CanBuyBarbedWire;
-                    bool bought = GUI.Button(wireButton, _barbedWireContent, _buttonStyle);
-                    GUI.enabled = wasEnabled;
-                    if (bought)
-                    {
-                        TryBuyBarbedWire();
-                    }
-                }
-
-                if (showDefenderAction)
-                {
-                    GUI.enabled = wasEnabled && (HasHiredFloor2Defender || CanHireFloor2Defender);
-                    bool pressedDefenderAction = GUI.Button(defenderButton, defenderAction, _buttonStyle);
-                    GUI.enabled = wasEnabled;
-                    if (pressedDefenderAction)
-                    {
-                        if (HasHiredFloor2Defender)
-                        {
-                            TryAssignFloor2Defender();
-                        }
-                        else
-                        {
-                            TryHireFloor2Defender();
-                        }
-                    }
-                }
-            }
-        }
+        private void OnGUI() => _hud.Draw(this);
     }
 }

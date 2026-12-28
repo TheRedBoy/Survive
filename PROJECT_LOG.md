@@ -1,5 +1,9 @@
 # Survive project log
 
+## 2026-12-28 Phase 1.5D — controller responsibilities
+
+- FirstWaveController coordinates attempts and transactions. ShelterHud handles the existing IMGUI layout, RoomInteraction handles touch and local hit tests, and ProgressWriter retries failed writes using the latest campaign state. Isolated Phase15.ps1 EditMode passed 233/233 and PlayMode "RoomTap_Uses;GeneratorPower_Fills;Victory_CreditsKills;RoomLifecycleSceneTests;DefenderPostTests" passed 8/8, exit 0. No new UI technology or presentation assets.
+
 ## 2026-12-28 Phase 1.5C — assignment-driven posts
 
 - Combat binds the occupants of front-1 and front-2 on restore and assignment. Each post uses its own targeting pivot, muzzle and flash renderer with the existing Hero02 rig and shared effect sprites. Front-3 and front-4 keep their balconies and allow daytime specialists. CombatPostReady gates new assignments. Existing upper post defenders return to the roster with an in-game notice. Reads leave the file untouched. Isolated Phase15.ps1 EditMode passed 232/232 and PlayMode "DefenderPostTests;FirstWaveCombatRestartTests;Floor2Defender_SeparateActions;StarterRifle_Plays" passed 10/10, both exit 0 after qualifying the hero type in the new test.

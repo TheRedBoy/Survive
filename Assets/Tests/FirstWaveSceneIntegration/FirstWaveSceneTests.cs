@@ -74,6 +74,36 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         }
 
         [UnityTest]
+        public IEnumerator RoomTap_UsesLocalBoundsAndCannotClearALockedRoom()
+        {
+            var camera = ReadField<Camera>(_wave, "_camera");
+            var origin = ReadField<Transform>(_wave, "_roomTapOrigin");
+            var area = ReadField<Rect>(_wave, "_roomTapArea");
+            Vector3 position = origin.localPosition;
+            Quaternion rotation = origin.localRotation;
+            Vector3 scale = origin.localScale;
+            try
+            {
+                origin.localPosition += new Vector3(1f, 0.5f, 0f);
+                origin.localRotation *= Quaternion.Euler(0f, 0f, 20f);
+                origin.localScale = Vector3.Scale(scale, new Vector3(0.75f, 1.25f, 1f));
+                Vector2 inside = camera.WorldToScreenPoint(origin.TransformPoint(area.center));
+                Vector2 outside = camera.WorldToScreenPoint(origin.TransformPoint(area.center + Vector2.up * area.height));
+                Assert.IsTrue(_wave.IsRoomTap(inside));
+                Assert.IsFalse(_wave.IsRoomTap(outside));
+                Assert.IsFalse(_wave.TryClearRoomAt(inside));
+                Assert.IsFalse(_wave.IsRoomCleared);
+            }
+            finally
+            {
+                origin.localPosition = position;
+                origin.localRotation = rotation;
+                origin.localScale = scale;
+            }
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator Victory_CreditsKillsAndOneClearBonus_AndRestoresRoomAndNextWave()
         {
             int killCount = 0;
@@ -129,17 +159,18 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             Assert.That(Balance, Is.EqualTo(victoryBalance));
             Assert.That(_wave.IsRoomCleared, Is.False);
 
-            Rect hudArea = ReadField<Rect>(_wave, "_hudArea");
+            var hud = ReadField<object>(_wave, "_hud");
+            Rect hudArea = ReadField<Rect>(hud, "_hudArea");
             try
             {
                 var guiTap = new Vector2(tap.x, Screen.height - tap.y);
-                WriteField(_wave, "_hudArea", new Rect(guiTap - Vector2.one, Vector2.one * 2f));
+                WriteField(hud, "_hudArea", new Rect(guiTap - Vector2.one, Vector2.one * 2f));
                 Assert.That(_wave.TryClearRoomAt(tap), Is.False, "A HUD tap must not clear the room behind it.");
                 Assert.That(Balance, Is.EqualTo(victoryBalance));
             }
             finally
             {
-                WriteField(_wave, "_hudArea", hudArea);
+                WriteField(hud, "_hudArea", hudArea);
             }
 
             int remainingBalance = victoryBalance - ReadField<int>(_wave, "_roomClearCost");
@@ -691,13 +722,15 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             WriteField(_combat, "_spawnX", 100f);
             Assert.That(_wave.TryStartWave(), Is.True);
             Assert.That(Power, Is.EqualTo(25));
-            _wave.GetType().GetMethod("RefreshHudContent", InstanceMembers).Invoke(_wave, null);
+            var hud = ReadField<object>(_wave, "_hud");
+            var refresh = hud.GetType().GetMethod("RefreshHudContent", InstanceMembers);
+            refresh.Invoke(hud, new object[] { _wave });
             yield return new WaitForSeconds(10f);
             Assert.That(State, Is.EqualTo(WaveState.Active));
             Assert.That(Power, Is.EqualTo(100));
-            _wave.GetType().GetMethod("RefreshHudContent", InstanceMembers).Invoke(_wave, null);
-            Assert.That(ReadField<GUIContent>(_wave, "_statusContent").text, Does.Contain("Generator Power 100/100"));
-            Assert.That(ReadField<GUIContent>(_wave, "_repairContent").text, Does.Contain("20 power").IgnoreCase);
+            refresh.Invoke(hud, new object[] { _wave });
+            Assert.That(ReadField<GUIContent>(hud, "_statusContent").text, Does.Contain("Generator Power 100/100"));
+            Assert.That(ReadField<GUIContent>(hud, "_repairContent").text, Does.Contain("20 power").IgnoreCase);
         }
 
         private IEnumerator AssertPowerStaysStill(WaveState expectedState)
@@ -944,7 +977,9 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         private void AssertRoomCleared()
         {
             Assert.That(_wave.IsRoomCleared, Is.True);
-            foreach (GameObject rubble in ReadField<GameObject[]>(_wave, "_roomRubble"))
+            var post = ReadField<Shelter.RoomSlotView[]>(_wave, "_rooms").Single(room => room.SlotId == "front-2");
+            Assert.That(post.Rubble, Is.Not.Empty);
+            foreach (GameObject rubble in post.Rubble)
             {
                 Assert.That(rubble.activeSelf, Is.False);
             }
