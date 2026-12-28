@@ -1,5 +1,12 @@
 # Survive project log
 
+## 2026-12-28 Kaj management design preview
+
+- [Preview and editing guide](Docs/Design/Kaj-Preview.md). Open `Assets/Features/Shelter/Design/Scenes/KajDesign.unity` directly. The preview starts at wave 2 with 125 coins, uses the current rules and combat and skips campaign reads and writes. The original ShelterDefense scene, build settings and menu routes are unchanged.
+- The Persian uGUI and TMP drawer uses KajDesk.prefab and KajTheme.asset. It covers floor selection, room purchases, retrofit, confirmed dismantling, hiring, reassignment, wire, lane reach and emergency repair. Refresh the scene from the Survive → Kaj menu after changing battle anchors or range. This replaces scene-only changes and preserves prefab and theme edits.
+- This is a four-floor design study. Existing rubble and stair placeholders remain. Floors 3 and 4 have no firing rigs. Interiors use text labels, Mina has written guidance, and the room skill trees and synergy effects await gameplay support. Android touch and performance checks are pending.
+- Unity 2022.1.24f1 isolated runner with `$env:SURVIVE_STAGE='KajFinal'` passed `./Logs/Design.ps1 PlayMode` 72/72 including eight new tests and `./Logs/Design.ps1 EditMode` 240/240, both exit 0. Reviewed day at 16:9 and 20:9 and the built-room, range and combat captures at 16:9. Corrected HUD sorting and moved repair above the lane. The scene refresh command also exited 0.
+
 ## 2026-12-28 visual guide
 
 - [Project structure and rules](Docs/Design/Survive-Visual-Guide.pdf) covers the playable loop, four-floor layout, room ownership, assemblies, checkpoint timeline and planned tactical defense. Uses the existing prototype menu and shelter artwork with diagrams. Reviewed all six rendered pages and verified six bookmarks, text and page bounds using the local guide generator and Poppler.

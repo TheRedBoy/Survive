@@ -17,6 +17,9 @@ namespace Survive.Waves
         [SerializeField] private ShelterDefinition _definition;
         [SerializeField] private RoomSlotView[] _rooms;
         [SerializeField, Min(0)] private int _initialSupplies;
+        [SerializeField, Tooltip("Use temporary progress and let the design UI handle input.")] private bool _designPreview;
+        [SerializeField, Min(0)] private int _previewCoins = 125;
+        [SerializeField, Min(1)] private int _previewWave = 2;
         private int _roomClearCost;
         private int _floor2DefenderCost;
         [SerializeField, Min(0)] private int _waveClearBonus = 25;
@@ -44,11 +47,19 @@ namespace Survive.Waves
         internal bool CanPlay => _canPlay;
         internal bool ShowDefenderAction => State != WaveState.Active && IsRoomCleared && !IsFloor2DefenderAssigned
             && (!HasHiredFloor2Defender || _progression.IsSecondDefenderAvailable);
-        internal int BarricadeHealth => _combat.Barricade.CurrentHealth;
-        internal int RepairCost => _repairCost;
-        internal int BarbedWireCost => _barbedWireCost;
+        internal int BarricadeHealth => CurrentHealth;
         internal int Floor2DefenderCost => _floor2DefenderCost;
 
+        public bool IsDesignPreview => _designPreview;
+        public ShelterState Shelter => _progression.Shelter;
+        public ShelterRules Rules => Shelter.Rules;
+        public int CurrentHealth => _combat.Barricade.CurrentHealth;
+        public int MaxHealth => _combat.Barricade.MaxHealth;
+        public int RepairCost => _repairCost;
+        public int RepairAmount => _repairAmount;
+        public int BarbedWireCost => _barbedWireCost;
+        public int BarbedWireHealthBonus => _barbedWireHealthBonus;
+        public int MaxPower => _progression.MaxPower;
         public WaveState State => _progression.State;
         public int Balance => _progression.Balance;
         public int CurrentPower => _progression.CurrentPower;
@@ -60,9 +71,9 @@ namespace Survive.Waves
         internal bool CanHireFloor2Defender => _canPlay && State != WaveState.Active && IsRoomCleared
             && !HasHiredFloor2Defender && _floor2DefenderCost > 0 && Balance >= _floor2DefenderCost;
         private bool CanTapRoom => _canPlay && State != WaveState.Active && _progression.IsFloor2Unlocked && !IsRoomCleared;
-        internal bool CanRepair => _canPlay && State == WaveState.Active && _repairCost > 0
+        public bool CanRepair => _canPlay && State == WaveState.Active && _repairCost > 0
             && _repairAmount > 0 && CurrentPower >= _repairCost && _combat.Barricade.CanRepair;
-        internal bool CanBuyBarbedWire => _canPlay && State != WaveState.Active && !HasBarbedWire
+        public bool CanBuyBarbedWire => _canPlay && State != WaveState.Active && !HasBarbedWire
             && _barbedWireCost > 0 && _barbedWireHealthBonus > 0 && Balance >= _barbedWireCost;
 
         public string StatusText
@@ -99,7 +110,7 @@ namespace Survive.Waves
                     status += "\nBarbed Wire installed";
                 }
 
-                return _writer.Failed ? status + "\nSave failed. Retrying…"
+                return _writer?.Failed == true ? status + "\nSave failed. Retrying…"
                     : status + _loadMessage;
             }
         }
@@ -107,6 +118,32 @@ namespace Survive.Waves
         private void Awake()
         {
             ShelterRules rules = _definition.CreateRules();
+            ProgressSnapshot saved = _designPreview ? CreatePreview(rules) : LoadCampaign(rules);
+            _roomClearCost = rules.Slots.Single(slot => slot.Id == Floor2Id).ClearCost;
+            _floor2DefenderCost = rules.Heroes.Single(hero => hero.Id == "defender-02").HireCost;
+            _progression = new RunProgression(saved, rules, _waveClearBonus,
+                new GeneratorPower(_generatorCapacity, _generatorStartingCharge, _generatorFillRatePerSecond));
+            BindPosts();
+            if (_progression.Shelter.ReleasedDefenderOnLoad)
+                _loadMessage = "\nUpper post offline. Defender returned to roster.";
+            ApplyRoomVisuals();
+            ApplyBarbedWire();
+            if (HasBarbedWire)
+            {
+                _combat.Barricade.RestoreFullHealth();
+            }
+            _combat.EnemyKilled += CreditKill;
+        }
+
+        private ProgressSnapshot CreatePreview(ShelterRules rules)
+        {
+            var start = rules.CreateStartingSnapshot(_previewCoins);
+            return new ProgressSnapshot(start.WalletBalance, _previewWave, start.ShelterId, start.Slots,
+                start.HeroIds, start.BlueprintIds, start.UpgradeIds, start.UnknownRoomIds);
+        }
+
+        private ProgressSnapshot LoadCampaign(ShelterRules rules)
+        {
             string directory = Application.persistentDataPath;
 #if UNITY_EDITOR
             directory = SaveDirectoryOverride ?? directory;
@@ -134,22 +171,9 @@ namespace Survive.Waves
                 Debug.LogWarning(exception.Message, this);
             }
 
-            _roomClearCost = rules.Slots.Single(slot => slot.Id == Floor2Id).ClearCost;
-            _floor2DefenderCost = rules.Heroes.Single(hero => hero.Id == "defender-02").HireCost;
-            _progression = new RunProgression(saved ?? rules.CreateStartingSnapshot(_initialSupplies), rules, _waveClearBonus,
-                new GeneratorPower(_generatorCapacity, _generatorStartingCharge, _generatorFillRatePerSecond));
             _writer = new ProgressWriter(() => store.Save(_progression.CreateSnapshot()), _checkpointSeconds);
             _writer.WriteFailed += message => Debug.LogWarning(message, this);
-            BindPosts();
-            if (_progression.Shelter.ReleasedDefenderOnLoad)
-                _loadMessage = "\nUpper post offline. Defender returned to roster.";
-            ApplyRoomVisuals();
-            ApplyBarbedWire();
-            if (HasBarbedWire)
-            {
-                _combat.Barricade.RestoreFullHealth();
-            }
-            _combat.EnemyKilled += CreditKill;
+            return saved ?? rules.CreateStartingSnapshot(_initialSupplies);
         }
 
         private void OnDestroy()
@@ -201,12 +225,12 @@ namespace Survive.Waves
             }
 
             _progression.Tick(Time.deltaTime);
-            if (CanTapRoom)
+            if (!_designPreview && CanTapRoom)
             {
                 RoomInteraction.ReadRoomTap(this);
             }
 
-            if (_writer.IsDue(Time.unscaledTime))
+            if (_writer?.IsDue(Time.unscaledTime) == true)
             {
                 SaveProgress();
             }
@@ -215,7 +239,7 @@ namespace Survive.Waves
         private void CreditKill(int reward)
         {
             if (_progression.TryCreditKill(reward) && reward > 0)
-                _writer.MarkDirty(Time.unscaledTime);
+                _writer?.MarkDirty(Time.unscaledTime);
         }
 
         public bool TrySpendForAbility(int cost, bool isEligible)
@@ -282,6 +306,33 @@ namespace Survive.Waves
         public bool HasUsableBalcony(string slotId) => _progression.Shelter.GetSlot(slotId)?.HasUsableBalcony == true;
         public string GetBlueprintId(string slotId) => _progression.Shelter.GetSlot(slotId)?.BlueprintId;
 
+        public bool TryClearSlot(string id) =>
+            _designPreview && _progression.TryClearRoom(id) && CommitRoomChange();
+
+        public bool TryDismantle(string id) =>
+            _designPreview && _progression.TryDismantle(id) && CommitRoomChange();
+
+        public bool HasHero(string id) => _progression.HasHero(id);
+        public bool TryHireHero(string heroId) => _designPreview && _progression.TryHire(heroId);
+
+        public bool TryAssignHero(string id, string heroId, bool specialist)
+        {
+            if (!_designPreview || State == WaveState.Active)
+                return false;
+
+            if (specialist && !Shelter.Slots.Any(slot => slot.DefenderId != null && slot.DefenderId != heroId))
+                return false;
+
+            bool assigned = specialist
+                ? _progression.TryAssignSpecialist(id, heroId, reassign: true)
+                : _progression.TryAssignDefender(id, heroId, reassign: true);
+            if (!assigned)
+                return false;
+
+            BindPosts();
+            return CommitRoomChange();
+        }
+
         public bool TryBuild(string slotId, string blueprintId) =>
             _canPlay && _progression.TryBuild(slotId, blueprintId) && CommitRoomChange();
 
@@ -332,12 +383,19 @@ namespace Survive.Waves
 
         private void SaveProgress()
         {
+            if (_writer == null)
+                return;
+
             _writer.SaveNow(Time.unscaledTime);
             if (!_writer.Failed)
                 _loadMessage = null;
             _hud.Invalidate();
         }
 
-        private void OnGUI() => _hud.Draw(this);
+        private void OnGUI()
+        {
+            if (!_designPreview)
+                _hud.Draw(this);
+        }
     }
 }

@@ -71,7 +71,8 @@ namespace Survive.Waves
         public bool IsFloor2Cleared => Shelter.GetSlot(SecondPost).IsCleared;
         public bool IsFloor2Unlocked => CurrentWave >= Shelter.GetSlot(SecondPost).Definition.UnlockWave;
         public bool HasBarbedWire => _campaign.HasUpgrade(BarbedWire);
-        public bool HasHiredFloor2Defender => _campaign.Roster.Contains(SecondDefender);
+        public bool HasHero(string id) => _campaign.Roster.Contains(id);
+        public bool HasHiredFloor2Defender => HasHero(SecondDefender);
         public bool IsFloor2DefenderAssigned => Shelter.GetSlot(SecondPost).DefenderId != null;
         public bool IsSecondDefenderAvailable => HasHiredFloor2Defender && !_operations.IsAssigned(SecondDefender);
 
