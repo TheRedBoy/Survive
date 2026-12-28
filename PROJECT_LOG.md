@@ -1,5 +1,9 @@
 # Survive project log
 
+## 2026-12-28 visual guide
+
+- [Project structure and rules](Docs/Design/Survive-Visual-Guide.pdf) covers the playable loop, four-floor layout, room ownership, assemblies, checkpoint timeline and planned tactical defense. Uses the existing prototype menu and shelter artwork with diagrams. Reviewed all six rendered pages and verified six bookmarks, text and page bounds using the local guide generator and Poppler.
+
 ## 2026-12-28 Phase 1.5E — timed progress saves
 
 - The wallet credits kills immediately. ProgressWriter checkpoints dirty rewards after three unscaled seconds from the first unsaved kill. Further kills do not postpone it. Purchases, assignment and victories save immediately. Defeat, pause, focus loss, quit and scene destruction flush pending changes. A failure retries in two seconds. An abrupt termination can lose unflushed coins, with a larger window on I/O failure. The store compares the on-disk bytes against the last validated v2 file before skipping repeat JSON parsing. Changed files still receive full validation. No background threads added.
