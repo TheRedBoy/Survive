@@ -1,3 +1,6 @@
 {
-  "name": "Survive.Arash"
+  "name": "Survive.Arash",
+  "references": [
+    "Survive.Gameplay"
+  ]
 }

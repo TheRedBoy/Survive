@@ -30,6 +30,42 @@ namespace Survive.Tests.Arash
                 Object.DestroyImmediate(_instance);
         }
 
+        [TestCase(0f)]
+        [TestCase(1f)]
+        public void CombatSweepKeepsBothBootsPlantedAndHandsLocked(float kick)
+        {
+            Vector3 near = _rig.NearLeg.End.position;
+            Vector3 far = _rig.FarLeg.End.position;
+            _rig.SampleLoop(5.9f);
+            for (float degrees = 10f; degrees >= -60f; degrees -= 0.5f)
+            {
+                _rig.SetCombatPose(degrees, true, kick, 0f);
+                Assert.That(BoreAngle(), Is.EqualTo(degrees).Within(0.01f));
+                AssertAt(near, _rig.NearLeg.End.position, degrees, "rear boot");
+                AssertAt(far, _rig.FarLeg.End.position, degrees, "leading boot");
+                AssertAt(_rig.TriggerSocket.position, _rig.NearArm.End.position, degrees, "trigger wrist");
+                AssertAt(_rig.SupportSocket.position, _rig.FarArm.End.position, degrees, "support wrist");
+            }
+        }
+
+        [Test]
+        public void CombatAdapterUsesTheRigMuzzleAndRecoversFromRecoil()
+        {
+            var hero = _instance.GetComponent<IDefenderPresentation>();
+            Assert.That(hero.Muzzle, Is.SameAs(_rig.Muzzle));
+            Assert.That(hero.AimPivot, Is.SameAs(_rig.Rifle));
+            hero.ResetPose();
+            Vector2 target = hero.AimPivot.position + new Vector3(3f, -4.5f);
+            hero.Aim(target);
+            Assert.That(BoreAngle(), Is.InRange(-57f, -55f));
+            float stock = hero.AimPivot.position.x;
+            hero.PlayShot();
+            Assert.That(hero.AimPivot.position.x, Is.LessThan(stock - 0.01f));
+            hero.ResetPose();
+            hero.Aim(target);
+            Assert.That(hero.AimPivot.position.x, Is.EqualTo(stock).Within(ContactTolerance));
+        }
+
         [TestCase(1f, 0f)]
         [TestCase(1.7f, 31f)]
         public void FeetHandsAndMuzzleStayRegisteredForEveryPose(float scale, float angle)

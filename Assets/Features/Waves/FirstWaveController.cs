@@ -12,10 +12,10 @@ namespace Survive.Waves
     {
         [SerializeField] private FirstWaveCombat _combat;
         [SerializeField] private Camera _camera;
-        [SerializeField] private Transform _roomTapOrigin;
-        [SerializeField] private Rect _roomTapArea = new Rect(-7.04f, 0.13f, 5.61f, 1.52f);
+        private RoomSlotView _clearableRoom;
         [SerializeField] private ShelterPresentationCatalog _presentation;
-        [SerializeField] private RoomSlotView[] _rooms;
+        [SerializeField] private ShelterShellView _shell;
+        public ShelterShellView Shell => _shell;
         [SerializeField, Min(0)] private int _initialSupplies;
         [SerializeField, Tooltip("Use temporary progress and let the design UI handle input.")] private bool _designPreview;
         [SerializeField, Min(0)] private int _previewCoins = 125;
@@ -30,8 +30,8 @@ namespace Survive.Waves
         [SerializeField, Min(1)] private int _repairAmount = 25;
         [SerializeField, Min(1)] private int _barbedWireCost = 100;
         [SerializeField, Min(1)] private int _barbedWireHealthBonus = 25;
-        [SerializeField] private SpriteRenderer _baseBarricadeVisual;
-        [SerializeField] private SpriteRenderer _upgradedBarricadeVisual;
+        [SerializeField] private BarricadePresentation _barricadeVisual;
+        public Rect RoomBounds(int index) => _shell.Rooms[index].WorldBounds;
 
         private const string Floor2Id = "front-2";
 #if UNITY_EDITOR
@@ -121,6 +121,7 @@ namespace Survive.Waves
         {
             ShelterRules rules = _presentation.Shelter.CreateRules();
             ProgressSnapshot saved = _designPreview ? CreatePreview(rules) : LoadCampaign(rules);
+            _clearableRoom = _shell.Rooms.Single(room => room.SlotId == Floor2Id);
             _roomClearCost = rules.Slots.Single(slot => slot.Id == Floor2Id).ClearCost;
             _floor2DefenderCost = rules.Heroes.Single(hero => hero.Id == RunProgression.SecondDefender).HireCost;
             _progression = new RunProgression(saved, rules, _waveClearBonus,
@@ -275,6 +276,7 @@ namespace Survive.Waves
             // Eligibility and repair run synchronously, with no barricade changes between them.
             bool repaired = _combat.Barricade.TryRepair(_repairAmount);
             Debug.Assert(repaired);
+            if (repaired && _shell) _shell.SignalCommand();
             return repaired;
         }
 
@@ -293,18 +295,11 @@ namespace Survive.Waves
         private void ApplyBarbedWire()
         {
             _combat.Barricade.SetMaxHealthBonus(HasBarbedWire ? _barbedWireHealthBonus : 0);
-            if (_baseBarricadeVisual != null)
-            {
-                _baseBarricadeVisual.enabled = !HasBarbedWire;
-            }
-            if (_upgradedBarricadeVisual != null)
-            {
-                _upgradedBarricadeVisual.enabled = HasBarbedWire;
-            }
+            _barricadeVisual?.ShowUpgrade(HasBarbedWire);
         }
 
         public bool IsRoomTap(Vector2 screenPosition) =>
-            RoomInteraction.IsRoomTap(_camera, _roomTapOrigin, _roomTapArea, screenPosition);
+            RoomInteraction.IsRoomTap(_camera, _clearableRoom.transform, _clearableRoom.LocalBounds, screenPosition);
 
         public bool TryClearRoomAt(Vector2 screenPosition)
         {
@@ -384,13 +379,12 @@ namespace Survive.Waves
 
         private void BindPosts()
         {
-            _combat.ConfigurePosts(_progression.Shelter.GetSlot("front-1").DefenderId,
-                _progression.Shelter.GetSlot(Floor2Id).DefenderId);
+            _combat.ConfigurePosts(_progression.Shelter, _presentation, _shell.Rooms);
         }
 
         private void ApplyRoomVisuals()
         {
-            foreach (RoomSlotView room in _rooms)
+            foreach (RoomSlotView room in _shell.Rooms)
                 room.Refresh(_progression.Shelter.GetSlot(room.SlotId));
         }
 

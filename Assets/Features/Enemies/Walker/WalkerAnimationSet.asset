@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 201c7995747c4a0bbe4e6f04961c603d, type: 3}
+  m_Name: WalkerAnimationSet
+  m_EditorClassIdentifier:
+  _walkFrames:
+  - {fileID: 21300000, guid: a99addbe11a010f4884d722874681fb7, type: 3}
+  - {fileID: 21300000, guid: 57532e6e75d9f2645bec500d4524e5ff, type: 3}
+  - {fileID: 21300000, guid: 23235e349bdf1bc44abe68af9b0000db, type: 3}
+  - {fileID: 21300000, guid: 1ca368cf96064d64bbaaf5baaa1d210d, type: 3}
+  - {fileID: 21300000, guid: 038f8577c7539694eaaaab4e955d7083, type: 3}
+  - {fileID: 21300000, guid: 5750925a17c320945a7bc61a3f1fab8d, type: 3}
+  _walkFps: 7.5
+  _attackFrames:
+  - {fileID: 21300000, guid: 5419c46396f6c864d881ed3319410552, type: 3}
+  - {fileID: 21300000, guid: 799c3f7247e59a4449c6ef8204e8adad, type: 3}
+  - {fileID: 21300000, guid: aef4cbc8ece2f5645881e27539077ebe, type: 3}
+  - {fileID: 21300000, guid: 9d68a5136cb557a4d99011bef4b4c39e, type: 3}
+  _attackFps: 11
+  _deathFrames:
+  - {fileID: 21300000, guid: fa97b4d3f9956f740b53ed12cc445ded, type: 3}
+  - {fileID: 21300000, guid: 6da49732615d04e449b839d6dcf9922b, type: 3}
+  - {fileID: 21300000, guid: 55cdb92996f696b4ca69b3fa762b33b8, type: 3}
+  - {fileID: 21300000, guid: e64a7093a8ef4554f9d18cfc4a1c68c6, type: 3}
+  _deathFps: 9
+  _facesRight: 1
+  _fallbackSprite: {fileID: 21300000, guid: e81ffef1179443fd80f1c1d08891bce6, type: 3}

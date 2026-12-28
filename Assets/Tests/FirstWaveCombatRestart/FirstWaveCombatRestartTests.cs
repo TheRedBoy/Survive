@@ -29,7 +29,11 @@ namespace Survive.Tests.FirstWaveCombatRestart
             template.SetActive(false);
             var movement = template.AddComponent<Enemies.ZombieMovement>();
             SetField(_combat, "_barricade", _barricade);
-            SetField(_combat, "_defenderAimPivot", _aim);
+            var ground = new Waves.DefenderPost(_aim);
+            Assign(ground, "starter");
+            SetField(_combat, "_posts", new[] { ground });
+            SetField(_combat, "_attackSlots", new[] { Child("Attack slot").transform });
+            SetField(_combat, "_enemyDamage", 8);
             SetField(_combat, "_zombieTemplate", movement);
             SetField(_combat, "_spawnX", 1f);
             SetField(_combat, "_spawnInterval", 0.02f);
@@ -104,7 +108,7 @@ namespace Survive.Tests.FirstWaveCombatRestart
         {
             Transform floor2Aim = AddFloor2Post();
             SetField(_combat, "_enemyHealth", 20);
-            _combat.ConfigurePosts("starter", null);
+            Assign(_combat.Posts[1], null);
             Assert.That(floor2Aim.gameObject.activeSelf, Is.False);
 
             _combat.Begin();
@@ -114,7 +118,7 @@ namespace Survive.Tests.FirstWaveCombatRestart
 
             SetField(_combat, "_enemyCount", 2);
             SetField(_barricade, "_maxHealth", 8);
-            _combat.ConfigurePosts("starter", "defender-02");
+            Assign(_combat.Posts[1], "defender-02");
             Assert.That(floor2Aim.gameObject.activeSelf, Is.True);
             _combat.Begin();
             yield return Until(() => _barricade.IsDestroyed);
@@ -133,7 +137,7 @@ namespace Survive.Tests.FirstWaveCombatRestart
             SetField(_combat, "_enemyCount", 2);
             SetField(_combat, "_enemyHealth", 10);
             SetField(_combat, "_spawnInterval", 30f);
-            _combat.ConfigurePosts("starter", "defender-02");
+            Assign(_combat.Posts[1], "defender-02");
 
             _combat.Begin();
             yield return Until(() => _rewards.Count > 0);
@@ -148,7 +152,9 @@ namespace Survive.Tests.FirstWaveCombatRestart
         {
             Transform floor2Aim = Child("Floor 2 aim").transform;
             floor2Aim.localPosition = Vector3.up;
-            SetField(_combat, "_floor2DefenderAimPivot", floor2Aim);
+            var upstairs = new Waves.DefenderPost(floor2Aim);
+            Assign(upstairs, "defender-02");
+            SetField(_combat, "_posts", new[] { _combat.Posts[0], upstairs });
             SetField(_combat, "_enemyCount", 1);
             SetField(_combat, "_defenderAttackInterval", 30f);
             return floor2Aim;
@@ -170,6 +176,10 @@ namespace Survive.Tests.FirstWaveCombatRestart
                 yield return null;
             }
         }
+
+        private static void Assign(Waves.DefenderPost post, string hero) =>
+            typeof(Waves.DefenderPost).GetMethod("Assign", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(post, new object[] { hero, null });
 
         private static void SetField(Component component, string field, object value) =>
             component.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(component, value);

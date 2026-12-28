@@ -47,8 +47,7 @@ namespace Survive.Menus.Tests
             var pointer = new PointerEventData(EventSystem.current) { pointerDrag = _row.gameObject };
             ExecuteEvents.Execute(_row.gameObject, pointer, ExecuteEvents.beginDragHandler);
             Assert.IsTrue(_desk.Ghost.gameObject.activeSelf);
-            pointer.position = _desk.World.WorldToScreenPoint(new Vector3(
-                (_desk.MarkerX + _desk.RoomRight) / 2, _desk.FloorHeights[_floor]));
+            pointer.position = _desk.World.WorldToScreenPoint(_desk.RoomBounds(_floor).center);
             return pointer;
         }
 

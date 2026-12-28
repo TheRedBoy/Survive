@@ -67,13 +67,13 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             Assert.IsFalse(_wave.TryClearSlot("front-3"));
             Assert.IsTrue(_wave.TryClearSlot("front-2"));
             Assert.IsTrue(_wave.TryAssignHero("front-2", "starter", false));
-            Assert.IsNull(combat.GroundDefenderId);
-            Assert.AreEqual("starter", combat.UpstairsDefenderId);
+            Assert.IsNull(combat.Posts.Single(p => p.SlotId == "front-1").DefenderId);
+            Assert.AreEqual("starter", combat.Posts.Single(p => p.SlotId == "front-2").DefenderId);
             Assert.IsFalse(_wave.HasHero("defender-02"));
             Assert.IsTrue(_wave.TryHireHero("defender-02"));
             Assert.IsTrue(_wave.HasHero("defender-02"));
             Assert.IsTrue(_wave.TryAssignHero("front-1", "defender-02", false));
-            Assert.AreEqual("defender-02", combat.GroundDefenderId);
+            Assert.AreEqual("defender-02", combat.Posts.Single(p => p.SlotId == "front-1").DefenderId);
             Assert.AreEqual(15, _wave.Balance);
 
             using (var settings = new SerializedObject(combat))
@@ -96,11 +96,11 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             Assert.AreEqual(60, _wave.Balance);
             Assert.IsTrue(_wave.TryBuild("front-2", "workshop"));
             Assert.IsTrue(_wave.TryAssignHero("front-2", "starter", true));
-            Assert.IsNull(combat.UpstairsDefenderId);
+            Assert.IsNull(combat.Posts.Single(p => p.SlotId == "front-2").DefenderId);
             Assert.AreEqual("starter", _wave.Shelter.GetSlot("front-2").SpecialistId);
             Assert.IsTrue(_wave.TryAssignHero("front-2", "starter", false));
             Assert.IsNull(_wave.Shelter.GetSlot("front-2").SpecialistId);
-            Assert.AreEqual("starter", combat.UpstairsDefenderId);
+            Assert.AreEqual("starter", combat.Posts.Single(p => p.SlotId == "front-2").DefenderId);
             yield return SceneManager.UnloadSceneAsync(_scene);
             CollectionAssert.AreEqual(original, File.ReadAllBytes(store.SavePath));
         }
@@ -153,10 +153,10 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             Assert.IsFalse(upstairs.Rubble.Any(piece => piece.activeSelf));
             Assert.IsTrue(_wave.TryBuild("front-2", "workshop"));
             Assert.IsTrue(_wave.TryAssignHero("front-2", "starter", true));
-            Assert.IsNull(Find<FirstWaveCombat>().GroundDefenderId);
+            Assert.IsNull(Find<FirstWaveCombat>().Posts.Single(p => p.SlotId == "front-1").DefenderId);
             Assert.IsFalse(_wave.TryStartWave());
             Assert.IsTrue(_wave.TryAssignHero("front-1", "starter", false));
-            Assert.AreEqual("starter", Find<FirstWaveCombat>().GroundDefenderId);
+            Assert.AreEqual("starter", Find<FirstWaveCombat>().Posts.Single(p => p.SlotId == "front-1").DefenderId);
             Assert.IsTrue(_wave.TryRetrofit("front-2", "armory"));
             Assert.IsTrue(_wave.TryStartWave());
             Assert.IsFalse(_wave.TryDismantle("front-2"));

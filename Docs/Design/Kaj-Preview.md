@@ -19,11 +19,16 @@ Choose شروع موج ۲ to fight. The repair control becomes available when th
 | Layout, spacing, touch targets | Open [KajDesk.prefab](../../Assets/Features/Menus/Kaj/KajDesk.prefab) in Prefab Mode. Edit RectTransforms under **Safe area → Management**, **Status** or **Combat**. Activate Combat temporarily to edit the meters. Preserve the component references on the root. |
 | Initial money and wave | Preview scene → **First Wave → First Wave Controller**. Keep **Design Preview** on to isolate saves. |
 | Camera, glide time and range colors | Preview scene → **Main Camera → Kaj Framing**. Keep Day Width aligned with the Management panel’s left anchor. |
-| Floor placement | **KajDesk → Floor Heights**, ordered ground floor first. The numbered targets follow the world camera. |
+| Floor placement | Edit **Room Slot View** bounds and balcony anchors on [KajShell.prefab](../../Assets/Features/Shelter/Kaj/KajShell.prefab). Markers, selection and drops use the same bounds. |
 | Prices and unlocks | Shared [Kaj definitions](../../Assets/Features/Shelter/Kaj). Changes affect gameplay too. |
 | Hero and blueprint names | Edit **Display Name** on the hero or blueprint definition. Enter logical Persian text. The view shapes it for TMP. Keep published IDs stable. |
 | Drawer rows | Edit **Management → Options → Content → Option template** on the HUD prefab. The hidden template is cloned and reused as the list grows. The content layout controls spacing. |
 | Gameplay art | Assign prefab and icon links on [KajPresentation.asset](../../Assets/Features/Shelter/Kaj/KajPresentation.asset). Keep battle art out of the rule definitions used by the main menu. |
+| Defender | Map a hero definition to a prefab with an `IDefenderPresentation` component on its root. Place the root at the soles. The fallback covers heroes without their own rig. |
+| Rubble, muzzle flash and commander | Open the shell prefab. Assign each overlay, muzzle flash and post anchor on its **Room Slot View**. Edit Mina’s frames and playback speeds on **Commander Presentation**. |
+| Firing and melee | In ShelterDefense, adjust **First Wave Combat** for range, aim height, steep-angle threshold, interval multiplier and enemy stats. The first attack anchor defines the central lane. Move the anchors under the barricade to stagger arrivals. |
+| Barricade tiers | Assign sprites in **Barricade Presentation** in ascending order. Tier numbers start at 1. The base and wire upgrades currently select tiers 1 and 2. |
+| Walker frames | Edit [WalkerAnimationSet.asset](../../Assets/Features/Enemies/Walker/WalkerAnimationSet.asset) and its atlas. Keep the 16-pixel bottom margin, custom pivot and pixels per unit consistent. |
 
 To add a blueprint, give it a unique ID, name and prices and add the definition to **Blueprints** on the shelter. Enable **Unlocked By Default** for rooms that all campaigns receive, including existing saves. For earned rooms, leave it off and grant the ID through `RunProgression.TryUnlockBlueprint` when the reward is earned. Include the resulting snapshot in the reward save. The preview has no reward screen. Assign an entry in the presentation catalog when art is available.
 
@@ -31,6 +36,6 @@ Use **Survive → Kaj → Refresh preview from battle scene** after changes to t
 
 ## Scope and verification
 
-This design targets the current four floors, three roster entries and three blueprints. The drawer scrolls vertically when options exceed the visible area. Drag a hired hero horizontally toward a balcony to move them. Only floors ۱ and ۲ have working defender rigs. The range marks show the reachable part of the current single street lane. The original stair and rubble art remains visible. Blueprint labels stand in for furnished interiors. Room powers, skill trees, specialization effects and recorded callouts are pending.
+This design targets the current four floors, three roster entries and three blueprints. The drawer scrolls vertically when options exceed the visible area. Drag a hired hero horizontally toward a balcony to move them. All four balconies support combat after clearance. The range marks project each occupied post’s range onto the central attack lane. Each upper room owns a distinct rubble overlay. Blueprint labels stand in for furnished interiors. Room powers, skill trees, specialization effects and recorded callouts are pending.
 
 Run **Test Runner → PlayMode** with the filter `DesignPreview`. The layout test writes day, built-room, range and combat captures to `Logs/Kaj`. Check the 1280 × 720 and 1600 × 720 day views and verify touch targets on a physical Android device before promotion.

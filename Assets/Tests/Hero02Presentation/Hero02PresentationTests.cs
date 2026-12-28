@@ -44,7 +44,10 @@ namespace Survive.Tests.Hero02Presentation
             Assert.That(body.transform.localPosition.y, Is.Zero);
             Assert.That(body.sprite.pivot.y, Is.EqualTo(28f).Within(0.01f));
             Assert.That(body.sprite.pixelsPerUnit, Is.EqualTo(1150f));
-            Assert.That(_hero.GetComponentsInChildren<SpriteRenderer>().Length, Is.EqualTo(7));
+            Assert.That(_hero.GetComponentsInChildren<SpriteRenderer>().Length, Is.EqualTo(8));
+            Heroes.IDefenderPresentation post = _presentation;
+            Assert.That(post.Muzzle.parent.parent, Is.SameAs(_weaponSocket));
+            Assert.That(post.Muzzle.parent.GetComponent<SpriteRenderer>().sprite.name, Is.EqualTo("StarterRifle"));
             AssertLayer(body.transform, "NearUpperArm");
             AssertLayer(body.transform, "NearForearm");
             AssertLayer(body.transform, "FarUpperArm");

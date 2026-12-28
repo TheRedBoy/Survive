@@ -78,6 +78,13 @@ namespace Survive.Heroes
         [SerializeField] private Limb _nearLeg;
         [SerializeField] private Limb _farLeg;
 
+        [Header("Combat")]
+        [SerializeField] private Vector2 _aimLimits = new Vector2(-60f, 10f);
+        [SerializeField] private float _restAngle = -22f;
+        [SerializeField, Min(0f)] private float _kickDistance = 0.018f;
+        [SerializeField] private float _torsoKick = 1.7f;
+        [SerializeField] private float _headKick = -0.7f;
+
         [SerializeField, HideInInspector] private Vector3 _pelvisRest;
         [SerializeField, HideInInspector] private Quaternion _torsoRest;
         [SerializeField, HideInInspector] private Quaternion _headRest;
@@ -122,6 +129,26 @@ namespace Survive.Heroes
             _farLeg = new Limb(farThigh, farShin, farBoot, transform);
             _nearFootPlant = transform.InverseTransformPoint(nearBoot.position);
             _farFootPlant = transform.InverseTransformPoint(farBoot.position);
+        }
+
+        public void SetCombatPose(float aimDegrees, bool aiming, float recoil01, float idleSeconds)
+        {
+            float kick = Mathf.Clamp01(recoil01);
+            float breath = aiming ? 0f : Mathf.Sin(Mathf.PI * idleSeconds);
+            float pitch = aiming ? Mathf.Clamp(aimDegrees, _aimLimits.x, _aimLimits.y)
+                : _restAngle + 0.65f * breath;
+
+            _pelvis.localPosition = _pelvisRest;
+            _torso.localRotation = _torsoRest * Rotation(_torsoKick * kick + 0.45f * breath);
+            _head.localRotation = _headRest * Rotation(_headKick * kick + 0.16f * pitch);
+            _rifle.rotation = transform.rotation * _rifleRestOrientation * Rotation(pitch);
+            _rifle.localPosition = _rifleRest;
+            _rifle.position -= transform.TransformVector(Vector3.right * (_kickDistance * kick));
+
+            _nearArm.Solve(_triggerSocket.position, _rifle.rotation);
+            _farArm.Solve(_supportSocket.position, _rifle.rotation);
+            _nearLeg.Solve(transform.TransformPoint(_nearFootPlant), transform.rotation);
+            _farLeg.Solve(transform.TransformPoint(_farFootPlant), transform.rotation);
         }
 
         public void SampleLoop(float seconds)

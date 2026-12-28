@@ -34,7 +34,7 @@ MonoBehaviour:
     _startingSpecialist: {fileID: 0}
     _startingDefender: {fileID: 0}
   - _id: front-3
-    _combatPostReady: 0
+    _combatPostReady: 1
     _hasBalcony: 1
     _clearCost: 60
     _unlockWave: 3
@@ -43,7 +43,7 @@ MonoBehaviour:
     _startingSpecialist: {fileID: 0}
     _startingDefender: {fileID: 0}
   - _id: front-4
-    _combatPostReady: 0
+    _combatPostReady: 1
     _hasBalcony: 1
     _clearCost: 60
     _unlockWave: 4

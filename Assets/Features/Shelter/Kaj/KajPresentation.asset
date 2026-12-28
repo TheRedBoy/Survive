@@ -13,12 +13,13 @@ MonoBehaviour:
   m_Name: KajPresentation
   m_EditorClassIdentifier:
   _shelter: {fileID: 11400000, guid: 7ae43706adcab897661bebd30c953d84, type: 2}
-  _shell: {fileID: 0}
+  _shell: {fileID: 2971499810112760943, guid: 2ce764566adeb7348b9a17bca82b2964, type: 3}
+  _fallbackDefender: {fileID: 1000, guid: 1216d776632e44e6930fc2bff42a8806, type: 3}
   _heroes:
   - Definition: {fileID: 11400000, guid: a6bd460f6b06a2ee01cc6be6e75d44ab, type: 2}
     Prefab: {fileID: 0}
   - Definition: {fileID: 11400000, guid: cf2f22eee34dac2f43f5a9d138499e2f, type: 2}
-    Prefab: {fileID: 1000, guid: 1216d776632e44e6930fc2bff42a8806, type: 3}
+    Prefab: {fileID: 4549409522265580516, guid: 7757b495be2fa1442be0cedea03dcfb2, type: 3}
   - Definition: {fileID: 11400000, guid: 374a14ecb8106525cd8a304867f4c297, type: 2}
     Prefab: {fileID: 1000, guid: 1216d776632e44e6930fc2bff42a8806, type: 3}
   _rooms:

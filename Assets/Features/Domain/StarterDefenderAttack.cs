@@ -28,12 +28,15 @@ namespace Survive.Heroes
         /// Advances the cooldown by scaled game time and applies at most one hit.
         /// Pass null when there is no eligible target.
         /// </summary>
-        public void Tick(double elapsedSeconds, Action<int> applyDamage)
+        public void Tick(double elapsedSeconds, Action<int> applyDamage, double intervalMultiplier = 1)
         {
             if (!(elapsedSeconds >= 0) || double.IsPositiveInfinity(elapsedSeconds))
             {
                 throw new ArgumentOutOfRangeException(nameof(elapsedSeconds));
             }
+
+            if (!(intervalMultiplier > 0) || double.IsPositiveInfinity(intervalMultiplier))
+                throw new ArgumentOutOfRangeException(nameof(intervalMultiplier));
 
             _cooldownSeconds = Math.Max(0, _cooldownSeconds - elapsedSeconds);
             if (_cooldownSeconds > 0 || applyDamage == null)
@@ -41,7 +44,7 @@ namespace Survive.Heroes
                 return;
             }
 
-            _cooldownSeconds = _attackIntervalSeconds;
+            _cooldownSeconds = _attackIntervalSeconds * intervalMultiplier;
             applyDamage(_damagePerAttack);
         }
     }

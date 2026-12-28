@@ -68,7 +68,7 @@ namespace Survive.Menus
             Vector2 point = World.ScreenToWorldPoint(position);
             for (int i = 0; i < Floors.Length; i++)
             {
-                if (point.x >= MarkerX && point.x <= RoomRight && Mathf.Abs(point.y - FloorHeights[i]) <= HalfHeight)
+                if (RoomBounds(i).Contains(point))
                     return i;
                 if (RectTransformUtility.RectangleContainsScreenPoint(
                         (RectTransform)Floors[i].Button.transform, position, uiCamera))

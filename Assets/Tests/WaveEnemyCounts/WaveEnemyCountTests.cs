@@ -19,7 +19,9 @@ namespace Survive.Tests.WaveEnemyCounts
             _combat = _root.AddComponent<Waves.FirstWaveCombat>();
             _settings = new SerializedObject(_combat);
             _settings.FindProperty("_barricade").objectReferenceValue = _root.AddComponent<Shelter.BarricadeHealth>();
-            _settings.FindProperty("_defenderAimPivot").objectReferenceValue = _root.transform;
+            var slots = _settings.FindProperty("_attackSlots");
+            slots.arraySize = 1;
+            slots.GetArrayElementAtIndex(0).objectReferenceValue = _root.transform;
             _settings.ApplyModifiedPropertiesWithoutUndo();
         }
 

@@ -29,13 +29,9 @@ namespace Survive.Menus.Editor
             properties.FindProperty("_designPreview").boolValue = true;
             properties.ApplyModifiedPropertiesWithoutUndo();
             var combat = Object.FindObjectOfType<FirstWaveCombat>();
-            using var fields = new SerializedObject(combat);
-            Transform Anchor(string key) => ((Component)fields.FindProperty(key).objectReferenceValue).transform;
             var camera = Camera.main;
             var framing = camera.gameObject.AddComponent<KajFraming>();
-            framing.Configure(combat, Anchor("_defenderAimPivot"), Anchor("_floor2DefenderAimPivot"),
-                Anchor("_zombieTemplate"), fields.FindProperty("_enemyAimOffset").vector2Value,
-                fields.FindProperty("_defenderRange").floatValue);
+            framing.Configure(combat, controller.Shell);
             if (!Object.FindObjectOfType<EventSystem>())
                 new GameObject("Kaj input", typeof(EventSystem), typeof(StandaloneInputModule));
 

@@ -66,12 +66,14 @@ namespace Survive.Tests
             var barricade = Child(street, "Barricade - across lane, front faces right");
             var enemy = Child(street, "Enemy marker - barricade approach side");
             var artwork = station.GetComponentsInChildren<SpriteRenderer>(true)
-                .Single(renderer => renderer.sprite.name == "ShelterCutaway");
+                .Single(renderer => renderer.sprite.name == "shelter01_kaj_relief_base_empty_shell_v3_transparent");
             Bounds stationBounds = artwork.bounds;
+            Assert.That(stationBounds.size.y, Is.EqualTo(7.6f).Within(.001f));
+            Assert.LessOrEqual(stationBounds.max.y, 4.051f);
             AssertInFrame(camera, aspect, stationBounds.min, artwork.name);
             AssertInFrame(camera, aspect, stationBounds.max, artwork.name);
             foreach (var renderer in barricade.GetComponentsInChildren<SpriteRenderer>(true)
-                         .Where(renderer => renderer.name is "Barricade Base" or "Barricade Upgrade 01")
+                         .Where(renderer => renderer.name == "Barricade Base")
                          .Append(Child(enemy, "Walker 01").GetComponent<SpriteRenderer>()))
             {
                 AssertInFrame(camera, aspect, renderer.bounds.min, renderer.name);
@@ -86,44 +88,90 @@ namespace Survive.Tests
             Transform first = Child(station, "Floor 1 - open front office");
             Transform second = Child(station, "Floor 2 - blocked room");
             Transform third = Child(station, "Floor 3 - blocked room");
-            SerializedObject controller = ReadController();
-            var origin = (Transform)controller.FindProperty("_roomTapOrigin").objectReferenceValue;
-            Rect area = controller.FindProperty("_roomTapArea").rectValue;
-            Assert.That(origin.parent, Is.SameAs(second));
-            Vector3 bottomLeft = origin.TransformPoint(area.min);
-            Vector3 topRight = origin.TransformPoint(area.max);
-            Assert.That(bottomLeft.y, Is.GreaterThan(second.position.y));
-            Assert.That(topRight.y, Is.LessThan(third.position.y));
-            Assert.That(first.position.y + area.height, Is.LessThan(bottomLeft.y));
-            Assert.That(area.width, Is.GreaterThan(7f));
+            var area = second.GetComponent<Shelter.RoomSlotView>().WorldBounds;
+            Assert.Greater(area.yMin, second.position.y);
+            Assert.Less(area.yMax, third.position.y);
+            Assert.Less(first.position.y + area.height, area.yMin);
+            Assert.Greater(area.width, 4.6f);
         }
 
         [Test]
-        public void GroundFloorHeroIsActiveAndAllUpperRoomsHaveVisibleRubble()
+        public void FloorAnchorsMatchTheShellAndRubbleIsDistinct()
         {
-            var station = Root("Tehran police station - four floors");
-            Transform first = Child(station, "Floor 1 - open front office");
-            GameObject hero = Child(first, "Hero02Defender").gameObject;
-            Assert.That(hero.activeInHierarchy, Is.True);
-            Assert.That(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(hero),
-                Is.EqualTo("Assets/Features/Heroes/Hero02/Prefabs/Hero02Defender.prefab"));
-            Assert.That(Child(first, "Defender - standing at ground-floor post").gameObject.activeInHierarchy, Is.False);
-
-            foreach (Transform floor in new[] { Child(station, "Floor 2 - blocked room"),
-                         Child(station, "Floor 3 - blocked room"), Child(station, "Floor 4 - blocked room") })
+            var combat = Root("First Wave").GetComponent<Waves.FirstWaveCombat>();
+            var rooms = Root("Tehran police station - four floors").GetComponentsInChildren<Shelter.RoomSlotView>()
+                .OrderBy(room => room.transform.position.y).ToArray();
+            Assert.AreEqual(4, rooms.Length);
+            var shell = Root("First Wave").GetComponent<Waves.FirstWaveController>().Shell;
+            Assert.AreEqual("Assets/Features/Shelter/Kaj/KajShell.prefab",
+                PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(shell));
+            Assert.AreEqual(3, combat.AttackSlots.Count);
+            Assert.IsEmpty(rooms[0].Rubble);
+            for (int i = 0; i < rooms.Length; i++)
             {
-                Transform rubble = Child(floor, "Rubble - blocked stairwell door");
-                var renderer = Child(rubble, "Large rubble").GetComponent<SpriteRenderer>();
-                Assert.That(renderer.enabled && renderer.gameObject.activeInHierarchy, Is.True, floor.name);
-                Transform outline = Child(floor, "Whole-room touch area - review outline");
-                Assert.That(outline.GetComponentsInChildren<SpriteRenderer>().Any(edge => edge.enabled), Is.False);
+                Assert.AreEqual(rooms[i], shell.Rooms[i]);
+                Assert.IsNotNull(rooms[i].Flash);
+                Assert.That(rooms[i].PostAnchor.position.y,
+                    Is.EqualTo(rooms[0].PostAnchor.position.y + i * 1.55f).Within(.001f));
+                if (i == 0) continue;
+                var rubble = rooms[i].Rubble.Single().GetComponent<SpriteRenderer>();
+                Assert.IsTrue(rubble.enabled && rubble.gameObject.activeInHierarchy);
+                Assert.That(rubble.sprite.name, Does.StartWith($"rubble_variant_{i:00}"));
             }
         }
 
-        private SerializedObject ReadController()
+        [Test]
+        public void EachClearanceOnlyRemovesItsOwnOverlay()
         {
-            var controller = Root("First Wave").GetComponents<Waves.FirstWaveController>().Single();
-            return new SerializedObject(controller);
+            var rooms = Root("First Wave").GetComponent<Waves.FirstWaveController>().Shell.Rooms;
+            var run = new Waves.RunProgression(180, 4, false, 125);
+            for (int i = 1; i < rooms.Length; i++)
+            {
+                Assert.IsTrue(run.TryClearRoom(rooms[i].SlotId));
+                foreach (var room in rooms)
+                    room.Refresh(run.Shelter.GetSlot(room.SlotId));
+                for (int j = 1; j < rooms.Length; j++)
+                    Assert.AreEqual(j > i, rooms[j].Rubble.Single().activeSelf);
+            }
+        }
+
+        [Test]
+        public void TierChangesPreserveCableAndAnchor()
+        {
+            var gate = Root("Street - approach from right").GetComponentInChildren<Shelter.BarricadePresentation>();
+            var cable = gate.GetComponentInChildren<LineRenderer>();
+            Assert.AreEqual(2, cable.positionCount);
+            Assert.Greater(cable.GetPosition(1).x, cable.GetPosition(0).x);
+            var position = gate.Visual.transform.position;
+            try
+            {
+                for (int tier = 1; tier <= 5; tier++)
+                {
+                    gate.SetTier(tier);
+                    Assert.AreEqual($"barricade_ch1_tier{tier:00}", gate.Visual.sprite.name);
+                    Assert.AreEqual(position, gate.Visual.transform.position);
+                }
+            }
+            finally { gate.SetTier(1); }
+        }
+
+        [Test]
+        public void OwnerArtworkKeepsSourceDimensionsAndAlpha()
+        {
+            var expected = new[] { (225,471), (298,493), (454,492), (398,497), (378,496),
+                (923,243), (924,237), (923,241), (507,522), (731,1038) };
+            var paths = System.IO.Directory.GetFiles("Assets/Features/Shelter/Kaj/Art", "*.png")
+                .OrderBy(p => p).ToArray();
+            Assert.AreEqual(expected.Length, paths.Length);
+            for (int i = 0; i < paths.Length; i++)
+            {
+                string path = paths[i].Replace('\\', '/');
+                var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+                Assert.IsTrue(importer.DoesSourceTextureHaveAlpha() && importer.alphaIsTransparency, path);
+                Assert.IsFalse(importer.mipmapEnabled);
+                Assert.AreEqual(expected[i], ((int)sprite.rect.width, (int)sprite.rect.height), path);
+            }
         }
 
         private Transform Root(string name) =>

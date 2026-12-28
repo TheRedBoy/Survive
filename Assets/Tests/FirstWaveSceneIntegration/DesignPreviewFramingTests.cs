@@ -38,8 +38,8 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             var camera = framing.GetComponent<Camera>();
             var combat = Find<FirstWaveCombat>();
             var wave = Find<FirstWaveController>();
-            var baseCorner = new Vector3(-8.78f, -3.51f);
-            var roofCorner = new Vector3(-1.18f, 4.76f);
+            var baseCorner = wave.Shell.Bounds.min;
+            var roofCorner = wave.Shell.Bounds.max;
             Assert.IsFalse(framing.IsWide);
             var left = camera.WorldToViewportPoint(baseCorner);
             var right = camera.WorldToViewportPoint(roofCorner);
@@ -55,14 +55,14 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             yield return new WaitForSecondsRealtime(.4f);
             Assert.IsTrue(framing.IsWide);
             Assert.That(camera.WorldToViewportPoint(baseCorner).x, Is.GreaterThan(0f));
-            var street = combat.Barricade.transform.position + 10f * Vector3.right;
+            var street = combat.Barricade.transform.position + 8.5f * Vector3.right;
             Assert.That(camera.WorldToViewportPoint(street).x, Is.LessThanOrEqualTo(1.001f));
-            CheckReach(framing, combat, "_defenderAimPivot");
+            CheckReach(framing, combat, 0);
 
             Assert.IsTrue(wave.TryClearSlot("front-2"));
             Assert.IsTrue(wave.TryAssignHero("front-2", "starter", false));
             framing.Show(true, true);
-            CheckReach(framing, combat, "_floor2DefenderAimPivot");
+            CheckReach(framing, combat, 1);
             framing.Show(true, false);
             Assert.IsFalse(framing.GetComponentsInChildren<LineRenderer>().Any(line => line.enabled));
             framing.Show(false, false);
@@ -70,16 +70,14 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             Assert.That(Vector3.Distance(camera.transform.position, day), Is.LessThan(.001f));
         }
 
-        private static void CheckReach(KajFraming framing, FirstWaveCombat combat, string post)
+        private static void CheckReach(KajFraming framing, FirstWaveCombat combat, int post)
         {
             var line = framing.GetComponentsInChildren<LineRenderer>().Single(item => item.enabled);
-            using var settings = new SerializedObject(combat);
-            var pivot = (Transform)settings.FindProperty(post).objectReferenceValue;
-            var walker = (Component)settings.FindProperty("_zombieTemplate").objectReferenceValue;
-            var aim = walker.transform.TransformPoint(settings.FindProperty("_enemyAimOffset").vector2Value);
-            aim.x += line.GetPosition(1).x - walker.transform.position.x;
-            Assert.That(Vector2.Distance(aim, pivot.position),
-                Is.EqualTo(settings.FindProperty("_defenderRange").floatValue).Within(.001f));
+            var pivot = combat.Posts[post].ShotOrigin;
+            var aim = combat.AttackSlots[0].position + (Vector3)combat.AimOffset;
+            aim.x = line.GetPosition(1).x;
+            Assert.That(Vector2.Distance(aim, pivot),
+                Is.EqualTo(combat.Range).Within(.001f));
         }
     }
 }

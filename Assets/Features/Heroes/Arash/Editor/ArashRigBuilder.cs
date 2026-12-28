@@ -71,6 +71,7 @@ namespace Survive.Heroes.Editor
                     nearUpper, nearFore, triggerHand, farUpper, farFore, supportHand,
                     nearThigh, nearShin, nearBoot, farThigh, farShin, farBoot);
 
+                root.AddComponent<ArashDefenderPresentation>();
                 PrefabUtility.SaveAsPrefabAsset(root, HeroFolder + "Arash.prefab", out bool saved);
                 if (!saved)
                     throw new InvalidOperationException("Unity could not save Arash.prefab.");

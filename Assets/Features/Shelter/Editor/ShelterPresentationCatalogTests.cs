@@ -19,6 +19,7 @@ namespace Survive.Shelter.Tests
             Assert.That(menu, Does.Contain(Rules));
             Assert.That(menu, Does.Not.Contain(Catalog));
             Assert.That(menu, Does.Not.Contain(Defender));
+            Assert.IsEmpty(menu.Where(p => p.Contains("/Shelter/Kaj/Art/") || p.Contains("/Heroes/Arash/")));
 
             Assert.That(AssetDatabase.GetDependencies("Assets/Scenes/ShelterDefense.unity"), Does.Contain(Catalog));
             Assert.That(AssetDatabase.GetDependencies("Assets/Features/Shelter/Design/Scenes/KajDesign.unity"),
@@ -33,8 +34,12 @@ namespace Survive.Shelter.Tests
             var catalog = AssetDatabase.LoadAssetAtPath<ShelterPresentationCatalog>(Catalog);
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Defender);
             Assert.That(prefab, Is.Not.Null);
+            Assert.AreEqual(Kaj + "KajShell.prefab", AssetDatabase.GetAssetPath(catalog.Shell));
+            Assert.AreEqual(4, catalog.Shell.GetComponent<ShelterShellView>().Rooms.Length);
             Assert.That(catalog.Shelter, Is.EqualTo(AssetDatabase.LoadAssetAtPath<ShelterDefinition>(Rules)));
-            Assert.That(catalog.HeroPrefab("starter"), Is.EqualTo(prefab));
+            Assert.That(AssetDatabase.GetAssetPath(catalog.HeroPrefab("starter")),
+                Is.EqualTo("Assets/Features/Heroes/Arash/Arash.prefab"));
+            Assert.That(catalog.DefenderPrefab("missing"), Is.EqualTo(prefab));
             Assert.That(catalog.HeroPrefab("defender-02"), Is.EqualTo(prefab));
             Assert.That(catalog.HeroPrefab("missing"), Is.Null);
         }

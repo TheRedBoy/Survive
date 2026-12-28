@@ -41,10 +41,7 @@ namespace Survive.Menus
         public IReadOnlyList<Control> Rows => _rows;
         public Control Launch, Preview, Return, Repair;
         public Image HealthBar, PowerBar;
-        public float[] FloorHeights = { -2.37f, -.81f, .737f, 2.337f };
-        public float MarkerX = -8.05f;
-        public float RoomRight = -1.52f;
-        public float HalfHeight = .7f;
+        public Rect RoomBounds(int index) => Game.RoomBounds(index);
         [Header("Shared surfaces")]
         public Image[] Dark, Panels, GoldLines;
         public TMP_Text[] Captions;
@@ -116,14 +113,14 @@ namespace Survive.Menus
             for (int i = 0; i < Floors.Length; i++)
             {
                 var rect = (RectTransform)Floors[i].Button.transform;
-                Vector2 anchor = World.WorldToViewportPoint(new Vector3(MarkerX, FloorHeights[i]));
+                Vector2 anchor = World.WorldToViewportPoint(new Vector3(RoomBounds(i).xMin, RoomBounds(i).center.y));
                 if (rect.anchorMin != anchor) rect.anchorMin = rect.anchorMax = anchor;
                 var sign = RoomSigns[i].rectTransform;
-                Vector2 center = World.WorldToViewportPoint(new Vector3(-4.15f, FloorHeights[i]));
+                Vector2 center = World.WorldToViewportPoint(RoomBounds(i).center);
                 if (sign.anchorMin != center) sign.anchorMin = sign.anchorMax = center;
             }
-            Vector2 min = World.WorldToViewportPoint(new Vector3(MarkerX, FloorHeights[_floor] - HalfHeight));
-            Vector2 max = World.WorldToViewportPoint(new Vector3(RoomRight, FloorHeights[_floor] + HalfHeight));
+            Vector2 min = World.WorldToViewportPoint(RoomBounds(_floor).min);
+            Vector2 max = World.WorldToViewportPoint(RoomBounds(_floor).max);
             if (Selection.anchorMin != min) Selection.anchorMin = min;
             if (Selection.anchorMax != max) Selection.anchorMax = max;
         }

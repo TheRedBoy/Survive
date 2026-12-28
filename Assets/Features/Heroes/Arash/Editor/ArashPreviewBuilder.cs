@@ -47,9 +47,11 @@ namespace Survive.Heroes.Editor
                 var shelterObjects = shelter.GetRootGameObjects()
                     .SelectMany(root => root.GetComponentsInChildren<Transform>(true))
                     .ToArray();
-                Transform defender = shelterObjects.Single(node =>
-                    node.name == "Hero02Defender" && node.parent.name == "Floor 1 - open front office");
-                Vector3 sole = defender.position;
+                var room = shelter.GetRootGameObjects()
+                    .SelectMany(root => root.GetComponentsInChildren<Shelter.RoomSlotView>(true))
+                    .Where(view => view.PostAnchor != null)
+                    .OrderBy(view => view.PostAnchor.position.y).First();
+                Vector3 sole = room.PostAnchor.position;
                 var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, stage);
                 instance.transform.position = sole;
                 PrefabUtility.RecordPrefabInstancePropertyModifications(instance.transform);
@@ -111,6 +113,8 @@ namespace Survive.Heroes.Editor
             scenery.transform.localScale = source.transform.lossyScale;
             SpriteRenderer copy = scenery.AddComponent<SpriteRenderer>();
             copy.sprite = source.sprite;
+            copy.drawMode = source.drawMode;
+            copy.size = source.size;
             copy.color = source.color;
             copy.flipX = source.flipX;
             copy.flipY = source.flipY;

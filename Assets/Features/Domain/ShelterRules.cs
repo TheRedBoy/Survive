@@ -42,8 +42,8 @@ namespace Survive.Shelter
             {
                 new SlotRules("front-1", true, 0, 1, true, "command", "mina", "starter"),
                 new SlotRules("front-2", true, floor2ClearCost, 2, false, null, null, null),
-                new SlotRules("front-3", true, 60, 3, false, null, null, null, combatPostReady: false),
-                new SlotRules("front-4", true, 60, 4, false, null, null, null, combatPostReady: false)
+                new SlotRules("front-3", true, 60, 3, false, null, null, null),
+                new SlotRules("front-4", true, 60, 4, false, null, null, null)
             },
             new[]
             {

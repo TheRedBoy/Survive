@@ -8,11 +8,14 @@ namespace Survive.Shelter
     {
         [SerializeField] private ShelterDefinition _shelter;
         [SerializeField] private GameObject _shell;
+        [SerializeField] private GameObject _fallbackDefender;
         [SerializeField] private HeroEntry[] _heroes = Array.Empty<HeroEntry>();
         [SerializeField] private RoomEntry[] _rooms = Array.Empty<RoomEntry>();
 
         public ShelterDefinition Shelter => _shelter;
         public GameObject Shell => _shell;
+
+        public GameObject DefenderPrefab(string heroId) => HeroPrefab(heroId) ?? _fallbackDefender;
 
         public GameObject HeroPrefab(string heroId)
         {

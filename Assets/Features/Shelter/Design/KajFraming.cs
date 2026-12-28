@@ -6,45 +6,36 @@ namespace Survive.Shelter
     [RequireComponent(typeof(Camera))]
     public sealed class KajFraming : MonoBehaviour
     {
-        [Header("Building silhouette in world space")]
-        [SerializeField] private Rect _building = new Rect(-8.78f, -3.51f, 7.6f, 8.27f);
+        private Rect _building;
         [SerializeField, Range(.1f, 1f)] private float _dayWidth = .56f;
-        [SerializeField, Min(0)] private float _streetLength = 10f;
+        [SerializeField, Min(0)] private float _streetLength = 8.5f;
         [SerializeField, Min(0)] private float _transitionSeconds = .3f;
 
-        [Header("Combat snapshot from the design scene builder")]
+        [SerializeField] private ShelterShellView _shell;
         [SerializeField] private FirstWaveCombat _combat;
-        [SerializeField] private Transform _ground;
-        [SerializeField] private Transform _upstairs;
-        [SerializeField] private Transform _stop;
-        [SerializeField] private Vector2 _aimOffset;
-        [SerializeField, Min(0)] private float _range;
-
+        [SerializeField] private float _laneOffset = -.22f;
+        [SerializeField] private float _laneSpacing = .12f;
         private Camera _camera;
         private Vector3 _startPosition;
         private float _startSize;
         private float _progress;
         private Material _lineMaterial;
-        private LineRenderer _groundLine;
-        private LineRenderer _upstairsLine;
+        private LineRenderer[] _lines;
 
         public Color GroundColor = new Color(1f, .76f, .26f);
         public Color UpperColor = new Color(.34f, .91f, 1f);
         public bool IsWide { get; private set; }
 
-        public void Configure(FirstWaveCombat combat, Transform ground, Transform upstairs,
-            Transform stop, Vector2 aimOffset, float range)
+        public void Configure(FirstWaveCombat combat, ShelterShellView shell)
         {
             _combat = combat;
-            _ground = ground;
-            _upstairs = upstairs;
-            _stop = stop;
-            _aimOffset = aimOffset;
-            _range = range;
+            _shell = shell;
         }
 
         private void Awake()
         {
+            var bounds = _shell.Bounds;
+            _building = new Rect(bounds.min, bounds.size);
             _camera = GetComponent<Camera>();
             _progress = 1f;
             ApplyFrame();
@@ -63,14 +54,16 @@ namespace Survive.Shelter
             if (ranges && _lineMaterial == null)
             {
                 _lineMaterial = new Material(Shader.Find("Sprites/Default"));
-                _groundLine = CreateLine("Ground reach", GroundColor);
-                _upstairsLine = CreateLine("Upstairs reach", UpperColor);
+                _lines = new LineRenderer[_combat.Posts.Count];
+                for (int i = 0; i < _lines.Length; i++)
+                    _lines[i] = CreateLine(_combat.Posts[i].SlotId, i == 0 ? GroundColor : UpperColor);
             }
-            if (_lineMaterial == null)
-                return;
-
-            Draw(_groundLine, _ground, ranges && _combat.GroundDefenderId != null, -.22f);
-            Draw(_upstairsLine, _upstairs, ranges && _combat.UpstairsDefenderId != null, -.06f);
+            if (_lines == null) return;
+            for (int i = 0; i < _lines.Length; i++)
+            {
+                var post = _combat.Posts[i];
+                Draw(_lines[i], post.ShotOrigin, ranges && post.Occupied, _laneOffset + i * _laneSpacing);
+            }
         }
 
         private void Update()
@@ -111,24 +104,25 @@ namespace Survive.Shelter
             return line;
         }
 
-        private void Draw(LineRenderer line, Transform pivot, bool occupied, float offset)
+        private void Draw(LineRenderer line, Vector2 pivot, bool occupied, float offset)
         {
             line.enabled = false;
             if (!occupied)
                 return;
 
             // Combat measures pivot to aim point. Project that circle onto the walker's lane.
-            Vector3 aim = _stop.TransformPoint(_aimOffset);
-            float dy = aim.y - pivot.position.y;
-            float horizontalSquared = _range * _range - dy * dy;
+            var stop = _combat.AttackSlots[0];
+            Vector3 aim = stop.position + (Vector3)_combat.AimOffset;
+            float dy = aim.y - pivot.y;
+            float horizontalSquared = _combat.Range * _combat.Range - dy * dy;
             if (horizontalSquared < 0f)
                 return;
-            float end = pivot.position.x + Mathf.Sqrt(horizontalSquared) - (aim.x - _stop.position.x);
-            if (end < _stop.position.x)
+            float end = pivot.x + Mathf.Sqrt(horizontalSquared) - (aim.x - stop.position.x);
+            if (end < stop.position.x)
                 return;
 
-            float y = _stop.position.y + offset;
-            line.SetPosition(0, new Vector3(_stop.position.x, y));
+            float y = stop.position.y + offset;
+            line.SetPosition(0, new Vector3(stop.position.x, y));
             line.SetPosition(1, new Vector3(end, y));
             line.SetPosition(2, new Vector3(end, y + .12f));
             line.enabled = true;

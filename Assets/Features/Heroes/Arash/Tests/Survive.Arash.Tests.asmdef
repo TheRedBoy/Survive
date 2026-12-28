@@ -1,7 +1,8 @@
 {
   "name": "Survive.Arash.Tests",
   "references": [
-    "Survive.Arash"
+    "Survive.Arash",
+    "Survive.Gameplay"
   ],
   "includePlatforms": [
     "Editor"

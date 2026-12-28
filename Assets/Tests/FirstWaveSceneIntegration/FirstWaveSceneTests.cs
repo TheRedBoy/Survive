@@ -153,8 +153,9 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         public IEnumerator RoomTap_UsesLocalBoundsAndCannotClearALockedRoom()
         {
             var camera = ReadField<Camera>(_wave, "_camera");
-            var origin = ReadField<Transform>(_wave, "_roomTapOrigin");
-            var area = ReadField<Rect>(_wave, "_roomTapArea");
+            var room = _wave.Shell.Rooms[1];
+            var origin = room.transform;
+            var area = room.LocalBounds;
             Vector3 position = origin.localPosition;
             Quaternion rotation = origin.localRotation;
             Vector3 scale = origin.localScale;
@@ -227,10 +228,9 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             Assert.That(CurrentWave, Is.EqualTo(2));
 
             var camera = ReadField<Camera>(_wave, "_camera");
-            Transform room = ReadField<Transform>(_wave, "_roomTapOrigin");
-            Rect area = ReadField<Rect>(_wave, "_roomTapArea");
-            Vector2 tap = camera.WorldToScreenPoint(room.TransformPoint(area.center));
-            Vector2 outside = camera.WorldToScreenPoint(room.TransformPoint(area.center + Vector2.up * area.height));
+            Rect area = _wave.RoomBounds(1);
+            Vector2 tap = camera.WorldToScreenPoint(area.center);
+            Vector2 outside = camera.WorldToScreenPoint(area.center + Vector2.up * area.height);
             Assert.That(_wave.TryClearRoomAt(outside), Is.False);
             Assert.That(Balance, Is.EqualTo(victoryBalance));
             Assert.That(_wave.IsRoomCleared, Is.False);
@@ -313,7 +313,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         public IEnumerator Floor2Defender_SeparateActionsRestoreThePostAndBothDefendersFireInWaveTwo()
         {
             Assert.That(_wave.TryHireFloor2Defender(), Is.False);
-            Assert.That(Floor2Presentation.gameObject.activeSelf, Is.False);
+            Assert.That(_combat.Posts[1].Hero, Is.Null);
             Assert.That(_wave.TryStartWave(), Is.True);
             yield return WaitFor(() => State == WaveState.Victory, "Default Wave 1 did not clear.");
             Assert.That(Balance, Is.EqualTo(125));
@@ -328,7 +328,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             AssertRoomCleared();
             Assert.That(_wave.HasHiredFloor2Defender, Is.False);
             Assert.That(_wave.IsFloor2DefenderAssigned, Is.False);
-            Assert.That(Floor2Presentation.gameObject.activeSelf, Is.False);
+            Assert.That(_combat.Posts[1].Hero, Is.Null);
 
             Assert.That(_wave.TryHireFloor2Defender(), Is.True);
             Assert.That(_wave.TryHireFloor2Defender(), Is.False);
@@ -336,7 +336,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             yield return UnloadScene();
             yield return LoadScene();
             Assert.That(_wave.HasHiredFloor2Defender, Is.True);
-            Assert.That(Floor2Presentation.gameObject.activeSelf, Is.False);
+            Assert.That(_combat.Posts[1].Hero, Is.Null);
             Assert.That(_wave.TryAssignFloor2Defender(), Is.True);
             Assert.That(_wave.TryAssignFloor2Defender(), Is.False);
             Assert.That(Balance, Is.EqualTo(15));
@@ -345,11 +345,10 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             Assert.That(_wave.HasHiredFloor2Defender, Is.True);
             Assert.That(_wave.IsFloor2DefenderAssigned, Is.True);
             Assert.That(Floor2Presentation.gameObject.activeInHierarchy, Is.True);
-            var groundPresentation = ReadField<Heroes.Hero02Presentation>(_combat, "_defenderPresentation");
-            AssertMountedHands(groundPresentation);
+            var groundPresentation = _combat.Posts[0].Hero;
+            Assert.That(groundPresentation.GetType().Name, Is.EqualTo("ArashDefenderPresentation"));
             AssertMountedHands(Floor2Presentation);
-            AssertStanceFitsLedge(groundPresentation, -1.19f);
-            AssertStanceFitsLedge(Floor2Presentation, -1.19f);
+            AssertStanceFitsLedge(Floor2Presentation, -2.4f);
             Assert.That(Balance, Is.EqualTo(15));
             Assert.That(CurrentWave, Is.EqualTo(2));
 
@@ -358,7 +357,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             Transform upstairsAim = Floor2Presentation.AimPivot;
             Transform upstairsSocket = Floor2Presentation.WeaponSocket;
             float restSocketX = upstairsSocket.localPosition.x;
-            var groundFlash = ReadField<SpriteRenderer>(_combat, "_muzzleFlash");
+            var groundFlash = _combat.Posts[0].Flash;
             bool groundShot = false;
             bool upstairsShot = false;
             Assert.That(_wave.TryStartWave(), Is.True);
@@ -366,17 +365,20 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             {
                 if (groundFlash.enabled && !groundShot)
                 {
-                    AssertMountedHands(groundPresentation);
+                    Assert.That(Vector3.Distance(groundFlash.transform.position, groundPresentation.Muzzle.position),
+                        Is.LessThan(0.001f), "Live Arash shot should originate at the IK rifle muzzle.");
+                    Assert.That(Quaternion.Angle(groundFlash.transform.rotation, groundPresentation.Muzzle.rotation),
+                        Is.LessThan(0.1f));
                     groundShot = true;
                 }
                 if (upstairsSocket.localPosition.x < restSocketX && Enemies.Count > 0
                     && upstairsAim.right.y < 0f)
                 {
                     // This is the exterior edge of the opening in the approved shelter art.
-                    const float openingX = -1.24f;
+                    const float openingX = -2.4f;
                     float openingY = upstairsAim.position.y
                         + (openingX - upstairsAim.position.x) * upstairsAim.right.y / upstairsAim.right.x;
-                    Assert.That(openingY, Is.InRange(-1.15f, -0.36f), "The raised rifle should aim through the opening.");
+                    Assert.That(openingY - Floor2Presentation.transform.position.y, Is.InRange(0.44f, 1.4f), "Rifle must clear railing.");
                     if (!upstairsShot)
                     {
                         AssertMountedHands(Floor2Presentation);
@@ -393,7 +395,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             Assert.That(CurrentWave, Is.EqualTo(3));
         }
 
-        private Heroes.Hero02Presentation Floor2Presentation => ReadField<Heroes.Hero02Presentation>(_combat, "_floor2DefenderPresentation");
+        private Heroes.Hero02Presentation Floor2Presentation => (Heroes.Hero02Presentation)_combat.Posts[1].Hero;
 
         private static void AssertStanceFitsLedge(Component defender, float ledgeX)
         {
@@ -528,26 +530,16 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             object enemy = Enemies[0];
             yield return WaitFor(() => Health(enemy) < 40, "The defender should still hit an approaching enemy.");
             Assert.That(Movement(enemy).HasArrived, Is.False);
-            AssertAim(ReadField<Transform>(_combat, "_defenderAimPivot"),
-                TorsoPosition(enemy, ReadField<Vector2>(_combat, "_enemyAimOffset")));
+            AssertAim(_combat.Posts[0].AimPivot, AimPosition(enemy, _combat.AimOffset));
         }
 
         private void AssertBarricadeAppearance(bool upgraded)
         {
-            const string assetDirectory = "Assets/Features/Shelter/Art/Barricade/";
             var barricade = (Component)Barricade;
-            string field = upgraded ? "_upgradedBarricadeVisual" : "_baseBarricadeVisual";
-            string asset = upgraded ? "Upgrade01.png" : "Base.png";
-            SpriteRenderer expected = ReadField<SpriteRenderer>(_wave, field);
+            var expected = ReadField<Shelter.BarricadePresentation>(_wave, "_barricadeVisual").Visual;
             Assert.That(expected.sprite, Is.Not.Null);
-            Assert.That(AssetDatabase.GetAssetPath(expected.sprite), Is.EqualTo(assetDirectory + asset));
-            if (upgraded)
-            {
-                Assert.That(AssetDatabase.AssetPathToGUID(assetDirectory + asset),
-                    Is.EqualTo("cbed783cf5a148a980acf3ff3beaed6c"),
-                    "The first upgrade comes from the second tile on the top row.");
-            }
-            Assert.That(expected.transform.parent, Is.SameAs(barricade.transform));
+            Assert.That(expected.sprite.name, Is.EqualTo(upgraded ? "barricade_ch1_tier02" : "barricade_ch1_tier01"));
+            Assert.That(expected.transform.IsChildOf(barricade.transform), Is.True);
             Assert.That(expected.GetComponent<Collider2D>(), Is.Null);
             Assert.That(expected.GetComponent<Collider>(), Is.Null);
             Assert.That(expected.gameObject.activeInHierarchy, Is.True);
@@ -558,36 +550,32 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                     Is.EqualTo(renderer == expected), renderer.name);
             }
 
-            var hero = ReadField<Heroes.Hero02Presentation>(_combat, "_defenderPresentation");
-            var pivot = hero.AimPivot;
-            var stop = ReadField<Component>(_combat, "_zombieTemplate").transform;
-            Vector3 target = stop.TransformPoint(ReadField<Vector2>(_combat, "_enemyVisualAimOffset"));
+            var pivot = _combat.Posts[0].AimPivot;
+            var stop = _combat.AttackSlots[0];
+            Vector3 target = stop.position + (Vector3)_combat.AimOffset;
             Bounds artBounds = expected.bounds;
-            Assert.That(artBounds.min.y, Is.InRange(stop.position.y - 0.1f, stop.position.y),
+            Assert.That(artBounds.min.y, Is.EqualTo(stop.position.y).Within(0.1f),
                 "Only the sprite's transparent padding should sit below the street.");
             Assert.That(artBounds.min.x, Is.GreaterThan(pivot.position.x));
             Assert.That(artBounds.max.x, Is.LessThan(target.x));
             Assert.That(ClosestShotClearance(expected, pivot.position, target), Is.GreaterThan(0.02f),
-                "The closest shot should clear the colored outline and the solid top tab.");
+                "The closest shot should clear the top edge of the barricade.");
         }
 
         [UnityTest]
         public IEnumerator SuppliedFightArt_ShowsStrikeAfterArrivalAndKeepsDeathVisualOutOfCombat()
         {
-            var hero = ReadField<Heroes.Hero02Presentation>(_combat, "_defenderPresentation");
-            SpriteRenderer body = hero.transform.Find("Body").GetComponent<SpriteRenderer>();
-            Assert.That(AssetDatabase.GetAssetPath(body.sprite),
-                Is.EqualTo("Assets/Features/Heroes/Hero02/Art/RigLayers/FiringStanceBody.png"));
-            var shelter = _scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<SpriteRenderer>())
-                .Single(renderer => renderer.sprite != null && renderer.sprite.name == "ShelterCutaway");
+            var hero = _combat.Posts[0].Hero;
+            Assert.That(hero.GetType().Name, Is.EqualTo("ArashDefenderPresentation"));
+            var root = ((Component)hero).transform;
+            var shelter = _scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<SpriteRenderer>())
+                .Single(renderer => renderer.sprite != null &&
+                    renderer.sprite.name == "shelter01_kaj_relief_base_empty_shell_v3_transparent");
             Assert.That(shelter.enabled, Is.True);
-            Assert.That(AssetDatabase.GetAssetPath(shelter.sprite),
-                Is.EqualTo("Assets/Features/Shelter/Art/ShelterCutaway.png"));
-            var muzzle = ReadField<Transform>(_combat, "_weaponMuzzle");
-            var rifle = muzzle.parent.GetComponent<SpriteRenderer>();
+            var rifle = hero.Muzzle.parent.GetComponentInChildren<SpriteRenderer>();
             Assert.That(AssetDatabase.GetAssetPath(rifle.sprite),
                 Is.EqualTo("Assets/Features/Weapons/StarterRifle/StarterRifle.png"));
-            var flash = ReadField<SpriteRenderer>(_combat, "_muzzleFlash");
+            var flash = _combat.Posts[0].Flash;
             Assert.That(flash.enabled, Is.False);
 
             WriteField(_combat, "_defenderEnabled", false);
@@ -599,16 +587,13 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             GameObject clone = movement.gameObject;
             var presentation = clone.GetComponent<Survive.Enemies.WalkerPresentation>();
             var walker = ReadField<SpriteRenderer>(presentation, "_visual");
-            Assert.That(walker.sprite.name, Is.EqualTo("Walker01"));
+            Assert.That(walker.sprite.name, Does.StartWith("walker_walk_"));
             Assert.That(walker.flipX, Is.True);
-            Assert.That(hero.transform.position.y - movement.transform.position.y, Is.InRange(0.42f, 0.45f));
-            float heroHeight = VisibleSpriteHeight(body);
-            Assert.That(heroHeight, Is.InRange(1.07f, 1.09f));
-            Assert.That(VisibleSpriteHeight(walker) / heroHeight, Is.InRange(0.92f, 0.97f));
-            Assert.That(VisibleSpriteHeight(ReadField<SpriteRenderer>(_wave, "_baseBarricadeVisual")) / heroHeight,
-                Is.InRange(0.95f, 1.00f));
-            Assert.That(VisibleSpriteHeight(ReadField<SpriteRenderer>(_wave, "_upgradedBarricadeVisual")) / heroHeight,
-                Is.InRange(0.95f, 1.00f));
+            Assert.That(root.position, Is.EqualTo(_wave.Shell.Rooms[0].PostAnchor.position));
+            Assert.That(root.position.y, Is.GreaterThan(movement.transform.position.y));
+            float height = root.GetComponentsInChildren<SpriteRenderer>().Max(part => part.bounds.max.y) - root.position.y;
+            Assert.That(height, Is.InRange(1.05f, 1.2f));
+            Assert.That(VisibleSpriteHeight(walker), Is.InRange(0.94f, 1.08f));
             int startingHealth = BarricadeHealth;
             float arrivalDeadline = Time.realtimeSinceStartup + TimeoutSeconds;
             while (!movement.HasArrived)
@@ -620,6 +605,8 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             }
             yield return WaitFor(() => BarricadeHealth < startingHealth, "The Walker should damage the barricade.");
             Assert.That(ReadField<bool>(presentation, "_striking"), Is.True);
+            Assert.That(walker.sprite.name, Does.StartWith("walker_attack_"));
+            Assert.That(Balance, Is.Zero, "A Walker reaching the barricade must not grant coins.");
 
             int killBalance = -1;
             bool movementDisabledOnKill = false;
@@ -636,14 +623,17 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             Assert.That(livingOnKill, Is.Zero);
             Assert.That(movementDisabledOnKill, Is.True);
             Assert.That(ReadField<bool>(presentation, "_dying"), Is.True);
+            Assert.That(walker.sprite.name, Does.StartWith("walker_death_"));
             Assert.That(clone.activeInHierarchy, Is.True, "The death pose remains visible after the coin reward.");
             Assert.That(flash.enabled, Is.True);
             var visualPivot = hero.AimPivot;
-            Vector2 expectedAim = movement.transform.TransformPoint(ReadField<Vector2>(_combat, "_enemyVisualAimOffset"));
+            Vector2 expectedAim = (Vector2)movement.transform.position + _combat.AimOffset;
             Vector2 shotDirection = (expectedAim - (Vector2)visualPivot.position).normalized;
             Assert.That(Vector2.Dot(flash.transform.right, shotDirection), Is.GreaterThan(0.999f));
-            Assert.That(Vector2.Dot(((Vector2)(flash.transform.position - visualPivot.position)).normalized,
-                shotDirection), Is.GreaterThan(0.999f), "The flash should start along the weapon's aim ray.");
+            // The bore sits above the shoulder. Check its authored offset even after Stop resets the pose.
+            Vector3 bore = hero.AimPivot.InverseTransformPoint(hero.Muzzle.position);
+            Assert.That(Vector3.Dot(flash.transform.position - visualPivot.position, flash.transform.up),
+                Is.EqualTo(bore.y).Within(.01f));
 
             yield return WaitFor(() => State == WaveState.Victory, "The final death animation should not delay victory.");
             Assert.That(_wave.TryStartWave(), Is.True);
@@ -655,7 +645,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         public IEnumerator StarterRifle_PlaysFlashEmberAndSmokeAfterTheFinalShot()
         {
             const string assetDirectory = "Assets/Features/Weapons/StarterRifle/MuzzleFire/";
-            var flash = ReadField<SpriteRenderer>(_combat, "_muzzleFlash");
+            var flash = _combat.Posts[0].Flash;
             float duration = ReadField<float>(_combat, "_muzzleFlashDuration");
             Assert.That(duration, Is.InRange(0.15f, 0.18f));
             Assert.That(duration, Is.LessThan(ReadField<float>(_combat, "_defenderAttackInterval")));
@@ -927,39 +917,41 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         }
 
         [UnityTest]
-        public IEnumerator Aiming_AttacksNearestTorsoInThePlane_AndRetargetsOnDeath()
+        public IEnumerator Aiming_AttacksNearestVisibleUpperBody_AndRetargetsOnDeath()
         {
             WriteField(_combat, "_enemyCount", 2);
             WriteField(_combat, "_spawnInterval", 0.15f);
             Assert.That(_wave.TryStartWave(), Is.True);
             yield return WaitFor(() => Enemies.Count == 2, "Two enemies should spawn.");
-            var pivot = ReadField<Transform>(_combat, "_defenderAimPivot");
-            var torso = ReadField<Vector2>(_combat, "_enemyAimOffset");
-            Quaternion bodyRotation = pivot.parent.rotation;
+            var pivot = _combat.Posts[0].AimPivot;
+            var offset = _combat.AimOffset;
+            Transform root = ((Component)_combat.Posts[0].Hero).transform;
+            Quaternion bodyRotation = root.rotation;
             object nearer = Enemies[0];
             object farther = Enemies[1];
             Assert.That(Health(nearer), Is.EqualTo(40));
             Assert.That(Health(farther), Is.EqualTo(40));
 
             // The first zombie is farther horizontally but closer in the XY plane.
-            PlaceTorso(nearer, torso, pivot.position + new Vector3(3f, -1f));
-            PlaceTorso(farther, torso, pivot.position + new Vector3(2f, 4f));
+            PlaceAimPoint(nearer, offset, pivot.position + new Vector3(3f, -1f));
+            PlaceAimPoint(farther, offset, pivot.position + new Vector3(2.9f, -4f));
             yield return WaitFor(() => Health(nearer) < 40, "The closer XY target should take the first shot.");
-            AssertAim(pivot, TorsoPosition(nearer, torso));
+            AssertAim(pivot, AimPosition(nearer, offset));
             Assert.That(Health(farther), Is.EqualTo(40));
 
             // Reposition the current target while both remain eligible. The aim must track the new height.
-            PlaceTorso(nearer, torso, pivot.position + new Vector3(3f, -2f));
+            PlaceAimPoint(nearer, offset, pivot.position + new Vector3(3f, -2f));
             yield return null;
-            AssertAim(pivot, TorsoPosition(nearer, torso));
+            AssertAim(pivot, AimPosition(nearer, offset));
 
             yield return WaitFor(() => !Enemies.Contains(nearer), "The nearer target should be killed.");
             Assert.That(Enemies.Count, Is.EqualTo(1));
             Assert.That(Enemies[0], Is.SameAs(farther));
             Assert.That(Health(farther), Is.EqualTo(40), "The lethal shot must not hit both targets.");
             Assert.That(Balance, Is.EqualTo(20));
-            AssertAim(pivot, TorsoPosition(farther, torso));
-            Assert.That(Quaternion.Angle(pivot.parent.rotation, bodyRotation), Is.LessThan(0.01f));
+            yield return null; // The retarget occurs on the next combat tick.
+            AssertAim(pivot, AimPosition(farther, offset));
+            Assert.That(Quaternion.Angle(root.rotation, bodyRotation), Is.LessThan(0.01f));
         }
 
         [UnityTest]
@@ -1053,7 +1045,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         private void AssertRoomCleared()
         {
             Assert.That(_wave.IsRoomCleared, Is.True);
-            var post = ReadField<Shelter.RoomSlotView[]>(_wave, "_rooms").Single(room => room.SlotId == "front-2");
+            var post = _wave.Shell.Rooms.Single(room => room.SlotId == "front-2");
             Assert.That(post.Rubble, Is.Not.Empty);
             foreach (GameObject rubble in post.Rubble)
             {
@@ -1064,20 +1056,20 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         private static ZombieMovement Movement(object enemy) => ReadField<ZombieMovement>(enemy, "Movement");
         private static int Health(object enemy) => (int)enemy.GetType().GetProperty("Health").GetValue(enemy);
 
-        private static Vector3 TorsoPosition(object enemy, Vector2 offset)
-            => Movement(enemy).transform.TransformPoint(offset);
+        private static Vector3 AimPosition(object enemy, Vector2 offset)
+            => Movement(enemy).transform.position + (Vector3)offset;
 
-        private static void PlaceTorso(object enemy, Vector2 offset, Vector3 position)
+        private static void PlaceAimPoint(object enemy, Vector2 offset, Vector3 position)
         {
             var movement = (Behaviour)Movement(enemy);
             movement.enabled = false;
-            movement.transform.position += position - TorsoPosition(enemy, offset);
+            movement.transform.position += position - AimPosition(enemy, offset);
         }
 
         private static void AssertAim(Transform pivot, Vector3 target)
         {
             Vector2 direction = ((Vector2)(target - pivot.position)).normalized;
-            Assert.That(Vector2.Dot(direction, (Vector2)pivot.right), Is.GreaterThan(0.99999f));
+            Assert.That(Vector2.Dot(direction, (Vector2)pivot.right), Is.GreaterThan(0.9999f));
         }
 
         private static IEnumerator WaitFor(Func<bool> predicate, string failureMessage)

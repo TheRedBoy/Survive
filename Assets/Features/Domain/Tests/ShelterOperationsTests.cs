@@ -80,15 +80,20 @@ namespace Survive.Shelter.Tests
 
         [TestCase("front-3")]
         [TestCase("front-4")]
-        public void ClearedBalconiesWithoutRigsAllowOnlySpecialists(string id)
+        public void UpperBalconiesAllowDefendersAfterClearanceAndRetainThemOnLoad(string id)
         {
             var run = new RunProgression(100, 4, true, 25);
+            Assert.IsFalse(run.TryAssignDefender(id, "starter", reassign: true));
             Assert.IsTrue(run.TryClearRoom(id));
             Assert.IsTrue(run.Shelter.GetSlot(id).HasUsableBalcony);
-            Assert.IsFalse(run.TryAssignDefender(id, "starter", reassign: true));
-            Assert.AreEqual("starter", run.Shelter.GetSlot("front-1").DefenderId);
+            Assert.IsTrue(run.TryAssignDefender(id, "starter", reassign: true));
+            Assert.IsNull(run.Shelter.GetSlot("front-1").DefenderId);
+            run = new RunProgression(run.CreateSnapshot(), ShelterRules.Kaj(), 25, new GeneratorPower());
+            Assert.AreEqual("starter", run.Shelter.GetSlot(id).DefenderId);
+            Assert.IsTrue(run.CanStartWave);
             Assert.IsTrue(run.TryBuild(id, "workshop"));
             Assert.IsTrue(run.TryAssignSpecialist(id, "starter", reassign: true));
+            Assert.IsFalse(run.CanStartWave);
         }
 
         [Test]

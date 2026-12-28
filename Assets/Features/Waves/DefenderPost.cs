@@ -3,100 +3,94 @@ using UnityEngine;
 
 namespace Survive.Waves
 {
-    internal sealed class DefenderPost
+    public sealed class DefenderPost
     {
-        private readonly Hero02Presentation _hero;
-        private readonly Transform _muzzle;
+        private readonly Transform _anchor;
         private readonly SpriteRenderer _flash;
-        private readonly Sprite[] _frames;
-        private readonly float _duration;
-        private Quaternion _idleRotation;
+        private bool _aiming;
+        private Sprite[] _frames;
+        private float _duration;
         private float _remaining;
+        private GameObject _instance;
+        private Quaternion _idleRotation;
 
-        public Transform AimPivot { get; }
+        public string SlotId { get; }
+        public IDefenderPresentation Hero { get; private set; }
+        public Transform AimPivot => Hero?.AimPivot ?? _anchor;
+        // Idle breathing and recoil must never change range or target priority.
+        public Vector2 ShotOrigin { get; private set; }
+        public SpriteRenderer Flash => _flash;
         public string DefenderId { get; private set; }
         public bool Occupied => DefenderId != null && AimPivot != null;
         public StarterDefenderAttack Attack { get; private set; }
 
-        public DefenderPost(Transform aimPivot, Hero02Presentation hero, Transform muzzle,
-            SpriteRenderer flash, Sprite[] frames, float duration)
+        public DefenderPost(Transform anchor, SpriteRenderer flash = null, string slotId = null)
         {
-            AimPivot = aimPivot;
-            _hero = hero;
-            _muzzle = muzzle;
+            _anchor = anchor;
             _flash = flash;
-            _frames = frames;
-            _duration = duration;
+            SlotId = slotId;
         }
 
-        public void Assign(string defenderId)
+        internal void Assign(string id, GameObject prefab)
         {
-            if (DefenderId != defenderId)
-                ClearFlash();
+            if (DefenderId == id)
+                return;
+            ClearFlash();
+            if (_instance != null)
+            {
+                _instance.SetActive(false);
+                Object.Destroy(_instance);
+            }
+            Hero = null;
+            DefenderId = id;
+            _anchor.gameObject.SetActive(id != null);
+            ShotOrigin = _anchor.position;
+            if (id == null || !prefab)
+                return;
 
-            DefenderId = defenderId;
-            if (_hero != null)
-                _hero.gameObject.SetActive(Occupied);
-            else if (AimPivot != null)
-                AimPivot.gameObject.SetActive(Occupied);
+            _instance = Object.Instantiate(prefab, _anchor, false);
+            _instance.transform.localPosition = Vector3.zero;
+            _instance.transform.localRotation = Quaternion.identity;
+            Hero = _instance.GetComponent<IDefenderPresentation>();
+            ShotOrigin = Hero.AimPivot.position;
+            Hero.SetActive(true);
         }
 
-        public void Begin(float attackInterval, int damage)
+        internal void Begin(float attackInterval, int damage, Sprite[] frames, float duration)
         {
             ClearFlash();
+            _frames = frames;
+            _duration = duration;
             Attack = new StarterDefenderAttack(attackInterval, damage);
-            if (!Occupied)
-                return;
-
-            _idleRotation = AimPivot.localRotation;
-            if (_hero != null && _hero.gameObject.activeInHierarchy)
-                _hero.ResetPose();
+            _idleRotation = _anchor.localRotation;
+            _aiming = true;
+            ResetAim();
         }
 
-        public void ResetAim()
+        internal void ResetAim()
         {
-            if (!Occupied)
-                return;
-
-            AimPivot.localRotation = _idleRotation;
-            if (_hero != null)
-            {
-                _hero.SetAiming(false);
-                _hero.AimPivot.localRotation = Quaternion.identity;
-            }
+            if (!_aiming) return;
+            _aiming = false;
+            _anchor.localRotation = _idleRotation;
+            Hero?.ResetPose();
         }
 
-        public void Aim(Transform target, Vector2 combatOffset, Vector2 visualOffset)
+        internal void Aim(Vector2 target)
         {
-            if (target == null)
-            {
-                ResetAim();
-                return;
-            }
-
-            PointTowards(AimPivot, target.TransformPoint(combatOffset));
-            if (_hero != null)
-            {
-                // Keep the raised rifle's visual ray independent of combat range.
-                _hero.SetAiming(true);
-                PointTowards(_hero.AimPivot, target.TransformPoint(visualOffset));
-            }
-        }
-
-        private static void PointTowards(Transform pivot, Vector2 targetPoint)
-        {
-            Vector2 direction = targetPoint - (Vector2)pivot.position;
-            float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-            pivot.rotation = Quaternion.Euler(0f, 0f, angle);
+            _aiming = true;
+            if (Hero != null)
+                Hero.Aim(target);
+            else
+                _anchor.right = target - (Vector2)_anchor.position;
         }
 
         public void PlayShot()
         {
-            _hero?.PlayShot();
-            if (_flash == null || _muzzle == null)
+            Hero?.PlayShot();
+            if (_flash == null || Hero?.Muzzle == null)
                 return;
 
-            _flash.transform.SetPositionAndRotation(_muzzle.position, _muzzle.rotation);
+            _flash.transform.SetPositionAndRotation(Hero.Muzzle.position, Hero.Muzzle.rotation);
             if (_frames.Length > 0)
                 _flash.sprite = _frames[0];
 

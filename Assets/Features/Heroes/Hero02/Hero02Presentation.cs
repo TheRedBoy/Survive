@@ -5,11 +5,12 @@ namespace Survive.Heroes
 {
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(100)]
-    public sealed class Hero02Presentation : MonoBehaviour
+    public sealed class Hero02Presentation : MonoBehaviour, IDefenderPresentation
     {
         [SerializeField] private Transform _body;
         [SerializeField] private Transform _aimPivot;
         [SerializeField] private Transform _weaponSocket;
+        [SerializeField] private Transform _muzzle;
         [SerializeField] private Arm _nearArm;
         [SerializeField] private Arm _farArm;
         [SerializeField] private float _idleWeaponAngle = -5f;
@@ -22,7 +23,17 @@ namespace Survive.Heroes
         private Quaternion _posedAimRotation;
 
         public Transform AimPivot => _aimPivot;
+        public Transform Muzzle => _muzzle;
         public Transform WeaponSocket => _weaponSocket;
+
+        public void SetActive(bool active) => gameObject.SetActive(active);
+
+        public void Aim(Vector2 worldTarget)
+        {
+            Vector2 direction = worldTarget - (Vector2)_aimPivot.position;
+            _aimPivot.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg);
+            SetAiming(true);
+        }
 
         private void Awake()
         {
@@ -49,6 +60,7 @@ namespace Survive.Heroes
 
         public void ResetPose()
         {
+            _aimPivot.localRotation = Quaternion.identity;
             _aiming = false;
             _recoilRemaining = 0f;
             ApplyPose();

@@ -679,14 +679,6 @@ MonoBehaviour:
     Drag: {fileID: 0}
   HealthBar: {fileID: 1138008378407458476}
   PowerBar: {fileID: 4006401778846279229}
-  FloorHeights:
-  - -2.37
-  - -0.81
-  - 0.737
-  - 2.337
-  MarkerX: -8.05
-  RoomRight: -1.52
-  HalfHeight: 0.7
   Dark:
   - {fileID: 2539238004609983884}
   - {fileID: 5929495706972924624}

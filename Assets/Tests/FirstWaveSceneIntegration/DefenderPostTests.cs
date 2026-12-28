@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using Survive.Persistence;
 using Survive.Waves;
@@ -51,15 +52,15 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             SavePosts(null, "starter");
             yield return LoadScene();
 
-            Assert.That(_combat.GroundDefenderId, Is.Null);
-            Assert.That(_combat.UpstairsDefenderId, Is.EqualTo("starter"));
+            Assert.That(_combat.Posts.Single(p => p.SlotId == "front-1").DefenderId, Is.Null);
+            Assert.That(_combat.Posts.Single(p => p.SlotId == "front-2").DefenderId, Is.EqualTo("starter"));
             Assert.That(_wave.TryStartWave(), Is.True);
             yield return WaitFor(() => _upstairsFlash.enabled);
 
             Assert.That(_groundFlash.enabled, Is.False);
             Assert.That(_combat.LivingEnemyCount, Is.EqualTo(1), "Only one of the two lethal hits was delivered.");
             Assert.That(_wave.Balance, Is.Zero);
-            // The flash stays at the shot while the rifle recovers up to 0.045 units of recoil.
+            // The flash stays at the shot while the rifle recovers from recoil.
             Assert.That(Vector3.Distance(_upstairsFlash.transform.position, _upstairsMuzzle.position),
                 Is.LessThan(0.046f));
             Assert.That(Quaternion.Angle(_upstairsFlash.transform.rotation, _upstairsMuzzle.rotation),
@@ -92,8 +93,8 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             yield return SceneManager.UnloadSceneAsync(_scene);
             yield return LoadScene();
 
-            Assert.That(_combat.GroundDefenderId, Is.EqualTo("defender-02"));
-            Assert.That(_combat.UpstairsDefenderId, Is.EqualTo("starter"));
+            Assert.That(_combat.Posts.Single(p => p.SlotId == "front-1").DefenderId, Is.EqualTo("defender-02"));
+            Assert.That(_combat.Posts.Single(p => p.SlotId == "front-2").DefenderId, Is.EqualTo("starter"));
             Assert.That(_wave.TryStartWave(), Is.True);
             yield return WaitFor(() => _groundFlash.enabled && _upstairsFlash.enabled);
             Assert.That(_upstairsFlash.transform.position.y, Is.GreaterThan(_groundFlash.transform.position.y));
@@ -102,20 +103,52 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         }
 
         [UnityTest]
-        public IEnumerator OlderUpperPostAssignmentReturnsToRosterWithoutRewritingSave()
+        public IEnumerator OlderUpperPostAssignmentRemainsStaffedWithoutRewritingSave()
         {
             SavePosts("starter", null, "defender-02");
             var store = new ProgressStore(_directory);
             byte[] original = File.ReadAllBytes(store.SavePath);
             yield return LoadScene();
-            Assert.That(_wave.StatusText, Does.Contain("returned to roster"));
+            Assert.That(_wave.StatusText, Does.Not.Contain("returned to roster"));
             Assert.IsTrue(_wave.HasHiredFloor2Defender);
             Assert.IsTrue(_wave.HasUsableBalcony("front-3"));
             CollectionAssert.AreEqual(original, File.ReadAllBytes(store.SavePath));
-            Assert.IsTrue(_wave.TryAssignFloor2Defender());
-            Assert.AreEqual("defender-02", _combat.UpstairsDefenderId);
+            Assert.IsFalse(_wave.TryAssignFloor2Defender());
+            Assert.AreEqual("defender-02", _combat.Posts.Single(p => p.SlotId == "front-3").DefenderId);
             Assert.AreEqual(ProgressLoadStatus.Loaded, store.Load(out var saved));
-            Assert.IsNull(saved.Slots.Single(s => s.Id == "front-3").Defender);
+            Assert.AreEqual("defender-02", saved.Slots.Single(s => s.Id == "front-3").Defender);
+        }
+
+        [UnityTest]
+        public IEnumerator AllFourPostsCanFireAtTheBarricadeDuringOneWave()
+        {
+            SavePosts("starter", "defender-02", clearUpperBalconies: true);
+            yield return LoadScene();
+            CollectionAssert.AreEquivalent(new[] { "front-1", "front-2", "front-3", "front-4" },
+                _combat.Posts.Select(p => p.SlotId));
+            using var controller = new SerializedObject(_wave);
+            var catalog = (Shelter.ShelterPresentationCatalog)controller.FindProperty("_presentation").objectReferenceValue;
+            // Fill the two additional posts with test recruits without adding them to the campaign roster.
+            foreach (var post in _combat.Posts.Where(p => !p.Occupied))
+            {
+                Assert.IsTrue(_wave.HasUsableBalcony(post.SlotId));
+                string id = "test-" + post.SlotId;
+                typeof(DefenderPost).GetMethod("Assign", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .Invoke(post, new object[] { id, catalog.DefenderPrefab(id) });
+            }
+
+            var starter = _combat.Posts.Single(p => p.DefenderId == "starter");
+            Assert.AreEqual("ArashDefenderPresentation", starter.Hero.GetType().Name);
+            using var settings = new SerializedObject(_combat);
+            settings.FindProperty("_enemyHealth").intValue = 40;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            Assert.IsTrue(_wave.TryStartWave());
+            yield return WaitFor(() => _combat.Posts.All(p => p.Flash.enabled));
+            Assert.AreEqual(0, _combat.LivingEnemyCount);
+            Assert.AreEqual(20, _wave.Balance);
+            Assert.That(Vector3.Distance(starter.Flash.transform.position, starter.Hero.Muzzle.position),
+                Is.LessThan(0.046f));
+            Assert.Less(_combat.Posts.Single(p => p.SlotId == "front-4").Flash.transform.right.y, -0.7f);
         }
 
         [UnityTest]
@@ -128,20 +161,98 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             Assert.IsTrue(_wave.CanStartWave);
             Assert.IsFalse(_wave.TryRestoreStartingDefender());
             Assert.AreEqual(ProgressLoadStatus.Loaded, new ProgressStore(_directory).Load(out var restored));
-            Assert.AreEqual(_combat.GroundDefenderId, restored.Slots.Single(s => s.Id == "front-1").Defender);
+            Assert.AreEqual(_combat.Posts.Single(p => p.SlotId == "front-1").DefenderId, restored.Slots.Single(s => s.Id == "front-1").Defender);
             Assert.IsTrue(_wave.TryStartWave());
         }
 
-        private void SavePosts(string ground, string upstairs, string third = null)
+        [UnityTest]
+        public IEnumerator LivePostAndCommanderRespondToThreeAttackers()
+        {
+            yield return VerifyLane(false);
+        }
+
+        [UnityTest]
+        public IEnumerator FourthFloorCanReachTheFrontRow()
+        {
+            SavePosts(null, null, clearUpperBalconies: true, fourth: "starter");
+            yield return VerifyLane(true);
+        }
+
+        private IEnumerator VerifyLane(bool upper)
+        {
+            yield return LoadScene();
+            var post = _combat.Posts.Single(p => p.Occupied);
+            var camera = _scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Camera>()).Single();
+            var commander = _scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Heroes.CommanderPresentation>())
+                .Single().GetComponent<SpriteRenderer>();
+            Assert.IsFalse(_wave.TryEmergencyRepair());
+            StringAssert.StartsWith("mina_command_idle", commander.sprite.name);
+            if (!upper) Capture(camera, "Shelter");
+            using var settings = new SerializedObject(_combat);
+            settings.FindProperty("_enemyHealth").intValue = 50;
+            settings.FindProperty("_enemyCount").intValue = 4;
+            settings.FindProperty("_waveTwoEnemyCount").intValue = 4;
+            settings.FindProperty("_spawnInterval").floatValue = .08f;
+            settings.FindProperty("_spawnX").floatValue = _combat.AttackSlots.Max(a => a.position.x) + 1.5f;
+            settings.FindProperty("_defenderAttackInterval").floatValue = .45f;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            Assert.IsTrue(_wave.TryStartWave());
+            yield return WaitFor(() => _combat.GetComponentsInChildren<Enemies.ZombieMovement>()
+                .Count(m => m.HasArrived) == 4 && post.Flash.enabled);
+            var walkers = _combat.GetComponentsInChildren<Enemies.ZombieMovement>();
+            foreach (var target in _combat.AttackSlots)
+                Assert.AreEqual(1, walkers.Count(w => Vector2.Distance(w.transform.position, target.position) < .001f));
+            Assert.IsTrue(_wave.TryEmergencyRepair());
+            Assert.AreEqual("mina_command_radio_01", commander.sprite.name);
+            if (upper)
+                Assert.That(post.Flash.transform.right.y, Is.InRange(-.9f, -.75f));
+            Capture(camera, upper ? "Floor4" : "Repair");
+            yield return WaitFor(() => _combat.LivingEnemyCount == 3);
+            yield return new WaitForSeconds(.35f);
+            Capture(camera, upper ? "UpperDeath" : "Death");
+            yield return WaitFor(() => _combat.AttackSlots.All(slot =>
+                walkers.Any(w => w && w.enabled && Vector2.Distance(w.transform.position, slot.position) < .001f)));
+        }
+
+        private static void Capture(Camera camera, string label)
+        {
+            var directory = Environment.GetEnvironmentVariable("SURVIVE_CAPTURE_PATH");
+            if (string.IsNullOrEmpty(directory)) return;
+            Directory.CreateDirectory(directory);
+            foreach (int width in new[] { 1280, 1600 })
+            {
+                var old = camera.targetTexture;
+                var active = RenderTexture.active;
+                var rt = RenderTexture.GetTemporary(width, 720, 24);
+                var pixels = new Texture2D(width, 720, TextureFormat.RGB24, false);
+                try
+                {
+                    camera.targetTexture = rt;
+                    camera.Render();
+                    RenderTexture.active = rt;
+                    pixels.ReadPixels(new Rect(0, 0, width, 720), 0, 0);
+                    File.WriteAllBytes(Path.Combine(directory, $"{label}-{width}.png"), pixels.EncodeToPNG());
+                }
+                finally
+                {
+                    camera.targetTexture = old;
+                    RenderTexture.active = active;
+                    RenderTexture.ReleaseTemporary(rt);
+                    UnityEngine.Object.Destroy(pixels);
+                }
+            }
+        }
+
+        private void SavePosts(string ground, string upstairs, string third = null, bool clearUpperBalconies = false, string fourth = null)
         {
             var slots = new[]
             {
                 new SlotSnapshot("front-1", true, "command", "mina", ground),
                 new SlotSnapshot("front-2", true, defender: upstairs),
-                new SlotSnapshot("front-3", third != null, defender: third),
-                new SlotSnapshot("front-4", false)
+                new SlotSnapshot("front-3", third != null || clearUpperBalconies, defender: third),
+                new SlotSnapshot("front-4", clearUpperBalconies, defender: fourth)
             };
-            new ProgressStore(_directory).Save(new ProgressSnapshot(0, 2, "kaj-relief-base", slots,
+            new ProgressStore(_directory).Save(new ProgressSnapshot(0, clearUpperBalconies ? 4 : 2, "kaj-relief-base", slots,
                 new[] { "mina", "starter", "defender-02" }, new[] { "command", "workshop", "armory" },
                 Array.Empty<string>(), Array.Empty<string>()));
         }
@@ -156,16 +267,19 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             _wave = roots.SelectMany(root => root.GetComponentsInChildren<FirstWaveController>()).Single();
 
             using var settings = new SerializedObject(_combat);
-            _groundFlash = (SpriteRenderer)settings.FindProperty("_muzzleFlash").objectReferenceValue;
-            _upstairsFlash = (SpriteRenderer)settings.FindProperty("_floor2MuzzleFlash").objectReferenceValue;
-            _upstairsMuzzle = (Transform)settings.FindProperty("_floor2WeaponMuzzle").objectReferenceValue;
-            var ground = (Heroes.Hero02Presentation)settings.FindProperty("_defenderPresentation").objectReferenceValue;
-            var upstairs = (Heroes.Hero02Presentation)settings.FindProperty("_floor2DefenderPresentation").objectReferenceValue;
-            Assert.That(ground.gameObject.activeInHierarchy, Is.EqualTo(_combat.GroundDefenderId != null));
-            Assert.That(upstairs.gameObject.activeInHierarchy, Is.EqualTo(_combat.UpstairsDefenderId != null));
+            _groundFlash = _combat.Posts.Single(p => p.SlotId == "front-1").Flash;
+            var upstairs = _combat.Posts.Single(p => p.SlotId == "front-2");
+            _upstairsFlash = upstairs.Flash;
+            _upstairsMuzzle = upstairs.Hero?.Muzzle;
+            foreach (var post in _combat.Posts)
+                Assert.AreEqual(post.DefenderId != null, post.Hero?.Muzzle.gameObject.activeInHierarchy ?? false);
+
+            Assert.AreEqual(3, _combat.AttackSlots.Count);
+            float dps = settings.FindProperty("_enemyDamage").intValue / settings.FindProperty("_enemyAttackInterval").floatValue;
+            Assert.That(dps, Is.InRange(4.5f, 5f));
 
             // Spawn within both ranges. Each occupied post can deliver one hit before the next spawn.
-            settings.FindProperty("_spawnX").floatValue = 1f;
+            settings.FindProperty("_spawnX").floatValue = _combat.AttackSlots[0].position.x;
             settings.FindProperty("_enemyHealth").intValue = 20;
             settings.FindProperty("_defenderAttackInterval").floatValue = 30f;
             settings.ApplyModifiedPropertiesWithoutUndo();

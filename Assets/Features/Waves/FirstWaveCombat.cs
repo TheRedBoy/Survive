@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Survive.Enemies;
+using Survive.Domain;
 using Survive.Heroes;
 using Survive.Shelter;
 using UnityEngine;
@@ -12,18 +13,15 @@ namespace Survive.Waves
     {
         [SerializeField] private BarricadeHealth _barricade;
         [SerializeField] private ZombieMovement _zombieTemplate;
-        [SerializeField] private Transform _defenderAimPivot;
-        [SerializeField] private Hero02Presentation _defenderPresentation;
-        [SerializeField] private Transform _floor2DefenderAimPivot;
-        [SerializeField] private Hero02Presentation _floor2DefenderPresentation;
-        [SerializeField] private Transform _weaponMuzzle;
-        [SerializeField] private SpriteRenderer _muzzleFlash;
-        [SerializeField] private Transform _floor2WeaponMuzzle;
-        [SerializeField] private SpriteRenderer _floor2MuzzleFlash;
+        private DefenderPost[] _posts = Array.Empty<DefenderPost>();
+        [SerializeField] private Transform[] _attackSlots = Array.Empty<Transform>();
+        [SerializeField, Min(.01f)] private float _queueSpacing = .52f;
+        [SerializeField] private Vector2 _bodySize = new Vector2(.42f, 1.03f);
+        [SerializeField, Range(0, 1)] private float _aimHeight = .81f;
+        [SerializeField, Range(0, 90)] private float _steepDegrees = 48f;
+        [SerializeField, Min(1)] private float _steepInterval = 1.25f;
         [SerializeField] private Sprite[] _muzzleFlashFrames = Array.Empty<Sprite>();
         [SerializeField, Min(0.01f)] private float _muzzleFlashDuration = 0.08f;
-        [SerializeField] private Vector2 _enemyAimOffset = new Vector2(0.025f, 0.62f);
-        [SerializeField] private Vector2 _enemyVisualAimOffset;
         [SerializeField] private bool _defenderEnabled = true;
         [SerializeField, Min(0.01f)] private float _defenderRange = 6f;
         [SerializeField, Min(0.01f)] private float _defenderAttackInterval = 0.45f;
@@ -34,38 +32,46 @@ namespace Survive.Waves
         [SerializeField, Min(0.01f)] private float _spawnInterval = 1.4f;
         [SerializeField, Min(1)] private int _enemyHealth = 40;
         [SerializeField, Min(0)] private int _enemyKillCoins = 20;
-        [SerializeField, Min(0.01f)] private float _enemyAttackInterval = 0.9f;
-        [SerializeField, Min(1)] private int _enemyDamage = 8;
+        [SerializeField, Min(0.01f)] private float _enemyAttackInterval = .85f;
+        [SerializeField, Min(1)] private int _enemyDamage = 4;
 
         private readonly List<Enemy> _enemies = new List<Enemy>();
         private readonly List<GameObject> _dyingClones = new List<GameObject>();
-        private DefenderPost _ground;
-        private DefenderPost _upstairs;
+        private readonly List<EnemyHurtbox> _boxes = new List<EnemyHurtbox>();
+        private BarricadeQueue _queue;
+        private int _attempt;
         private bool _running;
         private int? _attemptEnemyCount;
         private int _spawned;
         private float _spawnCooldown;
 
-        public string GroundDefenderId => _ground?.DefenderId;
-        public string UpstairsDefenderId => _upstairs?.DefenderId;
-
+        public IReadOnlyList<DefenderPost> Posts => _posts;
+        public IReadOnlyList<Transform> AttackSlots => _attackSlots;
+        public Vector2 AimOffset => Vector2.up * (_bodySize.y * _aimHeight);
+        public float Range => _defenderRange;
         public BarricadeHealth Barricade => _barricade;
         public bool SpawningFinished => _spawned >= (_attemptEnemyCount ?? _enemyCount);
         public int LivingEnemyCount => _enemies.Count;
 
         public event Action<int> EnemyKilled;
 
-        public void ConfigurePosts(string groundDefenderId, string upstairsDefenderId)
+        public void ConfigurePosts(ShelterState shelter, ShelterPresentationCatalog catalog, RoomSlotView[] rooms)
         {
-            if (_running)
-                return;
+            if (_running) return;
+            if (_posts.Length == 0)
+            {
+                var ready = new List<DefenderPost>(rooms.Length);
+                foreach (var room in rooms)
+                    if (room.PostAnchor)
+                        ready.Add(new DefenderPost(room.PostAnchor, room.Flash, room.SlotId));
+                _posts = ready.ToArray();
+            }
 
-            _ground ??= new DefenderPost(_defenderAimPivot, _defenderPresentation, _weaponMuzzle,
-                _muzzleFlash, _muzzleFlashFrames, _muzzleFlashDuration);
-            _upstairs ??= new DefenderPost(_floor2DefenderAimPivot, _floor2DefenderPresentation,
-                _floor2WeaponMuzzle, _floor2MuzzleFlash, _muzzleFlashFrames, _muzzleFlashDuration);
-            _ground.Assign(groundDefenderId);
-            _upstairs.Assign(upstairsDefenderId);
+            foreach (var post in _posts)
+            {
+                string id = shelter.GetSlot(post.SlotId).DefenderId;
+                post.Assign(id, id == null ? null : catalog.DefenderPrefab(id));
+            }
         }
 
         public void Begin()
@@ -88,11 +94,10 @@ namespace Survive.Waves
                 }
             }
             _dyingClones.Clear();
-            if (_ground == null)
-                ConfigurePosts("starter", null);
-
-            _ground.Begin(_defenderAttackInterval, _defenderDamage);
-            _upstairs.Begin(_defenderAttackInterval, _defenderDamage);
+            _attempt++;
+            _queue = new BarricadeQueue(_attackSlots.Length);
+            foreach (var post in _posts)
+                post.Begin(_defenderAttackInterval, _defenderDamage, _muzzleFlashFrames, _muzzleFlashDuration);
             _attemptEnemyCount = waveNumber <= 1 ? _enemyCount : _waveTwoEnemyCount;
             _spawned = 0;
             _spawnCooldown = 0f;
@@ -108,8 +113,8 @@ namespace Survive.Waves
             }
 
             _running = false;
-            _ground.ResetAim();
-            _upstairs.ResetAim();
+            foreach (var post in _posts)
+                post.ResetAim();
             foreach (Enemy enemy in _enemies)
             {
                 Despawn(enemy.Movement.gameObject);
@@ -127,8 +132,8 @@ namespace Survive.Waves
         private void LateUpdate()
         {
             float elapsed = Time.deltaTime;
-            _ground?.UpdateFlash(elapsed);
-            _upstairs?.UpdateFlash(elapsed);
+            foreach (var post in _posts)
+                post.UpdateFlash(elapsed);
 
             if (!_running || _barricade.IsDestroyed)
             {
@@ -143,70 +148,79 @@ namespace Survive.Waves
             }
 
             // A kill callback can stop combat and start another attempt in this same frame.
-            StarterDefenderAttack attempt = _ground.Attack;
-            TickDefender(elapsed, _ground, _defenderEnabled);
-            if (!_running || attempt != _ground.Attack)
-                return;
-
-            TickDefender(elapsed, _upstairs, true);
-            if (_running && attempt == _ground.Attack)
-                TickEnemies(elapsed, attempt);
-        }
-
-        private void TickDefender(float elapsed, DefenderPost post, bool enabled)
-        {
-            if (!post.Occupied)
-                return;
-
-            Enemy target = enabled ? FindClosestEnemy(post.AimPivot) : null;
-            post.Aim(target?.Movement.transform, _enemyAimOffset, _enemyVisualAimOffset);
-            int previousHealth = target?.Health ?? 0;
-            post.Attack.Tick(elapsed, target?.ApplyDamage);
-            if (target != null && target.Health < previousHealth)
-                post.PlayShot();
-
-            if (target != null && target.Health <= 0 && _enemies.Remove(target))
+            int attempt = _attempt;
+            RefreshHurtboxes();
+            foreach (var post in _posts)
             {
-                ShowEnemyDeath(target);
-                if (SpawningFinished && _enemies.Count == 0)
+                if (_defenderEnabled && post.Occupied)
+                    TickDefender(elapsed, post);
+                if (!_running || attempt != _attempt) return;
+            }
+
+            for (int i = 0; i < _enemies.Count; i++)
+            {
+                Enemy enemy = _enemies[i];
+                if (!enemy.Movement.HasArrived || _queue.SlotIndex(i) < 0) continue;
+                enemy.AttackCooldown -= elapsed;
+                if (enemy.AttackCooldown > 0f) continue;
+                enemy.Presentation?.PlayStrike();
+                _barricade.TakeDamage(_enemyDamage);
+                if (!_running || attempt != _attempt) return;
+                if (_barricade.IsDestroyed)
                 {
                     Stop();
+                    return;
                 }
-                else
-                {
-                    post.Aim(FindClosestEnemy(post.AimPivot)?.Movement.transform,
-                        _enemyAimOffset, _enemyVisualAimOffset);
-                }
-                EnemyKilled?.Invoke(target.KillCoins);
+                enemy.AttackCooldown += _enemyAttackInterval;
             }
         }
 
-        private void TickEnemies(float elapsed, StarterDefenderAttack attemptAttack)
+        private void RefreshHurtboxes()
         {
-            foreach (Enemy enemy in _enemies)
+            _boxes.Clear();
+            float half = _bodySize.x * .5f;
+            for (int i = 0; i < _enemies.Count; i++)
             {
-                if (!enemy.Movement.HasArrived)
-                {
-                    continue;
-                }
-
-                enemy.AttackCooldown -= elapsed;
-                if (enemy.AttackCooldown <= 0f)
-                {
-                    enemy.Presentation?.PlayStrike();
-                    _barricade.TakeDamage(_enemyDamage);
-                    if (!_running || attemptAttack != _ground.Attack)
-                    {
-                        return;
-                    }
-                    if (_barricade.IsDestroyed)
-                    {
-                        Stop();
-                        return;
-                    }
-                    enemy.AttackCooldown += _enemyAttackInterval;
-                }
+                var movement = _enemies[i].Movement;
+                var p = movement.transform.position;
+                _boxes.Add(new EnemyHurtbox(p.x - half, p.x + half, p.y, p.y + _bodySize.y,
+                    movement.HasArrived ? _queue.SlotIndex(i) : -1, aimHeight: _aimHeight));
             }
+        }
+
+        private void TickDefender(float elapsed, DefenderPost post)
+        {
+            var origin = post.ShotOrigin;
+            int index = TargetingRules.Select(origin.x, origin.y, _defenderRange, _boxes);
+            if (index < 0)
+            {
+                post.ResetAim();
+                post.Attack.Tick(elapsed, null);
+                return;
+            }
+
+            var target = _boxes[index];
+            post.Aim(new Vector2(target.AimPoint.X, target.AimPoint.Y));
+            var hit = ShotResolver.Resolve(origin.x, origin.y, index, _boxes);
+            var receiver = _enemies[hit.HitReceiver];
+            int previous = receiver.Health;
+            post.Attack.Tick(elapsed, receiver.ApplyDamage,
+                TargetingRules.IntervalMultiplier(origin.x, origin.y, target, _steepDegrees, _steepInterval));
+            if (previous == receiver.Health) return;
+            post.PlayShot();
+            if (receiver.Health > 0) return;
+
+            _enemies.RemoveAt(hit.HitReceiver);
+            _queue.RemoveAt(hit.HitReceiver);
+            ShowEnemyDeath(receiver);
+            if (SpawningFinished && _enemies.Count == 0)
+                Stop();
+            else
+            {
+                UpdateDestinations();
+                RefreshHurtboxes();
+            }
+            EnemyKilled?.Invoke(receiver.KillCoins);
         }
 
         private void ShowEnemyDeath(Enemy enemy)
@@ -226,43 +240,40 @@ namespace Survive.Waves
 
         private void Spawn()
         {
-            Transform stopPoint = _zombieTemplate.transform;
-            Vector3 position = stopPoint.position;
+            Vector3 position = _attackSlots[0].position;
             position.x = _spawnX;
-            ZombieMovement movement = Instantiate(_zombieTemplate, position, stopPoint.rotation, transform);
-            movement.SetStopPoint(stopPoint);
+            var movement = Instantiate(_zombieTemplate, position, Quaternion.identity, transform);
             movement.gameObject.SetActive(true);
             _enemies.Add(new Enemy(movement, _enemyHealth, _enemyKillCoins));
+            _queue.Add();
+            UpdateDestinations();
             _spawned++;
         }
 
-        private Enemy FindClosestEnemy(Transform aimPivot)
+        private void UpdateDestinations()
         {
-            if (!aimPivot.gameObject.activeInHierarchy)
-            {
-                return null;
-            }
+            Vector3 rear = _attackSlots[0].position;
+            foreach (Transform anchor in _attackSlots)
+                rear.x = Mathf.Max(rear.x, anchor.position.x);
 
-            Enemy closest = null;
-            float closestDistanceSquared = _defenderRange * _defenderRange;
-            foreach (Enemy enemy in _enemies)
+            for (int i = 0; i < _enemies.Count; i++)
             {
-                Vector2 aimPoint = enemy.Movement.transform.TransformPoint(_enemyAimOffset);
-                float distanceSquared = (aimPoint - (Vector2)aimPivot.position).sqrMagnitude;
-                if (distanceSquared <= closestDistanceSquared)
-                {
-                    closestDistanceSquared = distanceSquared;
-                    closest = enemy;
-                }
+                int slot = _queue.SlotIndex(i);
+                Vector3 goal = slot >= 0 ? _attackSlots[slot].position :
+                    rear + Vector3.right * ((_queue.QueueIndex(i) + 1) * _queueSpacing);
+                var enemy = _enemies[i];
+                enemy.Movement.MoveTo(goal);
+                if (enemy.Visual)
+                    enemy.Visual.sortingOrder = enemy.BaseOrder + (slot >= 0 ? slot : -1);
             }
-
-            return closest;
         }
 
         private sealed class Enemy
         {
             public readonly ZombieMovement Movement;
             public readonly WalkerPresentation Presentation;
+            public readonly SpriteRenderer Visual;
+            public readonly int BaseOrder;
             public readonly Action<int> ApplyDamage;
             public int KillCoins { get; }
             public int Health { get; private set; }
@@ -272,6 +283,8 @@ namespace Survive.Waves
             {
                 Movement = movement;
                 Presentation = movement.GetComponent<WalkerPresentation>();
+                Visual = Presentation ? Presentation.Visual : null;
+                BaseOrder = Visual ? Visual.sortingOrder : 0;
                 Health = health;
                 KillCoins = killCoins;
                 ApplyDamage = TakeDamage;
