@@ -40,8 +40,8 @@ namespace Survive.Shelter
             {
                 new SlotRules("front-1", true, 0, 1, true, "command", "mina", "starter"),
                 new SlotRules("front-2", true, floor2ClearCost, 2, false, null, null, null),
-                new SlotRules("front-3", true, 60, 3, false, null, null, null),
-                new SlotRules("front-4", true, 60, 4, false, null, null, null)
+                new SlotRules("front-3", true, 60, 3, false, null, null, null, combatPostReady: false),
+                new SlotRules("front-4", true, 60, 4, false, null, null, null, combatPostReady: false)
             },
             new[]
             {
@@ -57,6 +57,7 @@ namespace Survive.Shelter
     {
         public string Id { get; }
         public bool HasBalcony { get; }
+        public bool CombatPostReady { get; }
         public int ClearCost { get; }
         public int UnlockWave { get; }
         public bool IsFixed { get; }
@@ -65,10 +66,12 @@ namespace Survive.Shelter
         public string StartingDefender { get; }
 
         public SlotRules(string id, bool hasBalcony, int clearCost, int unlockWave,
-            bool isFixed, string startingBlueprint, string startingSpecialist, string startingDefender)
+            bool isFixed, string startingBlueprint, string startingSpecialist, string startingDefender,
+            bool combatPostReady = true)
         {
             Id = id;
             HasBalcony = hasBalcony;
+            CombatPostReady = combatPostReady;
             ClearCost = clearCost;
             UnlockWave = unlockWave;
             IsFixed = isFixed;

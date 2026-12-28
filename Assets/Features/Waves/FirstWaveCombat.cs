@@ -18,6 +18,8 @@ namespace Survive.Waves
         [SerializeField] private Hero02Presentation _floor2DefenderPresentation;
         [SerializeField] private Transform _weaponMuzzle;
         [SerializeField] private SpriteRenderer _muzzleFlash;
+        [SerializeField] private Transform _floor2WeaponMuzzle;
+        [SerializeField] private SpriteRenderer _floor2MuzzleFlash;
         [SerializeField] private Sprite[] _muzzleFlashFrames = Array.Empty<Sprite>();
         [SerializeField, Min(0.01f)] private float _muzzleFlashDuration = 0.08f;
         [SerializeField] private Vector2 _enemyAimOffset = new Vector2(0.025f, 0.62f);
@@ -37,16 +39,15 @@ namespace Survive.Waves
 
         private readonly List<Enemy> _enemies = new List<Enemy>();
         private readonly List<GameObject> _dyingClones = new List<GameObject>();
-        private StarterDefenderAttack _defenderAttack;
-        private StarterDefenderAttack _floor2DefenderAttack;
-        private Quaternion _idleAimRotation;
-        private Quaternion _floor2IdleAimRotation;
-        private bool _floor2DefenderAssigned;
+        private DefenderPost _ground;
+        private DefenderPost _upstairs;
         private bool _running;
         private int? _attemptEnemyCount;
         private int _spawned;
         private float _spawnCooldown;
-        private float _muzzleFlashRemaining;
+
+        public string GroundDefenderId => _ground?.DefenderId;
+        public string UpstairsDefenderId => _upstairs?.DefenderId;
 
         public BarricadeHealth Barricade => _barricade;
         public bool SpawningFinished => _spawned >= (_attemptEnemyCount ?? _enemyCount);
@@ -54,17 +55,17 @@ namespace Survive.Waves
 
         public event Action<int> EnemyKilled;
 
-        public void SetFloor2DefenderAssigned(bool assigned)
+        public void ConfigurePosts(string groundDefenderId, string upstairsDefenderId)
         {
-            _floor2DefenderAssigned = assigned;
-            if (_floor2DefenderPresentation != null)
-            {
-                _floor2DefenderPresentation.gameObject.SetActive(assigned);
-            }
-            else if (_floor2DefenderAimPivot != null)
-            {
-                _floor2DefenderAimPivot.gameObject.SetActive(assigned);
-            }
+            if (_running)
+                return;
+
+            _ground ??= new DefenderPost(_defenderAimPivot, _defenderPresentation, _weaponMuzzle,
+                _muzzleFlash, _muzzleFlashFrames, _muzzleFlashDuration);
+            _upstairs ??= new DefenderPost(_floor2DefenderAimPivot, _floor2DefenderPresentation,
+                _floor2WeaponMuzzle, _floor2MuzzleFlash, _muzzleFlashFrames, _muzzleFlashDuration);
+            _ground.Assign(groundDefenderId);
+            _upstairs.Assign(upstairsDefenderId);
         }
 
         public void Begin()
@@ -87,20 +88,11 @@ namespace Survive.Waves
                 }
             }
             _dyingClones.Clear();
-            _defenderPresentation?.ResetPose();
-            if (_floor2DefenderAssigned && _floor2DefenderPresentation != null &&
-                _floor2DefenderPresentation.gameObject.activeInHierarchy)
-            {
-                _floor2DefenderPresentation.ResetPose();
-            }
-            ClearMuzzleFlash();
-            _defenderAttack = new StarterDefenderAttack(_defenderAttackInterval, _defenderDamage);
-            if (_floor2DefenderAimPivot != null)
-            {
-                _floor2DefenderAttack = new StarterDefenderAttack(_defenderAttackInterval, _defenderDamage);
-                _floor2IdleAimRotation = _floor2DefenderAimPivot.localRotation;
-            }
-            _idleAimRotation = _defenderAimPivot.localRotation;
+            if (_ground == null)
+                ConfigurePosts("starter", null);
+
+            _ground.Begin(_defenderAttackInterval, _defenderDamage);
+            _upstairs.Begin(_defenderAttackInterval, _defenderDamage);
             _attemptEnemyCount = waveNumber <= 1 ? _enemyCount : _waveTwoEnemyCount;
             _spawned = 0;
             _spawnCooldown = 0f;
@@ -116,11 +108,8 @@ namespace Survive.Waves
             }
 
             _running = false;
-            SetAim(null, _defenderAimPivot, _defenderPresentation, _idleAimRotation);
-            if (_floor2DefenderAimPivot != null)
-            {
-                SetAim(null, _floor2DefenderAimPivot, _floor2DefenderPresentation, _floor2IdleAimRotation);
-            }
+            _ground.ResetAim();
+            _upstairs.ResetAim();
             foreach (Enemy enemy in _enemies)
             {
                 Despawn(enemy.Movement.gameObject);
@@ -138,7 +127,8 @@ namespace Survive.Waves
         private void LateUpdate()
         {
             float elapsed = Time.deltaTime;
-            UpdateMuzzleFlash(elapsed);
+            _ground?.UpdateFlash(elapsed);
+            _upstairs?.UpdateFlash(elapsed);
 
             if (!_running || _barricade.IsDestroyed)
             {
@@ -152,42 +142,29 @@ namespace Survive.Waves
                 _spawnCooldown += _spawnInterval;
             }
 
-            StarterDefenderAttack attack = _defenderAttack;
-            TickDefender(elapsed, attack, _defenderAimPivot, _defenderPresentation,
-                _idleAimRotation, _defenderEnabled, true);
-            if (!_running || attack != _defenderAttack)
-            {
+            // A kill callback can stop combat and start another attempt in this same frame.
+            StarterDefenderAttack attempt = _ground.Attack;
+            TickDefender(elapsed, _ground, _defenderEnabled);
+            if (!_running || attempt != _ground.Attack)
                 return;
-            }
 
-            if (_floor2DefenderAssigned && _floor2DefenderAimPivot != null)
-            {
-                TickDefender(elapsed, _floor2DefenderAttack, _floor2DefenderAimPivot,
-                    _floor2DefenderPresentation, _floor2IdleAimRotation, true, false);
-                if (!_running || attack != _defenderAttack)
-                {
-                    return;
-                }
-            }
-
-            TickEnemies(elapsed, attack);
+            TickDefender(elapsed, _upstairs, true);
+            if (_running && attempt == _ground.Attack)
+                TickEnemies(elapsed, attempt);
         }
 
-        private void TickDefender(float elapsed, StarterDefenderAttack attack, Transform aimPivot,
-            Hero02Presentation presentation, Quaternion idleRotation, bool enabled, bool showMuzzleFlash)
+        private void TickDefender(float elapsed, DefenderPost post, bool enabled)
         {
-            Enemy target = enabled ? FindClosestEnemy(aimPivot) : null;
-            SetAim(target, aimPivot, presentation, idleRotation);
+            if (!post.Occupied)
+                return;
+
+            Enemy target = enabled ? FindClosestEnemy(post.AimPivot) : null;
+            post.Aim(target?.Movement.transform, _enemyAimOffset, _enemyVisualAimOffset);
             int previousHealth = target?.Health ?? 0;
-            attack.Tick(elapsed, target?.ApplyDamage);
+            post.Attack.Tick(elapsed, target?.ApplyDamage);
             if (target != null && target.Health < previousHealth)
-            {
-                presentation?.PlayShot();
-                if (showMuzzleFlash)
-                {
-                    ShowMuzzleFlash();
-                }
-            }
+                post.PlayShot();
+
             if (target != null && target.Health <= 0 && _enemies.Remove(target))
             {
                 ShowEnemyDeath(target);
@@ -197,7 +174,8 @@ namespace Survive.Waves
                 }
                 else
                 {
-                    SetAim(FindClosestEnemy(aimPivot), aimPivot, presentation, idleRotation);
+                    post.Aim(FindClosestEnemy(post.AimPivot)?.Movement.transform,
+                        _enemyAimOffset, _enemyVisualAimOffset);
                 }
                 EnemyKilled?.Invoke(target.KillCoins);
             }
@@ -217,7 +195,7 @@ namespace Survive.Waves
                 {
                     enemy.Presentation?.PlayStrike();
                     _barricade.TakeDamage(_enemyDamage);
-                    if (!_running || attemptAttack != _defenderAttack)
+                    if (!_running || attemptAttack != _ground.Attack)
                     {
                         return;
                     }
@@ -228,54 +206,6 @@ namespace Survive.Waves
                     }
                     enemy.AttackCooldown += _enemyAttackInterval;
                 }
-            }
-        }
-
-        private void ShowMuzzleFlash()
-        {
-            if (_muzzleFlash == null || _weaponMuzzle == null)
-            {
-                return;
-            }
-
-            _muzzleFlash.transform.SetPositionAndRotation(_weaponMuzzle.position, _weaponMuzzle.rotation);
-            if (_muzzleFlashFrames.Length > 0)
-            {
-                _muzzleFlash.sprite = _muzzleFlashFrames[0];
-            }
-            _muzzleFlash.enabled = true;
-            _muzzleFlashRemaining = _muzzleFlashDuration;
-        }
-
-        private void UpdateMuzzleFlash(float elapsed)
-        {
-            if (_muzzleFlashRemaining <= 0f)
-            {
-                return;
-            }
-
-            _muzzleFlashRemaining -= elapsed;
-            if (_muzzleFlashRemaining <= 0f)
-            {
-                ClearMuzzleFlash();
-            }
-            else if (_muzzleFlashFrames.Length > 1 && _muzzleFlash != null)
-            {
-                float progress = 1f - _muzzleFlashRemaining / _muzzleFlashDuration;
-                int frame = Mathf.Min((int)(progress * _muzzleFlashFrames.Length), _muzzleFlashFrames.Length - 1);
-                if (_muzzleFlash.sprite != _muzzleFlashFrames[frame])
-                {
-                    _muzzleFlash.sprite = _muzzleFlashFrames[frame];
-                }
-            }
-        }
-
-        private void ClearMuzzleFlash()
-        {
-            _muzzleFlashRemaining = 0f;
-            if (_muzzleFlash != null)
-            {
-                _muzzleFlash.enabled = false;
             }
         }
 
@@ -327,36 +257,6 @@ namespace Survive.Waves
             }
 
             return closest;
-        }
-
-        private void SetAim(Enemy target, Transform aimPivot, Hero02Presentation presentation,
-            Quaternion idleRotation)
-        {
-            presentation?.SetAiming(target != null);
-            if (target == null)
-            {
-                aimPivot.localRotation = idleRotation;
-                if (presentation != null)
-                {
-                    presentation.AimPivot.localRotation = Quaternion.identity;
-                }
-                return;
-            }
-
-            PointTowards(aimPivot, target.Movement.transform.TransformPoint(_enemyAimOffset));
-            if (presentation != null)
-            {
-                // The raised post and mounted weapon change the visible ray without moving the combat range origin.
-                PointTowards(presentation.AimPivot,
-                    target.Movement.transform.TransformPoint(_enemyVisualAimOffset));
-            }
-        }
-
-        private static void PointTowards(Transform pivot, Vector2 targetPoint)
-        {
-            Vector2 direction = targetPoint - (Vector2)pivot.position;
-            float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-            pivot.rotation = Quaternion.Euler(0f, 0f, angle);
         }
 
         private sealed class Enemy

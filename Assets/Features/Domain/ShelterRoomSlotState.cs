@@ -14,12 +14,13 @@ namespace Survive.Shelter
             _clearance = new ShelterRoomState(saved.Cleared);
             BlueprintId = saved.Blueprint;
             SpecialistId = saved.Specialist;
-            DefenderId = saved.Defender;
+            DefenderId = CanAssignDefender ? saved.Defender : null;
         }
 
         public SlotRules Definition { get; }
         public bool IsCleared => _clearance.IsCleared;
         public bool HasUsableBalcony => IsCleared && Definition.HasBalcony;
+        public bool CanAssignDefender => HasUsableBalcony && Definition.CombatPostReady;
         public RoomStatus Status => !IsCleared ? RoomStatus.Blocked :
             BlueprintId == null ? RoomStatus.Empty : RoomStatus.Built;
         public string BlueprintId { get; internal set; }

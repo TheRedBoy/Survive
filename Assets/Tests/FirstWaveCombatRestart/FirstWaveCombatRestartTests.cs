@@ -104,7 +104,7 @@ namespace Survive.Tests.FirstWaveCombatRestart
         {
             Transform floor2Aim = AddFloor2Post();
             SetField(_combat, "_enemyHealth", 20);
-            _combat.SetFloor2DefenderAssigned(false);
+            _combat.ConfigurePosts("starter", null);
             Assert.That(floor2Aim.gameObject.activeSelf, Is.False);
 
             _combat.Begin();
@@ -114,7 +114,7 @@ namespace Survive.Tests.FirstWaveCombatRestart
 
             SetField(_combat, "_enemyCount", 2);
             SetField(_barricade, "_maxHealth", 8);
-            _combat.SetFloor2DefenderAssigned(true);
+            _combat.ConfigurePosts("starter", "defender-02");
             Assert.That(floor2Aim.gameObject.activeSelf, Is.True);
             _combat.Begin();
             yield return Until(() => _barricade.IsDestroyed);
@@ -133,7 +133,7 @@ namespace Survive.Tests.FirstWaveCombatRestart
             SetField(_combat, "_enemyCount", 2);
             SetField(_combat, "_enemyHealth", 10);
             SetField(_combat, "_spawnInterval", 30f);
-            _combat.SetFloor2DefenderAssigned(true);
+            _combat.ConfigurePosts("starter", "defender-02");
 
             _combat.Begin();
             yield return Until(() => _rewards.Count > 0);

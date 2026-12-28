@@ -84,6 +84,14 @@ namespace Survive.Shelter
         public bool TryAssignSpecialist(string slotId, string heroId, bool reassign = false) =>
             TryAssign(slotId, heroId, true, reassign);
 
+        internal bool IsAssigned(string heroId)
+        {
+            foreach (var slot in _shelter.Slots)
+                if (slot.DefenderId == heroId || slot.SpecialistId == heroId)
+                    return true;
+            return false;
+        }
+
         private bool TryAssign(string slotId, string heroId, bool specialist, bool reassign)
         {
             var target = _shelter.GetSlot(slotId);
@@ -92,7 +100,7 @@ namespace Survive.Shelter
 
             if (specialist
                 ? target.Definition.IsFixed || target.Status != RoomStatus.Built || target.SpecialistId != null
-                : !target.HasUsableBalcony || target.DefenderId != null)
+                : !target.CanAssignDefender || target.DefenderId != null)
                 return false;
 
             var source = _shelter.Slots.FirstOrDefault(s => s.DefenderId == heroId || s.SpecialistId == heroId);

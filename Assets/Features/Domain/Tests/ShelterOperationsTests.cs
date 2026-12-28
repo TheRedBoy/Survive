@@ -78,6 +78,19 @@ namespace Survive.Shelter.Tests
             Assert.That(run.Balance, Is.EqualTo(39));
         }
 
+        [TestCase("front-3")]
+        [TestCase("front-4")]
+        public void ClearedBalconiesWithoutRigsAllowOnlySpecialists(string id)
+        {
+            var run = new RunProgression(100, 4, true, 25);
+            Assert.IsTrue(run.TryClearRoom(id));
+            Assert.IsTrue(run.Shelter.GetSlot(id).HasUsableBalcony);
+            Assert.IsFalse(run.TryAssignDefender(id, "starter", reassign: true));
+            Assert.AreEqual("starter", run.Shelter.GetSlot("front-1").DefenderId);
+            Assert.IsTrue(run.TryBuild(id, "workshop"));
+            Assert.IsTrue(run.TryAssignSpecialist(id, "starter", reassign: true));
+        }
+
         [Test]
         public void NightLocksAllShelterOperations()
         {

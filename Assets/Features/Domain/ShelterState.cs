@@ -17,12 +17,16 @@ namespace Survive.Shelter
             foreach (SlotRules definition in rules.Slots)
             {
                 SlotSnapshot slot = saved.Slots.Single(s => s.Id == definition.Id);
-                slots.Add(new ShelterRoomSlotState(definition, slot));
+                var room = new ShelterRoomSlotState(definition, slot);
+                if (slot.Defender != null && room.DefenderId == null)
+                    ReleasedDefenderOnLoad = true;
+                slots.Add(room);
             }
 
             Slots = slots.AsReadOnly();
         }
 
+        public bool ReleasedDefenderOnLoad { get; }
         public ShelterRules Rules { get; }
         public IReadOnlyList<ShelterRoomSlotState> Slots { get; }
 

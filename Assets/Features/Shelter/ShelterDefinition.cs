@@ -28,6 +28,7 @@ namespace Survive.Shelter
         {
             [SerializeField] private string _id = "";
             [SerializeField] private bool _hasBalcony = true;
+            [SerializeField] private bool _combatPostReady = false;
             [SerializeField, Min(0)] private int _clearCost = 60;
             [SerializeField, Min(1)] private int _unlockWave = 1;
             [SerializeField] private bool _fixed = false;
@@ -36,7 +37,7 @@ namespace Survive.Shelter
             [SerializeField] private HeroDefinition _startingDefender = null;
 
             public SlotRules CreateRules() => new SlotRules(_id, _hasBalcony, _clearCost, _unlockWave,
-                _fixed, _startingBlueprint?.Id, _startingSpecialist?.Id, _startingDefender?.Id);
+                _fixed, _startingBlueprint?.Id, _startingSpecialist?.Id, _startingDefender?.Id, _combatPostReady);
         }
     }
 }

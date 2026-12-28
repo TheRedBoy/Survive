@@ -151,7 +151,9 @@ namespace Survive.Waves
 #endif
             _progression = new RunProgression(saved ?? rules.CreateStartingSnapshot(_initialSupplies), rules, _waveClearBonus,
                 new GeneratorPower(_generatorCapacity, _generatorStartingCharge, _generatorFillRatePerSecond));
-            _combat.SetFloor2DefenderAssigned(IsFloor2DefenderAssigned);
+            BindPosts();
+            if (_progression.Shelter.ReleasedDefenderOnLoad)
+                _loadMessage = "\nUpper post offline. Defender returned to roster.";
             ApplyRoomVisuals();
             ApplyBarbedWire();
             if (HasBarbedWire)
@@ -311,10 +313,16 @@ namespace Survive.Waves
                 return false;
             }
 
-            _combat.SetFloor2DefenderAssigned(IsFloor2DefenderAssigned);
+            BindPosts();
             SaveProgress();
             _refreshStatus = true;
             return true;
+        }
+
+        private void BindPosts()
+        {
+            _combat.ConfigurePosts(_progression.Shelter.GetSlot("front-1").DefenderId,
+                _progression.Shelter.GetSlot(Floor2Id).DefenderId);
         }
 
         private void ApplyRoomVisuals()
@@ -417,7 +425,8 @@ namespace Survive.Waves
             {
                 bool active = State == WaveState.Active;
                 bool showBarbedWire = !active && !HasBarbedWire;
-                bool showDefenderAction = !active && IsRoomCleared && !IsFloor2DefenderAssigned;
+                bool showDefenderAction = !active && IsRoomCleared && !IsFloor2DefenderAssigned
+                    && (!HasHiredFloor2Defender || _progression.IsSecondDefenderAvailable);
                 if (showDefenderAction && _displayedHireCost != _floor2DefenderCost)
                 {
                     _displayedHireCost = _floor2DefenderCost;
