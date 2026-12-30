@@ -9,6 +9,9 @@ namespace Survive.Shelter
         [SerializeField] private SpriteRenderer _silhouette;
         [SerializeField] private RoomSlotView[] _rooms;
         [SerializeField] private CommanderPresentation _commander;
+        [SerializeField] private Vector2 _spotlightLamp = new Vector2(-2.92f, 3f);
+
+        public Vector3 SpotlightLamp => transform.TransformPoint(_spotlightLamp);
 
         public Bounds Bounds => _silhouette.bounds;
         public RoomSlotView[] Rooms => _rooms;

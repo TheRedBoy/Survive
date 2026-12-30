@@ -559,7 +559,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             Assert.That(artBounds.min.x, Is.GreaterThan(pivot.position.x));
             Assert.That(artBounds.max.x, Is.LessThan(target.x));
             Assert.That(ClosestShotClearance(expected, pivot.position, target), Is.GreaterThan(0.02f),
-                "The closest shot should clear the top edge of the barricade.");
+                "The closest shot should clear the solid wedge below the open spikes.");
         }
 
         [UnityTest]
@@ -708,9 +708,11 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                 Assert.That(texture.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(renderer.sprite))), Is.True);
                 Color32[] pixels = texture.GetPixels32();
                 float clearance = float.PositiveInfinity;
+                // Top of the wood slats or steel crossbar measured from the source image bottom.
+                int wedgeHeight = renderer.sprite.name == "barricade_ch1_tier01" ? 217 : 220;
                 for (int x = 0; x < texture.width; x++)
                 {
-                    for (int y = texture.height - 1; y >= 0; y--)
+                    for (int y = wedgeHeight - 1; y >= 0; y--)
                     {
                         if (pixels[y * texture.width + x].a < 128)
                         {
@@ -829,9 +831,10 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             yield return WaitFor(() => Balance == 20 && Power >= 20, "Power should regenerate by the first kill.");
             int beforeRepair = Power;
             int beforeHealth = BarricadeHealth;
-            Assert.That(_wave.TryEmergencyRepair(), Is.True);
-            Assert.That(BarricadeHealth, Is.EqualTo(beforeHealth + 25));
-            Assert.That(Power, Is.EqualTo(beforeRepair - 20));
+            Assert.That(_wave.RepairRemaining, Is.GreaterThan(0));
+            Assert.That(_wave.TryEmergencyRepair(), Is.False, "Power alone cannot bypass the repair cooldown.");
+            Assert.That(BarricadeHealth, Is.EqualTo(beforeHealth));
+            Assert.That(Power, Is.EqualTo(beforeRepair));
             Assert.That(Balance, Is.EqualTo(20));
 
             yield return UnloadScene();

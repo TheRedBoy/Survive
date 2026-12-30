@@ -1,0 +1,269 @@
+#if UNITY_EDITOR
+using System.Collections;
+using System.Collections.Generic;
+using NUnit.Framework;
+using Survive.Enemies;
+using Survive.Heroes;
+using Survive.Persistence;
+using Survive.Waves;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace Survive.Menus.Tests
+{
+    public sealed class NightCommandsTests
+    {
+        private IsolatedShelterSave _save;
+        private KajDesk _desk;
+        private FirstWaveController _game;
+        private NightCommands _commands;
+        private FirstWaveCombat Combat => _game.Combat;
+        private Vector2 Defender => Combat.Posts[0].ShotOrigin;
+
+        [UnitySetUp]
+        public IEnumerator Open()
+        {
+            _save = new IsolatedShelterSave();
+            _save.Store.Save(new ProgressSnapshot(120, 1, new[] { "floor-2" }));
+            yield return SceneManager.LoadSceneAsync("ShelterDefense");
+            yield return null;
+            _desk = Object.FindObjectOfType<KajDesk>();
+            _game = _desk.Game;
+            _commands = _desk.GetComponent<NightCommands>();
+            Assert.IsNotNull(_commands);
+            var canvas = _desk.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = _desk.World;
+            canvas.planeDistance = 1;
+        }
+
+        [UnityTearDown]
+        public IEnumerator Close()
+        {
+            Time.timeScale = 1;
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            _save.Dispose();
+        }
+
+        private void StartWave(int count, float spawn, int health)
+        {
+            using var config = new SerializedObject(Combat);
+            config.FindProperty("_enemyCount").intValue = count;
+            config.FindProperty("_spawnInterval").floatValue = .24f;
+            config.FindProperty("_spawnX").floatValue = spawn;
+            config.FindProperty("_enemyHealth").intValue = health;
+            config.ApplyModifiedPropertiesWithoutUndo();
+            _desk.Launch.Button.onClick.Invoke();
+            Assert.AreEqual(WaveState.Active, _game.State);
+        }
+
+        private void TapWorld(Vector2 position)
+        {
+            Canvas.ForceUpdateCanvases();
+            _desk.World.Render();
+            var e = new PointerEventData(EventSystem.current) { position = _desk.World.WorldToScreenPoint(position) };
+            var hits = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(e, hits);
+            var street = GameObject.Find("Street input").GetComponent<UnityEngine.UI.Image>();
+            Assert.IsTrue(street.raycastTarget && street.Raycast(e.position, _desk.World));
+            Assert.IsTrue(RectTransformUtility.RectangleContainsScreenPoint(street.rectTransform, e.position, _desk.World));
+            // uGUI rejects all displays when the batch Editor has no active Game view.
+            if (Display.activeEditorGameViewTarget == _desk.World.targetDisplay)
+                Assert.IsNotEmpty(hits, $"Display {Display.RelativeMouseAt(e.position)}, target {Display.activeEditorGameViewTarget}");
+            var surface = hits.Count == 0 ? street.gameObject : hits[0].gameObject;
+            var target = ExecuteEvents.ExecuteHierarchy(surface, e, ExecuteEvents.pointerClickHandler);
+            Assert.AreSame(_commands.gameObject, target, surface.name);
+        }
+
+        [UnityTest]
+        public IEnumerator ClearAndBlockedShotsUseTheSameImpactAsCombat()
+        {
+            StartWave(4, 4.5f, 500);
+            yield return new WaitForSeconds(1.25f);
+            TapWorld(Defender);
+            yield return new WaitForSecondsRealtime(.25f);
+            Assert.AreEqual(.4f, Time.timeScale, .001f);
+            var ray = GameObject.Find("Sightline").GetComponent<LineRenderer>();
+            var marker = GameObject.Find("First impact").GetComponent<LineRenderer>();
+            Assert.IsTrue(ray.enabled);
+            Assert.Greater(ray.startColor.g, ray.startColor.r);
+            Assert.IsFalse(marker.enabled);
+            yield return Capture("Clear");
+            _commands.Tap(Combat.EnemyAim(3));
+            Assert.IsTrue(Combat.Posts[0].ManualTargetId.HasValue);
+            Assert.AreEqual(1, Time.timeScale);
+            _commands.Tap(Defender);
+            yield return new WaitForSecondsRealtime(.21f);
+            Assert.IsTrue(Combat.TrySightline(0, out _, out _, out var hit, out bool blocked));
+            Assert.IsTrue(blocked);
+            Assert.Greater(ray.startColor.r, ray.startColor.g);
+            Assert.IsTrue(marker.enabled);
+            Assert.AreEqual(hit.ImpactX, marker.GetPosition(2).x + .12f, .08f);
+            yield return Capture("Blocked");
+            _commands.Tap(Defender);
+            Assert.IsFalse(Combat.Posts[0].ManualTargetId.HasValue);
+            Assert.AreEqual(1, Time.timeScale);
+        }
+
+        [UnityTest]
+        public IEnumerator SelectionResetsOnSkyPauseDefeatAndDestroy()
+        {
+            StartWave(1, 5, 500);
+            yield return new WaitForSeconds(.4f);
+            for (int step = 0; step < 3; step++)
+            {
+                _commands.Tap(Defender);
+                yield return new WaitForSecondsRealtime(.2f);
+                Assert.AreEqual(.4f, Time.timeScale, .001f);
+                if (step == 0) _commands.Tap(new Vector2(3, 3));
+                if (step == 1) _commands.SendMessage("OnApplicationPause", true);
+                if (step == 2) Combat.Barricade.TakeDamage(int.MaxValue);
+                yield return null;
+                yield return null;
+                Assert.AreEqual(1f, Time.timeScale);
+            }
+            Assert.AreEqual(WaveState.Defeat, _game.State);
+            StartWave(1, 6, 500);
+            _commands.Tap(Defender);
+            yield return new WaitForSecondsRealtime(.25f);
+            Assert.AreEqual(.4f, Time.timeScale, .001f);
+            Object.Destroy(_commands);
+            yield return null;
+            Assert.AreEqual(1f, Time.timeScale);
+        }
+
+        [UnityTest]
+        public IEnumerator InputCanCancelAndMoveALockedDefenderToAnEmptyBalcony()
+        {
+            StartWave(1, 4, 500);
+            yield return new WaitForSeconds(.7f);
+            TapWorld(Defender);
+            yield return new WaitForSecondsRealtime(.2f);
+            GameObject.Find("Cancel command").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.AreEqual(-1, _commands.SelectedFloor);
+            TapWorld(Defender);
+            TapWorld(Combat.EnemyAim(0));
+            int? target = Combat.Posts[0].ManualTargetId;
+            Assert.IsTrue(target.HasValue);
+            TapWorld(Defender);
+            int power = _game.CurrentPower;
+            TapWorld(_game.RoomBounds(1).center);
+            Assert.AreEqual(power, _game.CurrentPower);
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.IsTrue(Combat.Posts[1].InTransit);
+            Assert.IsFalse(Combat.Posts[0].Occupied);
+            yield return new WaitForSeconds(1.6f);
+            Assert.IsFalse(Combat.Posts[1].InTransit);
+            Assert.AreEqual(target, Combat.Posts[1].ManualTargetId);
+            Assert.AreEqual("starter", _game.Shelter.GetSlot("front-1").DefenderId);
+        }
+
+        [UnityTest]
+        public IEnumerator VictoryRestoresClock()
+        {
+            StartWave(1, 5, 1);
+            _commands.Tap(Defender);
+            yield return new WaitForSecondsRealtime(.2f);
+            Assert.AreEqual(.4f, Time.timeScale, .001f);
+            float deadline = Time.realtimeSinceStartup + 10;
+            while (_game.State == WaveState.Active)
+            {
+                Assert.Less(Time.realtimeSinceStartup, deadline);
+                yield return null;
+            }
+            yield return null;
+            Assert.AreEqual(WaveState.Victory, _game.State);
+            Assert.AreEqual(1f, Time.timeScale);
+        }
+
+        [UnityTest]
+        public IEnumerator StreetLightSlowsApproachingWalkerAndCallsMina([ValueSource(nameof(Modes))] bool drag)
+        {
+            StartWave(4, drag ? 7 : 12, 500);
+            yield return new WaitForSeconds(drag ? 1f : 3.25f);
+            var walker = Combat.GetComponentInChildren<ZombieMovement>();
+            Vector2 point = walker.transform.position;
+            if (!drag)
+            {
+                Combat.Barricade.TakeDamage(40);
+                yield return null;
+                _desk.Repair.Button.onClick.Invoke();
+                Assert.Greater(_game.RepairRemaining, 0);
+                point = walker.transform.position;
+            }
+            int power = _game.CurrentPower;
+            if (drag)
+            {
+                var input = _desk.Spotlight.Button.GetComponent<SpotlightDrag>();
+                var e = new PointerEventData(EventSystem.current) { position = _desk.World.WorldToScreenPoint(point) };
+                input.OnBeginDrag(e);
+                Assert.IsTrue(_commands.Placing);
+                input.OnEndDrag(e);
+            }
+            else
+            {
+                _desk.Spotlight.Button.onClick.Invoke();
+                TapWorld(point);
+            }
+            Assert.AreEqual(power - 30, _game.CurrentPower);
+            Assert.IsFalse(_game.CanSpotlight);
+            var mina = Object.FindObjectOfType<CommanderPresentation>().GetComponent<SpriteRenderer>();
+            StringAssert.StartsWith("mina_command_radio", mina.sprite.name);
+            float start = Time.time;
+            yield return new WaitForSeconds(.18f);
+            Assert.AreEqual(2.3f * .35f, (point.x - walker.transform.position.x) / (Time.time - start), .17f);
+            Assert.IsFalse(_desk.Spotlight.Button.interactable);
+            var beam = GameObject.Find("Night indicators").GetComponent<MeshFilter>().sharedMesh;
+            var vertices = beam.vertices;
+            var span = GameObject.Find("Street span").GetComponent<LineRenderer>();
+            var lamp = _game.Shell.SpotlightLamp;
+            var axis = (span.GetPosition(1) + span.GetPosition(2)) * .5f - lamp;
+            var aperture = (lamp - vertices[0]) * 2f;
+            Assert.That(aperture.magnitude, Is.EqualTo(.30f).Within(.001f));
+            Assert.That(Vector3.Dot(aperture, axis.normalized), Is.EqualTo(0f).Within(.001f));
+            int opposite = System.Array.FindIndex(vertices, v => Vector3.Distance(v, lamp + aperture * .5f) < .001f);
+            Assert.Greater(opposite, 0);
+            for (int side = 0; side < 2; side++)
+            {
+                int first = side * opposite;
+                var edge = span.GetPosition(side + 1) - vertices[first];
+                for (int i = first + opposite + 1; i < vertices.Length - (opposite + 1); i += opposite + 1)
+                    Assert.Less(Vector3.Cross(edge.normalized, vertices[i] - vertices[first]).magnitude, .001f);
+            }
+            if (!drag) yield return Capture("Spotlight");
+        }
+
+        private static readonly bool[] Modes = { false, true };
+
+        private IEnumerator Capture(string label)
+        {
+            string folder = System.Environment.GetEnvironmentVariable("SURVIVE_CAPTURE_PATH");
+            if (string.IsNullOrEmpty(folder)) yield break;
+            var canvas = _desk.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = _desk.World;
+            canvas.planeDistance = 1;
+            foreach (int width in new[] { 1280, 1600 })
+            {
+                var rt = RenderTexture.GetTemporary(width, 720, 24);
+                try
+                {
+                    _desk.World.targetTexture = rt;
+                    yield return null;
+                    yield return null;
+                    DesignPreviewUITests.Capture(_desk, rt, label, folder);
+                }
+                finally
+                {
+                    _desk.World.targetTexture = null;
+                    RenderTexture.ReleaseTemporary(rt);
+                }
+            }
+        }
+    }
+}
+#endif

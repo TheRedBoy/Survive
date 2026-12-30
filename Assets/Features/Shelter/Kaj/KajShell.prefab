@@ -875,6 +875,7 @@ MonoBehaviour:
   - {fileID: 2971499810112761459}
   - {fileID: 2971499810112761667}
   _commander: {fileID: 2971499808582059400}
+  _spotlightLamp: {x: -2.92, y: 3}
 --- !u!1 &2971499810112760995
 GameObject:
   m_ObjectHideFlags: 0

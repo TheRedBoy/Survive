@@ -15,6 +15,51 @@ namespace Survive.Tests.RunProgression
         }
 
         [Test]
+        public void SpotlightSlowsOnlyInsideSpanAndSpendsOncePerCooldown()
+        {
+            var abilities = _run.Abilities;
+            bool Cast() => abilities.TrySpotlight(5f, 30, 4, 10, 2.2f, .65f);
+            Assert.IsFalse(Cast());
+            Assert.IsTrue(_run.TryStartAttempt());
+            Assert.IsFalse(Cast());
+            _run.Tick(10);
+            Assert.IsTrue(Cast());
+            Assert.AreEqual(70, _run.CurrentPower);
+            Assert.AreEqual(10f, abilities.SpotlightRemaining);
+            Assert.AreEqual(4f, abilities.ActiveRemaining);
+            foreach (float x in new[] { 2.81f, 5f, 7.19f })
+                Assert.AreEqual(.35f, abilities.SpeedMultiplier(x), .0001f);
+            foreach (float x in new[] { 2.79f, 2.8f, 7.2f, 7.21f })
+                Assert.AreEqual(1f, abilities.SpeedMultiplier(x));
+            _run.Tick(4);
+            Assert.AreEqual(1f, abilities.SpeedMultiplier(5));
+            Assert.IsFalse(Cast());
+            Assert.AreEqual(100, _run.CurrentPower);
+            _run.Tick(6);
+            Assert.IsTrue(Cast());
+            Assert.IsTrue(_run.TryResolveAttempt(false, 1, true));
+            Assert.AreEqual(1f, abilities.SpeedMultiplier(5));
+            Assert.AreEqual(0, abilities.SpotlightRemaining);
+        }
+
+        [Test]
+        public void RepairCooldownIsIndependentOfChargeAndSpotlight()
+        {
+            var abilities = _run.Abilities;
+            Assert.IsTrue(_run.TryStartAttempt());
+            Assert.IsFalse(abilities.TryRepair(false, 20, 12));
+            Assert.IsTrue(abilities.TryRepair(true, 20, 12));
+            Assert.AreEqual(5, _run.CurrentPower);
+            _run.Tick(11);
+            Assert.IsTrue(abilities.TrySpotlight(1, 30, 4, 10, 2.2f, .65f));
+            Assert.IsFalse(abilities.TryRepair(true, 20, 12));
+            Assert.AreEqual(63, _run.CurrentPower);
+            _run.Tick(1);
+            Assert.IsTrue(abilities.TryRepair(true, 20, 12));
+            Assert.AreEqual(51, _run.CurrentPower);
+        }
+
+        [Test]
         public void AttemptsOnlyStartExplicitlyAndResolveAfterCombat()
         {
             Assert.That(State, Is.EqualTo(WaveState.Ready));

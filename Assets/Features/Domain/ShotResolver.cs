@@ -7,11 +7,17 @@ namespace Survive.Domain
     {
         public int HitReceiver { get; }
         public bool HitShield { get; }
+        public float ImpactT { get; }
+        public float ImpactX { get; }
+        public float ImpactY { get; }
 
-        internal ShotHit(int hitReceiver, bool hitShield)
+        internal ShotHit(int hitReceiver, bool hitShield, float t, float x, float y)
         {
             HitReceiver = hitReceiver;
             HitShield = hitShield;
+            ImpactT = t;
+            ImpactX = x;
+            ImpactY = y;
         }
     }
 
@@ -24,7 +30,8 @@ namespace Survive.Domain
             float dx = target.AimPoint.X - originX;
             float dy = target.AimPoint.Y - originY;
             float nearest = float.PositiveInfinity;
-            var hit = new ShotHit(aimTarget, false);
+            int receiver = aimTarget;
+            bool shield = false;
 
             for (int i = 0; i < enemies.Count; i++)
             {
@@ -42,7 +49,8 @@ namespace Survive.Domain
                     if (t >= 0 && t <= 1 && t < nearest && y >= body.Shield.YMin && y <= body.Shield.YMax)
                     {
                         nearest = t;
-                        hit = new ShotHit(i, true);
+                        receiver = i;
+                        shield = true;
                     }
                 }
 
@@ -52,11 +60,13 @@ namespace Survive.Domain
                     Clip(originY, dy, body.YMin, body.YMax, ref enter, ref exit) && enter < nearest)
                 {
                     nearest = enter;
-                    hit = new ShotHit(i, false);
+                    receiver = i;
+                    shield = false;
                 }
             }
 
-            return hit;
+            nearest = Math.Min(1f, nearest);
+            return new ShotHit(receiver, shield, nearest, originX + dx * nearest, originY + dy * nearest);
         }
 
         private static bool Clip(float origin, float delta, float min, float max, ref float enter, ref float exit)

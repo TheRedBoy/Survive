@@ -47,6 +47,58 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         }
 
         [UnityTest]
+        public IEnumerator SwapHidesBothRigsInStairwellAndVictorySavesDayFormation()
+        {
+            SavePosts("starter", "defender-02");
+            yield return LoadScene();
+            using var settings = new SerializedObject(_combat);
+            settings.FindProperty("_waveTwoEnemyCount").intValue = 1;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            var first = _combat.Posts[0];
+            var second = _combat.Posts[1];
+            var starter = first.Hero;
+            Assert.IsTrue(_wave.TryStartWave());
+            int charge = _wave.CurrentPower;
+            Assert.IsFalse(_combat.TryMove(0, 2));
+            Assert.IsTrue(_combat.TryMove(0, 1));
+            Assert.AreEqual(charge, _wave.CurrentPower);
+            Assert.AreSame(starter, second.Hero);
+            Assert.IsTrue(first.InTransit && second.InTransit);
+            Assert.IsFalse(_combat.CanSelect(1));
+            yield return WaitFor(() => !first.AimPivot.gameObject.activeInHierarchy &&
+                !second.AimPivot.gameObject.activeInHierarchy);
+            Assert.IsFalse(_groundFlash.enabled || _upstairsFlash.enabled);
+            Assert.AreEqual(1, _combat.LivingEnemyCount);
+            yield return WaitFor(() => _wave.State == WaveState.Victory);
+            Assert.AreEqual("starter", first.DefenderId);
+            Assert.AreEqual("defender-02", second.DefenderId);
+            Assert.AreEqual(ProgressLoadStatus.Loaded, new ProgressStore(_directory).Load(out var saved));
+            Assert.AreEqual(3, saved.CurrentWave);
+            Assert.AreEqual("starter", saved.Slots.Single(s => s.Id == "front-1").Defender);
+            Assert.AreEqual("defender-02", saved.Slots.Single(s => s.Id == "front-2").Defender);
+        }
+
+        [UnityTest]
+        public IEnumerator DefeatMidSwapFlushesRewardsWithDayAssignments()
+        {
+            SavePosts("starter", "defender-02");
+            yield return LoadScene();
+            Assert.IsTrue(_wave.TryStartWave());
+            yield return WaitFor(() => _wave.Balance == 20);
+            Assert.IsTrue(_combat.TryMove(1, 0));
+            Assert.IsTrue(_combat.Posts[0].InTransit);
+            _combat.Barricade.TakeDamage(_combat.Barricade.MaxHealth);
+            yield return WaitFor(() => _wave.State == WaveState.Defeat);
+            Assert.AreEqual("starter", _combat.Posts[0].DefenderId);
+            Assert.AreEqual("defender-02", _combat.Posts[1].DefenderId);
+            Assert.AreEqual(ProgressLoadStatus.Loaded, new ProgressStore(_directory).Load(out var saved));
+            Assert.AreEqual(2, saved.CurrentWave);
+            Assert.AreEqual(20, saved.WalletBalance);
+            Assert.AreEqual("starter", saved.Slots.Single(s => s.Id == "front-1").Defender);
+            Assert.AreEqual("defender-02", saved.Slots.Single(s => s.Id == "front-2").Defender);
+        }
+
+        [UnityTest]
         public IEnumerator StarterReassignedUpstairs_DoesNotFireFromGroundFloor()
         {
             SavePosts(null, "starter");
@@ -166,6 +218,49 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         }
 
         [UnityTest]
+        public IEnumerator BarricadeTiersKeepStreetScaleCableAndWalkerClearance()
+        {
+            yield return LoadScene();
+            var gate = _combat.Barricade.GetComponent<Shelter.BarricadePresentation>();
+            var cable = gate.GetComponentInChildren<LineRenderer>();
+            var drum = _wave.Shell.transform.Find("Winch drum");
+            var shackle = gate.transform.Find("Shackle");
+            Assert.AreEqual(2, cable.positionCount);
+            Assert.IsTrue(cable.useWorldSpace);
+            float[] widths = { .714f, .946f, 1.441f, 1.263f, 1.2f };
+            for (int tier = widths.Length; tier >= 1; tier--)
+            {
+                gate.SetTier(tier);
+                var art = gate.Visual;
+                var bounds = art.bounds;
+                var source = art.sprite.rect;
+                Assert.That(bounds.size.x, Is.EqualTo(widths[tier - 1]).Within(.005f));
+                Assert.That(bounds.size.y, Is.InRange(1.45f, 1.60f));
+                Assert.That(bounds.size.x / bounds.size.y, Is.EqualTo(source.width / source.height).Within(.001f));
+                Assert.That(bounds.min.y, Is.EqualTo(_combat.AttackSlots[0].position.y).Within(.001f));
+                foreach (var slot in _combat.AttackSlots)
+                    Assert.That(slot.position.x - bounds.max.x, Is.InRange(.50f, .75f));
+                Assert.That(cable.GetPosition(0), Is.EqualTo(drum.position));
+                Assert.That(cable.GetPosition(1), Is.EqualTo(shackle.position));
+                Assert.That(shackle.position.x - bounds.min.x, Is.InRange(.08f, .30f));
+            }
+
+            using var settings = new SerializedObject(_combat);
+            settings.FindProperty("_enemyCount").intValue = 3;
+            settings.FindProperty("_spawnInterval").floatValue = .08f;
+            settings.FindProperty("_spawnX").floatValue = 2.5f;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            Assert.IsTrue(_wave.TryStartWave());
+            yield return WaitFor(() => _combat.GetComponentsInChildren<Enemies.ZombieMovement>()
+                .Count(m => m.HasArrived) == 3);
+            var walkers = _combat.GetComponentsInChildren<Enemies.ZombieMovement>();
+            foreach (var slot in _combat.AttackSlots)
+                Assert.AreEqual(1, walkers.Count(w => Vector2.Distance(w.transform.position, slot.position) < .001f));
+            var camera = _scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Camera>()).Single();
+            yield return Capture(camera, "Barricade");
+        }
+
+        [UnityTest]
         public IEnumerator LivePostAndCommanderRespondToThreeAttackers()
         {
             yield return VerifyLane(false);
@@ -187,7 +282,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                 .Single().GetComponent<SpriteRenderer>();
             Assert.IsFalse(_wave.TryEmergencyRepair());
             StringAssert.StartsWith("mina_command_idle", commander.sprite.name);
-            if (!upper) Capture(camera, "Shelter");
+            if (!upper) yield return Capture(camera, "Shelter");
             using var settings = new SerializedObject(_combat);
             settings.FindProperty("_enemyHealth").intValue = 50;
             settings.FindProperty("_enemyCount").intValue = 4;
@@ -201,23 +296,28 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                 .Count(m => m.HasArrived) == 4 && post.Flash.enabled);
             var walkers = _combat.GetComponentsInChildren<Enemies.ZombieMovement>();
             foreach (var target in _combat.AttackSlots)
+            {
                 Assert.AreEqual(1, walkers.Count(w => Vector2.Distance(w.transform.position, target.position) < .001f));
+                var aim = (Vector2)target.position + _combat.AimOffset;
+                Assert.That(Vector2.Distance(post.ShotOrigin, aim), Is.LessThanOrEqualTo(_combat.Range),
+                    $"The occupied post must reach the {target.name} attacker.");
+            }
             Assert.IsTrue(_wave.TryEmergencyRepair());
             Assert.AreEqual("mina_command_radio_01", commander.sprite.name);
             if (upper)
                 Assert.That(post.Flash.transform.right.y, Is.InRange(-.9f, -.75f));
-            Capture(camera, upper ? "Floor4" : "Repair");
+            yield return Capture(camera, upper ? "Floor4" : "Repair");
             yield return WaitFor(() => _combat.LivingEnemyCount == 3);
             yield return new WaitForSeconds(.35f);
-            Capture(camera, upper ? "UpperDeath" : "Death");
+            yield return Capture(camera, upper ? "UpperDeath" : "Death");
             yield return WaitFor(() => _combat.AttackSlots.All(slot =>
                 walkers.Any(w => w && w.enabled && Vector2.Distance(w.transform.position, slot.position) < .001f)));
         }
 
-        private static void Capture(Camera camera, string label)
+        private static IEnumerator Capture(Camera camera, string label)
         {
             var directory = Environment.GetEnvironmentVariable("SURVIVE_CAPTURE_PATH");
-            if (string.IsNullOrEmpty(directory)) return;
+            if (string.IsNullOrEmpty(directory)) yield break;
             Directory.CreateDirectory(directory);
             foreach (int width in new[] { 1280, 1600 })
             {
@@ -228,6 +328,8 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                 try
                 {
                     camera.targetTexture = rt;
+                    // KajFraming updates the camera for the render target's aspect in Update.
+                    yield return null;
                     camera.Render();
                     RenderTexture.active = rt;
                     pixels.ReadPixels(new Rect(0, 0, width, 720), 0, 0);

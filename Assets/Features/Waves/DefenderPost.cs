@@ -1,4 +1,5 @@
 using Survive.Heroes;
+using Survive.Domain;
 using UnityEngine;
 
 namespace Survive.Waves
@@ -13,6 +14,10 @@ namespace Survive.Waves
         private float _remaining;
         private GameObject _instance;
         private Quaternion _idleRotation;
+        private string _dayId;
+        private GameObject _dayPrefab;
+        private Vector3 _departure;
+        private TacticalDefender _fighter;
 
         public string SlotId { get; }
         public IDefenderPresentation Hero { get; private set; }
@@ -22,7 +27,10 @@ namespace Survive.Waves
         public SpriteRenderer Flash => _flash;
         public string DefenderId { get; private set; }
         public bool Occupied => DefenderId != null && AimPivot != null;
-        public StarterDefenderAttack Attack { get; private set; }
+        public StarterDefenderAttack Attack => _fighter?.Attack;
+        public int? ManualTargetId => _fighter?.ManualTargetId;
+        public bool InTransit => _fighter?.InTransit == true;
+        internal TacticalDefender Fighter => _fighter;
 
         public DefenderPost(Transform anchor, SpriteRenderer flash = null, string slotId = null)
         {
@@ -33,6 +41,8 @@ namespace Survive.Waves
 
         internal void Assign(string id, GameObject prefab)
         {
+            _dayId = id;
+            _dayPrefab = prefab;
             if (DefenderId == id)
                 return;
             ClearFlash();
@@ -61,10 +71,63 @@ namespace Survive.Waves
             ClearFlash();
             _frames = frames;
             _duration = duration;
-            Attack = new StarterDefenderAttack(attackInterval, damage);
+            _fighter = Occupied ? new TacticalDefender(DefenderId, attackInterval, damage) : null;
             _idleRotation = _anchor.localRotation;
             _aiming = true;
             ResetAim();
+        }
+
+        internal void End()
+        {
+            ResetAim();
+            if (InTransit && _instance)
+            {
+                _instance.transform.localPosition = Vector3.zero;
+                _instance.SetActive(true);
+            }
+            _fighter = null;
+            Assign(_dayId, _dayPrefab);
+        }
+
+        internal bool MoveTo(DefenderPost destination, int delta, bool usable)
+        {
+            if (!TacticalDefender.TryMove(ref _fighter, ref destination._fighter, delta, usable)) return false;
+            ResetAim();
+            destination.ResetAim();
+            (_instance, destination._instance) = (destination._instance, _instance);
+            (Hero, destination.Hero) = (destination.Hero, Hero);
+            Vector2 offset = ShotOrigin - (Vector2)_anchor.position;
+            ShotOrigin = (Vector2)_anchor.position + (destination.ShotOrigin - (Vector2)destination._anchor.position);
+            destination.ShotOrigin = (Vector2)destination._anchor.position + offset;
+            StartTransit(destination._anchor.position);
+            destination.StartTransit(_anchor.position);
+            return true;
+        }
+
+        private void StartTransit(Vector3 departure)
+        {
+            ClearFlash();
+            DefenderId = _fighter?.Id;
+            _anchor.gameObject.SetActive(DefenderId != null);
+            if (!_instance) return;
+            _departure = departure;
+            _instance.transform.SetParent(_anchor, true);
+        }
+
+        internal void AdvanceTransit(float elapsed, float doorDistance)
+        {
+            if (!InTransit) return;
+            _fighter.AdvanceTransit(elapsed);
+            if (!_instance) return;
+            const float walkSeconds = .55f;
+            float sinceStart = _fighter.TransitDuration - _fighter.TransitRemaining;
+            bool entering = sinceStart < walkSeconds;
+            bool visible = entering || _fighter.TransitRemaining <= walkSeconds;
+            if (_instance.activeSelf != visible) _instance.SetActive(visible);
+            if (!visible) return;
+            float progress = (entering ? sinceStart : _fighter.TransitRemaining) / walkSeconds;
+            _instance.transform.position = (entering ? _departure : _anchor.position)
+                + Vector3.left * Mathf.SmoothStep(0f, doorDistance, progress);
         }
 
         internal void ResetAim()

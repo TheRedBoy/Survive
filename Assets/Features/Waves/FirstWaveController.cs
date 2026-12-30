@@ -28,6 +28,12 @@ namespace Survive.Waves
         [SerializeField, Min(0)] private float _generatorFillRatePerSecond = 8f;
         [SerializeField, Min(1), Tooltip("Generator power per emergency repair")] private int _repairCost = 20;
         [SerializeField, Min(1)] private int _repairAmount = 25;
+        [SerializeField, Min(0)] private float _repairCooldown = 12f;
+        [SerializeField, Min(1)] private int _spotlightCost = 30;
+        [SerializeField, Min(.1f)] private float _spotlightDuration = 4f;
+        [SerializeField, Min(0)] private float _spotlightCooldown = 10f;
+        [SerializeField, Min(.1f)] private float _spotlightRadius = 2.2f;
+        [SerializeField, Range(0, 1)] private float _spotlightSlow = .65f;
         [SerializeField, Min(1)] private int _barbedWireCost = 100;
         [SerializeField, Min(1)] private int _barbedWireHealthBonus = 25;
         [SerializeField] private BarricadePresentation _barricadeVisual;
@@ -44,7 +50,18 @@ namespace Survive.Waves
         private string _loadMessage;
         private readonly ShelterHud _hud = new ShelterHud();
 
-        internal bool CanPlay => _canPlay;
+        public bool CanPlay => _canPlay;
+        public bool SaveFailed => _writer?.Failed == true;
+        public FirstWaveCombat Combat => _combat;
+        public NightAbilities Abilities => _progression.Abilities;
+        public float RepairCooldown => _repairCooldown;
+        public float RepairRemaining => Abilities.RepairRemaining;
+        public int SpotlightCost => _spotlightCost;
+        public float SpotlightRadius => _spotlightRadius;
+        public float SpotlightCooldown => _spotlightCooldown;
+        public float SpotlightRemaining => Abilities.SpotlightRemaining;
+        public bool CanSpotlight => _canPlay && State == WaveState.Active && SpotlightRemaining <= 0
+            && Abilities.ActiveRemaining <= 0 && CurrentPower >= SpotlightCost;
         internal bool ShowDefenderAction => State != WaveState.Active && IsRoomCleared && !IsFloor2DefenderAssigned
             && (!HasHiredFloor2Defender || _progression.IsSecondDefenderAvailable);
         internal int BarricadeHealth => CurrentHealth;
@@ -74,7 +91,7 @@ namespace Survive.Waves
             && !HasHiredFloor2Defender && _floor2DefenderCost > 0 && Balance >= _floor2DefenderCost;
         private bool CanTapRoom => _canPlay && State != WaveState.Active && _progression.IsFloor2Unlocked && !IsRoomCleared;
         public bool CanRepair => _canPlay && State == WaveState.Active && _repairCost > 0
-            && _repairAmount > 0 && CurrentPower >= _repairCost && _combat.Barricade.CanRepair;
+            && RepairRemaining <= 0 && _repairAmount > 0 && CurrentPower >= _repairCost && _combat.Barricade.CanRepair;
         public bool CanBuyBarbedWire => _canPlay && State != WaveState.Active && !HasBarbedWire
             && _barbedWireCost > 0 && _barbedWireHealthBonus > 0 && Balance >= _barbedWireCost;
 
@@ -126,6 +143,7 @@ namespace Survive.Waves
             _floor2DefenderCost = rules.Heroes.Single(hero => hero.Id == RunProgression.SecondDefender).HireCost;
             _progression = new RunProgression(saved, rules, _waveClearBonus,
                 new GeneratorPower(_generatorCapacity, _generatorStartingCharge, _generatorFillRatePerSecond));
+            _combat.Abilities = Abilities;
             BindPosts();
             if (_progression.Shelter.ReleasedDefenderOnLoad)
                 _loadMessage = "\nUpper post offline. Defender returned to roster.";
@@ -205,7 +223,7 @@ namespace Survive.Waves
                 SaveProgress();
         }
 
-        // The live HUD has no generic roster editor yet. A valid unstaffed save must be recoverable.
+        // A valid unstaffed save must be recoverable.
         public bool TryRestoreStartingDefender()
         {
             if (!_canPlay || State == WaveState.Active || CanStartWave) return false;
@@ -244,10 +262,6 @@ namespace Survive.Waves
             }
 
             _progression.Tick(Time.deltaTime);
-            if (!_designPreview && CanTapRoom)
-            {
-                RoomInteraction.ReadRoomTap(this);
-            }
 
             if (_writer?.IsDue(Time.unscaledTime) == true)
             {
@@ -266,9 +280,17 @@ namespace Survive.Waves
             return _progression.TrySpendForAbility(cost, isEligible);
         }
 
+        public bool TrySpotlight(float x)
+        {
+            if (!CanSpotlight || !Abilities.TrySpotlight(x, _spotlightCost, _spotlightDuration,
+                    _spotlightCooldown, _spotlightRadius, _spotlightSlow)) return false;
+            if (_shell) _shell.SignalCommand();
+            return true;
+        }
+
         public bool TryEmergencyRepair()
         {
-            if (!TrySpendForAbility(_repairCost, CanRepair))
+            if (!Abilities.TryRepair(CanRepair, _repairCost, _repairCooldown))
             {
                 return false;
             }
@@ -320,13 +342,13 @@ namespace Survive.Waves
         public string GetBlueprintId(string slotId) => _progression.Shelter.GetSlot(slotId)?.BlueprintId;
 
         public bool TryClearSlot(string id) =>
-            _designPreview && _progression.TryClearRoom(id) && CommitRoomChange();
+            _canPlay && _progression.TryClearRoom(id) && CommitRoomChange();
 
         public bool TryDismantle(string id) =>
-            _designPreview && _progression.TryDismantle(id) && CommitRoomChange();
+            _canPlay && _progression.TryDismantle(id) && CommitRoomChange();
 
         public bool HasHero(string id) => _progression.HasHero(id);
-        public bool TryHireHero(string heroId) => _designPreview && Hire(heroId);
+        public bool TryHireHero(string heroId) => Hire(heroId);
 
         private bool Hire(string heroId)
         {
@@ -337,7 +359,7 @@ namespace Survive.Waves
 
         public bool TryAssignHero(string id, string heroId, bool specialist)
         {
-            if (!_designPreview || State == WaveState.Active)
+            if (!_canPlay || State == WaveState.Active)
                 return false;
 
             bool assigned = specialist
@@ -399,10 +421,5 @@ namespace Survive.Waves
             _hud.Invalidate();
         }
 
-        private void OnGUI()
-        {
-            if (!_designPreview)
-                _hud.Draw(this);
-        }
     }
 }

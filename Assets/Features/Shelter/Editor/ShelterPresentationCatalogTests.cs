@@ -19,6 +19,9 @@ namespace Survive.Shelter.Tests
             Assert.That(menu, Does.Contain(Rules));
             Assert.That(menu, Does.Not.Contain(Catalog));
             Assert.That(menu, Does.Not.Contain(Defender));
+            Assert.IsEmpty(menu.Where(p => p == Kaj + "KajShell.prefab" || p.EndsWith("/KajDesk.prefab")
+                || (p.StartsWith("Assets/Features/Heroes/") || p.StartsWith("Assets/Features/Enemies/") ||
+                    p.StartsWith("Assets/Features/Weapons/")) && !p.EndsWith(".cs") && !p.EndsWith(".asset")));
             Assert.IsEmpty(menu.Where(p => p.Contains("/Shelter/Kaj/Art/") || p.Contains("/Heroes/Arash/")));
 
             Assert.That(AssetDatabase.GetDependencies("Assets/Scenes/ShelterDefense.unity"), Does.Contain(Catalog));
@@ -48,6 +51,9 @@ namespace Survive.Shelter.Tests
         public void KajRulesCarryPersianNamesAndInitialBlueprintGrants()
         {
             var rules = AssetDatabase.LoadAssetAtPath<ShelterDefinition>(Rules).CreateRules();
+            Assert.AreEqual("مینا", rules.Heroes.Single(h => h.Id == "mina").DisplayName);
+            Assert.AreEqual("آرش", rules.Heroes.Single(h => h.Id == "starter").DisplayName);
+            Assert.AreEqual("عمو رحمان", rules.Heroes.Single(h => h.Id == "defender-02").DisplayName);
             foreach (var hero in rules.Heroes)
                 Assert.That(hero.DisplayName, Does.Match("[آ-ی]"), hero.Id);
             foreach (var room in rules.Blueprints)

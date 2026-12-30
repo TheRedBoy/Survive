@@ -56,10 +56,12 @@ namespace Survive.Waves
             _campaign = new CampaignProgress(saved, rules);
             _operations = new ShelterOperations(_campaign);
             _generatorPower = generatorPower ?? throw new ArgumentNullException(nameof(generatorPower));
+            Abilities = new NightAbilities(this);
             CurrentWave = saved.CurrentWave;
             _waveClearBonus = waveClearBonus;
         }
 
+        public NightAbilities Abilities { get; }
         public ShelterState Shelter => _campaign.Shelter;
         public ProgressSnapshot CreateSnapshot() => _campaign.Snapshot(CurrentWave);
 
@@ -107,6 +109,7 @@ namespace Survive.Waves
             }
 
             _generatorPower.ResetForWave();
+            Abilities.Reset();
             return true;
         }
 
@@ -115,6 +118,7 @@ namespace Survive.Waves
             if (State == WaveState.Active)
             {
                 _generatorPower.Tick(deltaTime);
+                Abilities.Tick(deltaTime);
             }
         }
 
@@ -150,6 +154,7 @@ namespace Survive.Waves
                 return false;
             }
 
+            Abilities.Reset();
             if (State == WaveState.Victory)
             {
                 _campaign.Wallet.Deposit(_waveClearBonus);

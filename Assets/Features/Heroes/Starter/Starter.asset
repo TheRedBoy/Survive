@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Starter
   m_EditorClassIdentifier:
   _id: starter
-  _displayName: "مدافع اول"
+  _displayName: "آرش"
   _weaponRole: rifle
   _hireCost: 0
   _signaturePassive:

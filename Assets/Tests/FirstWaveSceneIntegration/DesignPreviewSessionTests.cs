@@ -126,7 +126,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         }
 
         [UnityTest]
-        public IEnumerator LiveScene_RejectsPreviewTransactions()
+        public IEnumerator LiveScene_RestrictsManagementToDaytime()
         {
             const string liveScene = "Assets/Scenes/ShelterDefense.unity";
             new ProgressStore(_directory).Save(new ProgressSnapshot(500, 2, new[] { "floor-2" }));
@@ -135,10 +135,12 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             _scene = SceneManager.GetSceneByPath(liveScene);
             _wave = Find<FirstWaveController>();
             Assert.IsFalse(_wave.IsDesignPreview);
+            Assert.IsTrue(_wave.TryBuild("front-2", "workshop"));
+            int balance = _wave.Balance;
+            Assert.IsTrue(_wave.TryStartWave());
             Assert.IsFalse(_wave.TryHireHero("defender-02"));
             Assert.IsFalse(_wave.TryAssignHero("front-2", "starter", false));
-            Assert.AreEqual(500, _wave.Balance);
-            Assert.IsTrue(_wave.TryBuild("front-2", "workshop"));
+            Assert.AreEqual(balance, _wave.Balance);
             Assert.IsFalse(_wave.TryDismantle("front-2"));
         }
 

@@ -29,11 +29,12 @@ namespace Survive.Domain
         public float YMax { get; }
         public (float X, float Y) AimPoint { get; }
         public int BarricadeSlotIndex { get; }
+        public int EnemyId { get; }
         public bool HasShield { get; }
         public ShieldSegment Shield { get; }
 
         public EnemyHurtbox(float xMin, float xMax, float yMin, float yMax, int barricadeSlotIndex = -1,
-            ShieldSegment? shield = null, float aimHeight = 0.81f)
+            ShieldSegment? shield = null, float aimHeight = 0.81f, int enemyId = 0)
         {
             if (xMax <= xMin) throw new ArgumentOutOfRangeException(nameof(xMax));
             if (yMax <= yMin) throw new ArgumentOutOfRangeException(nameof(yMax));
@@ -45,6 +46,7 @@ namespace Survive.Domain
             YMax = yMax;
             AimPoint = ((xMin + xMax) * 0.5f, yMin + (yMax - yMin) * aimHeight);
             BarricadeSlotIndex = barricadeSlotIndex;
+            EnemyId = enemyId;
             HasShield = shield.HasValue;
             Shield = shield.GetValueOrDefault();
         }

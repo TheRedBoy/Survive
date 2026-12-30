@@ -34,7 +34,11 @@ namespace Survive.Menus.Tests
             CollectionAssert.AreEqual(original, File.ReadAllBytes(store.SavePath));
 
             yield return SceneManager.LoadSceneAsync("ShelterDefense");
+            yield return null;
             var wave = shelter.FindController();
+            var desk = Object.FindObjectOfType<KajDesk>();
+            Assert.IsFalse(desk.Drawer.interactable);
+            Assert.AreEqual(KajDesk.Fa("خطای بارگذاری"), desk.Title.text);
             Assert.That(wave.StatusText, Does.Contain("Save needs recovery."));
             Assert.That(wave.TryStartWave(), Is.False);
             CollectionAssert.AreEqual(original, File.ReadAllBytes(store.SavePath));

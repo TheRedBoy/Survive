@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Defender02
   m_EditorClassIdentifier:
   _id: defender-02
-  _displayName: "مدافع دوم"
+  _displayName: "عمو رحمان"
   _weaponRole: rifle
   _hireCost: 50
   _signaturePassive:

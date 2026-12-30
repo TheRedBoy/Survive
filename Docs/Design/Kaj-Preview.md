@@ -11,6 +11,18 @@ Open [KajDesign.unity](../../Assets/Features/Shelter/Design/Scenes/KajDesign.uni
 
 Choose شروع موج ۲ to fight. The repair control becomes available when the barricade is damaged and the generator has enough charge. Victory advances the wave. Defeat opens management for another attempt.
 
+## Live campaign controls
+
+[ShelterDefense.unity](../../Assets/Scenes/ShelterDefense.unity) shares the Day drawer with the preview. Day purchases and assignments here update the campaign save. Use KajDesign for experiments.
+
+During a live wave, tap an occupied floor to slow combat to 40%. A green line means a clear shot. A red line marks a blocked shot and the yellow diamond shows the first impact.
+
+* Tap a Walker to lock on. Select the defender again to inspect the shot. Tap the selected floor again to clear the lock.
+* Tap another highlighted floor to move, or swap if occupied. Each floor takes 1.5 seconds of game time. Defenders hold fire in transit. The Day formation returns after the wave.
+* Tap the sky, انصراف, or Back/Escape to cancel.
+* Drag نورافکن onto the street, or tap the button and then the street. For 30 power it slows enemies by 65% inside the beam for 4 seconds. The 10-second cooldown starts on activation.
+* تعمیر اضطراری spends 20 power to restore up to 25 barricade HP, with a 12-second cooldown. Tune both abilities on FirstWaveController.
+
 ## What to edit
 
 | Change | Unity location |

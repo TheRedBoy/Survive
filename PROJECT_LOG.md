@@ -1,5 +1,25 @@
 # Survive project log
 
+## 2026-12-30 Phase 2B — Live Kaj management and tactical combat
+
+- Step 0 was complete before the first Phase 2B edit. The clean working tree and remote main both pointed at the standalone New Game intro commit `e28388f6e639e4c023dde6e0fdaceb98b67664ca`, directly above `778a667`.
+- ShelterDefense now uses the Persian KajDesk and Day/Night framing. Live transactions save through ProgressWriter. KajDesign remains isolated. The old English HUD no longer renders. The display names are مینا, آرش and عمو رحمان. Save v2 retains `mina`, `starter` and `defender-02`. No assembly or build scene changes. The menu dependency tests guard against gameplay art and prefab references.
+- Corrected all five barricade import scales and pivots, tier-specific rear cable attachments and three attack slots. The sprites retain square pixels and reach 1.50–1.58 world units. Tier selection remains separate from damage.
+- [Live controls](Docs/Design/Kaj-Preview.md#live-campaign-controls) include 40% tactical speed, targeting, first-impact previews and a 1.5-second move per floor. Swaps preserve locks and attack cooldowns while preventing fire in transit. Day assignments survive each attempt. Command cancellation, focus loss, pause, wave end and teardown release the tactical clock.
+- Both abilities have separate timers, power costs, HUD feedback and Mina's radio cue. Tap or drag the spotlight to slow enemies strictly inside the street bracket. The preview and translucent beam share the full 0.30-unit lens opening. The beam edges run straight to the street. Play Mode checks both edges and lens width.
+- Isolated Unity 2022.1.24f1 verification from the repository root used the local runner below. It synchronizes Assets, Packages and ProjectSettings and runs all project test assemblies via `-batchmode -runTests -testPlatform`.
+
+```powershell
+$env:SURVIVE_CAPTURE_PATH = "$PWD/Logs/Kaj2B"
+$env:SURVIVE_STAGE = 'verified2B'
+./Logs/Step2.ps1 EditMode
+./Logs/Step2.ps1 PlayMode
+```
+
+- Final results in `Logs/BarricadeAppearancePlayMode-12fbbc/` were 286/286 Edit Mode (exit 0, `phase15-verified2B-EditMode.xml` and `.log`) and 96/96 Play Mode (exit 0, `phase15-repeat2B-PlayMode.xml` and `.log`). All 382 passed with zero skips. Earlier endpoint coverage caught a float comparison at the right bracket. The ability now caches both float limits on activation. The first Play Mode run after this change (`phase15-verified2B-PlayMode.xml` and `.log`, exit 2, 95/96) observed one of two short power dips in MenuExplosionTests. Reran the full suite unchanged with `$env:SURVIVE_STAGE = 'repeat2B'` and `./Logs/Step2.ps1 PlayMode`. The timing-sensitive test passed on rerun.
+- Reviewed 1280×720 and 1600×720 frames in `Logs/Kaj2B`. Barricade shows three staggered Walkers clear of the spikes and the cable anchored at both ends. LiveDay shows the Persian drawer and floor selection. Clear and Blocked show green and red sightlines with a yellow first-impact diamond on the blocker. Spotlight shows the full lens, illuminated lane, Mina calling and both cooldowns. The ten PNGs are bundled locally in `Phase2B-Frames.zip`.
+- Batch tests exercise Unity UI events with a graphic hit check and direct event dispatch when no Game view is active. Additive test scenes can warn about duplicate event systems and audio listeners. Physical Android touch, Back and device performance remain unverified.
+
 ## 2026-12-28 Phase 2A — Kaj live defense
 
 - Both ShelterDefense and KajDesign use [KajShell.prefab](Assets/Features/Shelter/Kaj/KajShell.prefab). It owns the sliced 7.60u shell, four 1.55u floor steps, three independently cleared overlays, forecourt, Mina and per-room bounds, anchors and flashes. The artwork places the first slab about 0.14u above the −3.55 curb. Posts follow that painted surface. The five-tier barricade and two-point winch cable are separate from health. Only tiers 1 and 2 have progression triggers. [Inspector guide](Docs/Design/Kaj-Preview.md).

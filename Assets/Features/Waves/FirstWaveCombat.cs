@@ -14,6 +14,8 @@ namespace Survive.Waves
         [SerializeField] private BarricadeHealth _barricade;
         [SerializeField] private ZombieMovement _zombieTemplate;
         private DefenderPost[] _posts = Array.Empty<DefenderPost>();
+        private ShelterState _shelter;
+        [SerializeField, Min(0)] private float _doorDistance = 5.1f;
         [SerializeField] private Transform[] _attackSlots = Array.Empty<Transform>();
         [SerializeField, Min(.01f)] private float _queueSpacing = .52f;
         [SerializeField] private Vector2 _bodySize = new Vector2(.42f, 1.03f);
@@ -46,6 +48,7 @@ namespace Survive.Waves
         private float _spawnCooldown;
 
         public IReadOnlyList<DefenderPost> Posts => _posts;
+        public NightAbilities Abilities { get; set; }
         public IReadOnlyList<Transform> AttackSlots => _attackSlots;
         public Vector2 AimOffset => Vector2.up * (_bodySize.y * _aimHeight);
         public float Range => _defenderRange;
@@ -55,9 +58,67 @@ namespace Survive.Waves
 
         public event Action<int> EnemyKilled;
 
+        public bool CanSelect(int floor) => _running && (uint)floor < _posts.Length
+            && _posts[floor].Occupied && !_posts[floor].InTransit;
+
+        public bool CanMove(int from, int to) => CanSelect(from) && (uint)to < _posts.Length &&
+            TacticalDefender.CanMove(_posts[from].Fighter, _posts[to].Fighter, to - from,
+                _shelter?.GetSlot(_posts[to].SlotId)?.CanAssignDefender == true);
+
+        public bool TryMove(int from, int to) =>
+            CanMove(from, to) && _posts[from].MoveTo(_posts[to], to - from, true);
+
+        public Vector2 EnemyAim(int index) => (Vector2)_enemies[index].Movement.transform.position + AimOffset;
+
+        public int EnemyAt(Vector2 world)
+        {
+            int best = -1;
+            float nearest = float.PositiveInfinity;
+            for (int i = 0; i < _enemies.Count; i++)
+            {
+                var center = (Vector2)_enemies[i].Movement.transform.position + Vector2.up * (_bodySize.y * .5f);
+                Vector2 delta = world - center;
+                if (Mathf.Abs(delta.x) > _bodySize.x * .8f || Mathf.Abs(delta.y) > _bodySize.y * .6f ||
+                    delta.sqrMagnitude >= nearest) continue;
+                nearest = delta.sqrMagnitude;
+                best = i;
+            }
+            return best;
+        }
+
+        public bool TryLock(int floor, int enemyIndex)
+        {
+            if (!CanSelect(floor) || (uint)enemyIndex >= _enemies.Count) return false;
+            RefreshHurtboxes();
+            var post = _posts[floor];
+            return post.Fighter.TryLock(post.ShotOrigin.x, post.ShotOrigin.y, Range, _boxes[enemyIndex]);
+        }
+
+        public bool ClearLock(int floor)
+        {
+            if (!CanSelect(floor)) return false;
+            _posts[floor].Fighter.ClearLock();
+            return true;
+        }
+
+        public bool TrySightline(int floor, out Vector2 origin, out Vector2 aim, out ShotHit hit, out bool blocked)
+        {
+            aim = origin = default;
+            hit = default;
+            blocked = false;
+            if (!CanSelect(floor)) return false;
+            RefreshHurtboxes();
+            var post = _posts[floor];
+            origin = post.ShotOrigin;
+            int index = ResolveShot(post, out aim, out hit);
+            blocked = index >= 0 && hit.HitReceiver != index;
+            return index >= 0;
+        }
+
         public void ConfigurePosts(ShelterState shelter, ShelterPresentationCatalog catalog, RoomSlotView[] rooms)
         {
             if (_running) return;
+            _shelter = shelter;
             if (_posts.Length == 0)
             {
                 var ready = new List<DefenderPost>(rooms.Length);
@@ -114,7 +175,7 @@ namespace Survive.Waves
 
             _running = false;
             foreach (var post in _posts)
-                post.ResetAim();
+                post.End();
             foreach (Enemy enemy in _enemies)
             {
                 Despawn(enemy.Movement.gameObject);
@@ -152,7 +213,9 @@ namespace Survive.Waves
             RefreshHurtboxes();
             foreach (var post in _posts)
             {
-                if (_defenderEnabled && post.Occupied)
+                if (post.InTransit)
+                    post.AdvanceTransit(elapsed, _doorDistance);
+                else if (_defenderEnabled && post.Occupied)
                     TickDefender(elapsed, post);
                 if (!_running || attempt != _attempt) return;
             }
@@ -184,14 +247,24 @@ namespace Survive.Waves
                 var movement = _enemies[i].Movement;
                 var p = movement.transform.position;
                 _boxes.Add(new EnemyHurtbox(p.x - half, p.x + half, p.y, p.y + _bodySize.y,
-                    movement.HasArrived ? _queue.SlotIndex(i) : -1, aimHeight: _aimHeight));
+                    movement.HasArrived ? _queue.SlotIndex(i) : -1, aimHeight: _aimHeight,
+                    enemyId: movement.GetInstanceID()));
             }
+        }
+
+        private int ResolveShot(DefenderPost post, out Vector2 aim, out ShotHit hit)
+        {
+            var origin = post.ShotOrigin;
+            int index = post.Fighter.Select(origin.x, origin.y, _defenderRange, _boxes);
+            aim = index < 0 ? default : new Vector2(_boxes[index].AimPoint.X, _boxes[index].AimPoint.Y);
+            hit = index < 0 ? default : ShotResolver.Resolve(origin.x, origin.y, index, _boxes);
+            return index;
         }
 
         private void TickDefender(float elapsed, DefenderPost post)
         {
             var origin = post.ShotOrigin;
-            int index = TargetingRules.Select(origin.x, origin.y, _defenderRange, _boxes);
+            int index = ResolveShot(post, out var aim, out var hit);
             if (index < 0)
             {
                 post.ResetAim();
@@ -200,8 +273,7 @@ namespace Survive.Waves
             }
 
             var target = _boxes[index];
-            post.Aim(new Vector2(target.AimPoint.X, target.AimPoint.Y));
-            var hit = ShotResolver.Resolve(origin.x, origin.y, index, _boxes);
+            post.Aim(aim);
             var receiver = _enemies[hit.HitReceiver];
             int previous = receiver.Health;
             post.Attack.Tick(elapsed, receiver.ApplyDamage,
@@ -211,6 +283,8 @@ namespace Survive.Waves
             if (receiver.Health > 0) return;
 
             _enemies.RemoveAt(hit.HitReceiver);
+            foreach (var other in _posts)
+                if (other.ManualTargetId == receiver.Movement.GetInstanceID()) other.Fighter.ClearLock();
             _queue.RemoveAt(hit.HitReceiver);
             ShowEnemyDeath(receiver);
             if (SpawningFinished && _enemies.Count == 0)
@@ -243,6 +317,7 @@ namespace Survive.Waves
             Vector3 position = _attackSlots[0].position;
             position.x = _spawnX;
             var movement = Instantiate(_zombieTemplate, position, Quaternion.identity, transform);
+            movement.Abilities = Abilities;
             movement.gameObject.SetActive(true);
             _enemies.Add(new Enemy(movement, _enemyHealth, _enemyKillCoins));
             _queue.Add();

@@ -216,19 +216,21 @@ namespace Survive.Menus.Tests
             }
         }
 
-        private void Capture(RenderTexture target, string name)
+        private void Capture(RenderTexture target, string name) => Capture(_desk, target, name, "Logs/Kaj");
+
+        internal static void Capture(KajDesk desk, RenderTexture target, string name, string directory)
         {
             Canvas.ForceUpdateCanvases();
             var previous = RenderTexture.active;
             var texture = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
             try
             {
-                _desk.World.Render();
+                desk.World.Render();
                 RenderTexture.active = target;
                 texture.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
-                Directory.CreateDirectory("Logs/Kaj");
-                File.WriteAllBytes($"Logs/Kaj/{name}-{target.width}.png", texture.EncodeToPNG());
-                foreach (var label in _desk.GetComponentsInChildren<TMP_Text>())
+                Directory.CreateDirectory(directory);
+                File.WriteAllBytes(Path.Combine(directory, $"{name}-{target.width}.png"), texture.EncodeToPNG());
+                foreach (var label in desk.GetComponentsInChildren<TMP_Text>())
                     Assert.IsFalse(label.isTextOverflowing, label.name);
             }
             finally

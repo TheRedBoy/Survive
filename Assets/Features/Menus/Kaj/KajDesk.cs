@@ -10,7 +10,7 @@ using UnityEngine.UI;
 
 namespace Survive.Menus
 {
-    // A view for the four-floor Kaj prototype. All transactions go through the wave controller.
+    // Both live play and the isolated preview transact through the wave controller.
     public sealed partial class KajDesk : MonoBehaviour
     {
         [Serializable]
@@ -39,8 +39,8 @@ namespace Survive.Menus
         public KajOption RowTemplate;
         private readonly List<Control> _rows = new List<Control>();
         public IReadOnlyList<Control> Rows => _rows;
-        public Control Launch, Preview, Return, Repair;
-        public Image HealthBar, PowerBar;
+        public Control Launch, Preview, Return, Repair, Spotlight;
+        public Image HealthBar, PowerBar, RepairBar, SpotlightBar;
         public Rect RoomBounds(int index) => Game.RoomBounds(index);
         [Header("Shared surfaces")]
         public Image[] Dark, Panels, GoldLines;
@@ -51,15 +51,17 @@ namespace Survive.Menus
         private Page _page;
         private string _hero, _moving;
         private bool _preview;
+        private bool _saveFailed;
         private WaveState _state;
         private int _coins = -1, _health = -1, _power = -1;
+        private int _repairSeconds = -1, _spotlightSeconds = -1;
         private ShelterRoomSlotState Slot => Game.Shelter.Slots[_floor];
         private string Id => Slot.Definition.Id;
         private bool Fighting => Game.State == WaveState.Active;
 
         private void Start()
         {
-            if (!Game || !Game.IsDesignPreview)
+            if (!Game)
             {
                 gameObject.SetActive(false);
                 return;
@@ -78,6 +80,10 @@ namespace Survive.Menus
             foreach (var label in Captions) label.color = Theme.Muted;
             Coins.color = HealthBar.color = Theme.Gold;
             Phase.color = PowerBar.color = Theme.Mint;
+            RepairBar.color = Repair.Detail.color = Theme.Mint;
+            SpotlightBar.color = Spotlight.Detail.color = Theme.Gold;
+            Spotlight.Button.gameObject.SetActive(!Game.IsDesignPreview);
+            if (!Game.IsDesignPreview) gameObject.AddComponent<NightCommands>();
             Launch.Button.image.color = Theme.Signal;
             Ghost.color = Theme.Gold;
             GroundKey.color = Framing.GroundColor;
@@ -102,14 +108,15 @@ namespace Survive.Menus
 
         private void Update()
         {
-            if (_state != Game.State) Refresh();
+            if (!Game) return;
+            if (_state != Game.State || _saveFailed != Game.SaveFailed) Refresh();
             if (Fighting) Stats();
             if (_preview && Input.GetKeyDown(KeyCode.Escape)) ShowPreview(false);
         }
 
         private void LateUpdate()
         {
-            if (!Markers.activeSelf) return;
+            if (!Game || !Markers.activeSelf) return;
             for (int i = 0; i < Floors.Length; i++)
             {
                 var rect = (RectTransform)Floors[i].Button.transform;
@@ -146,6 +153,18 @@ namespace Survive.Menus
                 PowerBar.fillAmount = (float)_power / Game.MaxPower;
             }
             Repair.Button.interactable = Game.CanRepair;
+            Spotlight.Button.interactable = Game.CanSpotlight;
+            Cooldown(Repair, RepairBar, Game.RepairCost, Game.RepairRemaining, Game.RepairCooldown, ref _repairSeconds);
+            Cooldown(Spotlight, SpotlightBar, Game.SpotlightCost, Game.SpotlightRemaining, Game.SpotlightCooldown, ref _spotlightSeconds);
+        }
+
+        private static void Cooldown(Control control, Image bar, int cost, float remaining, float duration, ref int last)
+        {
+            bar.fillAmount = duration > 0 ? 1f - remaining / duration : 1f;
+            int seconds = Mathf.CeilToInt(remaining);
+            if (last == seconds) return;
+            last = seconds;
+            control.Detail.text = Fa(seconds > 0 ? $"{cost} برق    /    {seconds} ثانیه" : $"{cost} برق");
         }
 
         private void SelectFloor(int floor)
@@ -172,6 +191,7 @@ namespace Survive.Menus
         private void Refresh()
         {
             _state = Game.State;
+            _saveFailed = Game.SaveFailed;
             bool wide = Fighting || _preview;
             Drawer.alpha = wide ? 0 : 1;
             Drawer.blocksRaycasts = Drawer.interactable = !wide;
@@ -183,11 +203,21 @@ namespace Survive.Menus
             Framing.Show(wide, _preview);
             string status = Fighting ? "دفاع" : _preview ? "برد تیر" : _state == WaveState.Victory ? "پیروزی" :
                 _state == WaveState.Defeat ? "شکست" : "روز";
-            Phase.text = Fa($"{status}    /    موج {Game.CurrentWave}");
+            Phase.text = Fa(_saveFailed ? "خطا در ذخیره" : $"{status}    /    موج {Game.CurrentWave}");
             Stats();
+            if (!Game.CanPlay)
+            {
+                Drawer.interactable = false;
+                Title.text = Fa("خطای بارگذاری");
+                Subtitle.text = Fa("دسترسی به ذخیره ممکن نیست");
+                Advice.text = Fa("ذخیره قبلی حفظ شده است");
+                Launch.Label.text = Fa("بازی متوقف شد");
+                return;
+            }
             if (Fighting)
             {
-                Repair.Label.text = Fa($"تعمیر {Game.RepairAmount}    /    {Game.RepairCost} برق");
+                Repair.Label.text = Fa("تعمیر اضطراری");
+                Spotlight.Label.text = Fa("نورافکن");
                 return;
             }
 
