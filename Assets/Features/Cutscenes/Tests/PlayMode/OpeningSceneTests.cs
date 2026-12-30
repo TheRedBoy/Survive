@@ -33,7 +33,12 @@ namespace Survive.Cutscenes
             var audio = player.GetComponent<AudioSource>();
             Assert.AreEqual(2,audio.clip.channels);
             int completions = 0;
-            player.Completed += () => completions++;
+            bool skipped = false;
+            player.Completed += () =>
+            {
+                completions++;
+                skipped = player.WasSkipped;
+            };
             var target = RenderTexture.GetTemporary(1344,756,24);
             var previous = RenderTexture.active;
             var pixels = new Texture2D(1344,756,TextureFormat.RGB24,false);
@@ -86,13 +91,20 @@ namespace Survive.Cutscenes
             }
             GameObject.Find("Skip").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
             Assert.AreEqual(1,completions);
+            Assert.IsTrue(skipped);
             player.Skip();
             Assert.AreEqual(1,completions);
             Assert.IsFalse(audio.isPlaying);
             player.Play();
+            Assert.IsFalse(player.WasSkipped);
             player.Seek(18.19);
             yield return new WaitForSecondsRealtime(.25f);
             Assert.AreEqual(2,completions);
+            Assert.IsFalse(skipped);
+            player.Play();
+            player.Seek(double.MaxValue);
+            Assert.AreEqual(3,completions);
+            Assert.IsFalse(skipped);
             Assert.IsFalse(player.IsPlaying);
         }
     }

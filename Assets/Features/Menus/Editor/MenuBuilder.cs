@@ -245,10 +245,15 @@ namespace Survive.Menus
                 out var confirmExit, out var cancelExit);
             UnityEventTools.AddPersistentListener(confirmExit.onClick, view.ConfirmExit);
             UnityEventTools.AddPersistentListener(cancelExit.onClick, view.Back);
+            var newGame = CreateConfirmation(root, theme, "NewGamePanel",
+                "پیشرفت فعلی از بین می‌رود. ادامه می‌دهید؟", "شروع بازی",
+                out var confirmNewGame, out var cancelNewGame);
+            UnityEventTools.AddPersistentListener(confirmNewGame.onClick, view.ConfirmNewGame);
+            UnityEventTools.AddPersistentListener(cancelNewGame.onClick, view.Back);
             var buttons = new[]
             {
                 Bind(MenuScreenId.Continue, "ادامه بازی"),
-                Bind(MenuScreenId.NewGame, "بازی جدید"),
+                Bind(MenuScreenId.NewGame, "بازی جدید", newGame),
                 Bind(MenuScreenId.Endless, "حالت بی‌پایان"),
                 Bind(MenuScreenId.Store, "فروشگاه"),
                 Bind(MenuScreenId.Settings, "تنظیمات", settings),

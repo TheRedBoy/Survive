@@ -14,4 +14,10 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/ShelterDefense.unity
     guid: 357be74c419e4407ae123420ade5b213
+  - enabled: 1
+    path: Assets/Features/Cutscenes/Scenes/OpeningCutscenePage1.unity
+    guid: f2f19ca2d32494a4d8e1a90ab117bf6f
+  - enabled: 1
+    path: Assets/Features/Cutscenes/Scenes/OpeningCutscenePage2.unity
+    guid: 62d107600c4cc6141b2fbf34f0b061d2
   m_configObjects: {}

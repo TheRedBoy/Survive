@@ -47,6 +47,35 @@ namespace Survive.Persistence
                 return ReadSnapshot(out snapshot, out _);
         }
 
+        public bool TryStartNewGame(ProgressSnapshot starting, Func<ProgressSnapshot, bool> isValid,
+            Func<ProgressSnapshot, bool> hasProgress, bool confirmed)
+        {
+            if (isValid == null)
+                throw new ArgumentNullException(nameof(isValid));
+            if (hasProgress == null)
+                throw new ArgumentNullException(nameof(hasProgress));
+
+            lock (FileLock)
+            {
+                if (starting == null || !isValid(starting) || (_isValid != null && !_isValid(starting)))
+                    throw new InvalidOperationException("Invalid starting campaign.");
+
+                var status = ReadSnapshot(out var current, out _);
+                if (status == ProgressLoadStatus.Missing)
+                    return true;
+                if (status != ProgressLoadStatus.Loaded || !isValid(current))
+                    throw new InvalidOperationException("Progress needs recovery before starting a new game.");
+                if (!confirmed && hasProgress(current))
+                    return false;
+
+                // An explicit reset replaces the slot without creating a migration backup.
+                byte[] data = Utf8.GetBytes(ProgressJson.Write(starting));
+                WriteAtomically(data, SavePath);
+                _validatedV2 = data;
+                return true;
+            }
+        }
+
         public void Save(ProgressSnapshot snapshot)
         {
             if (snapshot == null)

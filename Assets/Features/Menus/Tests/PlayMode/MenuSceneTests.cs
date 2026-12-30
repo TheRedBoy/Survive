@@ -3,6 +3,7 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using Survive.Cutscenes;
 using Survive.Persistence;
 using Survive.Waves;
 using TMPro;
@@ -100,11 +101,11 @@ namespace Survive.Menus.Tests
                     Assert.Greater(label.mesh.vertexCount, 4);
                     button.onClick.Invoke();
                     Assert.IsFalse(stack.isActiveAndEnabled);
-                    if (button.name == "ExitButton")
+                    if (button.name == "ExitButton" || button.name == "NewGameButton")
                     {
-                        var exit = view.transform.Find("ExitPanel");
-                        Assert.IsTrue(exit.gameObject.activeInHierarchy);
-                        exit.Find("CancelButton").GetComponent<Button>().onClick.Invoke();
+                        var dialog = view.transform.Find(button.name == "ExitButton" ? "ExitPanel" : "NewGamePanel");
+                        Assert.IsTrue(dialog.gameObject.activeInHierarchy);
+                        dialog.Find("CancelButton").GetComponent<Button>().onClick.Invoke();
                         Assert.IsTrue(stack.isActiveAndEnabled);
                         continue;
                     }
@@ -152,6 +153,92 @@ namespace Survive.Menus.Tests
             view.Back();
             Assert.IsFalse(exit.gameObject.activeSelf);
             Assert.IsTrue(view.transform.Find("Home").gameObject.activeInHierarchy);
+        }
+
+        [UnityTest]
+        public IEnumerator NewGamePlaysBothPagesThenStartsWaveOne()
+        {
+            using var shelter = new IsolatedShelterSave();
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            var view = Object.FindObjectOfType<MainMenuView>();
+            view.Refresh(shelter.Store);
+            var button = view.GetComponentsInChildren<Button>().Single(b => b.name == "NewGameButton");
+            button.onClick.Invoke();
+            button.onClick.Invoke();
+            view.Back();
+            Assert.IsFalse(view.transform.Find("NewGamePanel").gameObject.activeSelf);
+            foreach (var page in new[] { "OpeningCutscenePage1", "OpeningCutscenePage2" })
+            {
+                yield return WaitForScene(page);
+                var comic = Object.FindObjectOfType<ComicCutscenePlayer>();
+                Assert.IsTrue(comic.IsPlaying);
+                comic.Seek(double.MaxValue);
+            }
+            yield return CheckFreshShelter(shelter);
+        }
+
+        [UnityTest]
+        public IEnumerator ConfirmedRestartCanSkipTheWholeIntroFromEitherPage(
+            [ValueSource(nameof(SkipPages))] int skipPage)
+        {
+            using var shelter = new IsolatedShelterSave();
+            var store = shelter.Store;
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            var view = Object.FindObjectOfType<MainMenuView>();
+            view.Refresh(store);
+            // Progress may change after the menu first checked it.
+            store.Save(new ProgressSnapshot(73, 4, new[] { "floor-2" }, hasBarbedWire: true));
+            var original = File.ReadAllBytes(store.SavePath);
+            var button = view.GetComponentsInChildren<Button>().Single(b => b.name == "NewGameButton");
+            button.onClick.Invoke();
+            var panel = view.transform.Find("NewGamePanel");
+            Assert.IsTrue(panel.gameObject.activeInHierarchy);
+            view.Back();
+            view.ConfirmNewGame();
+            CollectionAssert.AreEqual(original, File.ReadAllBytes(store.SavePath));
+            button.onClick.Invoke();
+            var confirm = panel.Find("ConfirmButton").GetComponent<Button>();
+            confirm.onClick.Invoke();
+            confirm.onClick.Invoke();
+            yield return WaitForScene("OpeningCutscenePage1");
+            if (skipPage == 2)
+            {
+                Object.FindObjectOfType<ComicCutscenePlayer>().Seek(double.MaxValue);
+                yield return WaitForScene("OpeningCutscenePage2");
+            }
+            GameObject.Find("Skip").GetComponent<Button>().onClick.Invoke();
+            yield return CheckFreshShelter(shelter);
+            Assert.AreEqual(ProgressLoadStatus.Loaded, store.Load(out var reset));
+            Assert.AreEqual(1, reset.CurrentWave);
+            Assert.AreEqual(0, reset.WalletBalance);
+        }
+
+        private static readonly int[] SkipPages = { 1, 2 };
+
+        private static IEnumerator WaitForScene(string name)
+        {
+            float deadline = Time.realtimeSinceStartup + 20f;
+            while (SceneManager.GetActiveScene().name != name)
+            {
+                Assert.Less(Time.realtimeSinceStartup, deadline, "Expected " + name);
+                yield return null;
+            }
+            yield return null;
+        }
+
+        private static IEnumerator CheckFreshShelter(IsolatedShelterSave shelter)
+        {
+            yield return WaitForScene("ShelterDefense");
+            var wave = shelter.FindController();
+            Assert.AreEqual(WaveState.Ready, wave.State);
+            Assert.AreEqual(1, wave.CurrentWave);
+            Assert.AreEqual(0, wave.Balance);
+            Assert.IsFalse(wave.IsRoomCleared);
+            Assert.IsFalse(wave.HasBarbedWire);
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            var view = Object.FindObjectOfType<MainMenuView>();
+            view.Refresh(shelter.Store);
+            Assert.IsFalse(view.GetComponentsInChildren<Button>().Any(b => b.name == "ContinueButton"));
         }
 
         [UnityTest]

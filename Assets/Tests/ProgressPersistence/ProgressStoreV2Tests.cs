@@ -145,6 +145,71 @@ namespace Survive.Persistence.Tests
             Assert.That(operations.TryBuild("front-2", "vault"), Is.True);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void NewGame_RequiresConfirmationThenReplacesOnlyTheSlot(bool legacy)
+        {
+            var rules = ShelterRules.Kaj();
+            var validator = new CampaignValidator(rules);
+            var starting = rules.CreateStartingSnapshot(0);
+            if (legacy)
+                File.WriteAllText(_store.SavePath, "{\"_version\":1,\"_walletBalance\":8,\"_currentWave\":2,\"_clearedRoomIds\":[]}");
+            else
+                _store.Save(Campaign());
+
+            var original = File.ReadAllBytes(_store.SavePath);
+            Assert.That(_store.TryStartNewGame(starting, validator.IsValid, validator.HasProgress, false), Is.False);
+            Assert.That(File.ReadAllBytes(_store.SavePath), Is.EqualTo(original));
+            Assert.That(_store.TryStartNewGame(starting, validator.IsValid, validator.HasProgress, true), Is.True);
+            Assert.That(Directory.GetFiles(_directory), Is.EquivalentTo(new[] { _store.SavePath }));
+            Assert.That(_store.Load(out var reset), Is.EqualTo(ProgressLoadStatus.Loaded));
+            Assert.That(validator.HasProgress(reset), Is.False);
+        }
+
+        [Test]
+        public void NewGame_SkipsConfirmationForMissingAndUnplayedSlots()
+        {
+            var rules = ExpandedRules();
+            var validator = new CampaignValidator(rules);
+            var starting = rules.CreateStartingSnapshot(0);
+            var store = new ProgressStore(_directory);
+            Assert.That(store.TryStartNewGame(starting, validator.IsValid, validator.HasProgress, false), Is.True);
+            Assert.That(Directory.GetFiles(_directory), Is.Empty);
+            _store.Save(ShelterRules.Kaj().CreateStartingSnapshot(0));
+            Assert.That(store.TryStartNewGame(starting, validator.IsValid, validator.HasProgress, false), Is.True);
+            Assert.That(store.Load(out var reset), Is.EqualTo(ProgressLoadStatus.Loaded));
+            Assert.That(reset.BlueprintIds, Is.EquivalentTo(starting.BlueprintIds));
+        }
+
+        [TestCase("{")]
+        [TestCase("{\"_version\":999}")]
+        [TestCase(null)]
+        public void NewGame_ProtectsUnreadableOrIncompatibleProgressEvenWhenConfirmed(string json)
+        {
+            var rules = ShelterRules.Kaj();
+            var validator = new CampaignValidator(rules);
+            var store = new ProgressStore(_directory);
+            if (json == null)
+                store.Save(ExpandedRules().CreateStartingSnapshot(0));
+            else
+                File.WriteAllText(store.SavePath, json);
+            var original = File.ReadAllBytes(store.SavePath);
+            Assert.Throws<InvalidOperationException>(() => store.TryStartNewGame(
+                rules.CreateStartingSnapshot(0), validator.IsValid, validator.HasProgress, true));
+            Assert.That(File.ReadAllBytes(store.SavePath), Is.EqualTo(original));
+        }
+
+        [Test]
+        public void NewGame_InvalidStartingLayoutLeavesProgressIntact()
+        {
+            var validator = new CampaignValidator(ShelterRules.Kaj());
+            _store.Save(Campaign());
+            var original = File.ReadAllBytes(_store.SavePath);
+            Assert.Throws<InvalidOperationException>(() => _store.TryStartNewGame(
+                ExpandedRules().CreateStartingSnapshot(0), validator.IsValid, validator.HasProgress, true));
+            Assert.That(File.ReadAllBytes(_store.SavePath), Is.EqualTo(original));
+        }
+
         [Test]
         public void FirstWriteBacksUpOriginalBytesAndRoundTripsNewAssignments()
         {

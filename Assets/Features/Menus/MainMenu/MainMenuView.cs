@@ -24,6 +24,7 @@ namespace Survive.Menus
         private MenuNavigator _navigator;
         private CampaignValidator _validator;
         private ProgressStore _store;
+        private bool _startingNewGame;
 
         [Serializable]
         public sealed class ScreenBinding
@@ -111,6 +112,7 @@ namespace Survive.Menus
             if (screen == MenuScreenId.Continue)
                 Refresh(_store);
             if (!_navigator.Open(screen)) return;
+            if (screen == MenuScreenId.NewGame && TryStartNewGame(false)) return;
             if (screen == MenuScreenId.Continue)
             {
                 SceneManager.LoadSceneAsync("ShelterDefense", LoadSceneMode.Single);
@@ -123,6 +125,40 @@ namespace Survive.Menus
             (action.Panel != null ? action.Panel : _panel).SetActive(true);
         }
 
+        public void ConfirmNewGame()
+        {
+            if (_navigator.Current != MenuScreenId.NewGame || _startingNewGame || _panel.activeSelf) return;
+            TryStartNewGame(true);
+        }
+
+        // Return false only when the player must approve replacing the current save.
+        private bool TryStartNewGame(bool confirmed)
+        {
+            try
+            {
+                if (!NewGameIntro.IsAvailable)
+                    throw new InvalidOperationException("Missing opening or shelter scene in Build Settings.");
+
+                var start = _definition.CreateRules().CreateStartingSnapshot(0);
+                if (!_store.TryStartNewGame(start, _validator.IsValid, _validator.HasProgress, confirmed))
+                    return false;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException ||
+                                       ex is InvalidOperationException)
+            {
+                Debug.LogWarning(ex.Message, this);
+                ShowHome();
+                _home.SetActive(false);
+                _heading.text = PersianTextShaper.Shape("شروع بازی ممکن نشد");
+                _panel.SetActive(true);
+                return true;
+            }
+
+            _startingNewGame = true;
+            NewGameIntro.Play();
+            return true;
+        }
+
         private void Update()
         {
             if (Input.GetKeyDown(KeyCode.Escape)) Back();
@@ -130,6 +166,7 @@ namespace Survive.Menus
 
         public void Back()
         {
+            if (_startingNewGame) return;
             if (_navigator.Current == MenuScreenId.Home)
             {
                 foreach (var action in _actions)

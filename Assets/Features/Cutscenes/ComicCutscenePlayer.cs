@@ -23,6 +23,7 @@ namespace Survive.Cutscenes
         private static readonly Color Matte = new Color32(14,16,22,255);
         public event Action Completed;
         public bool IsPlaying => _playing;
+        public bool WasSkipped { get; private set; }
 
         public void Configure(ComicPageDefinition page, Button skip)
         {
@@ -119,6 +120,7 @@ namespace Survive.Cutscenes
 
         public void Play()
         {
+            WasSkipped = false;
             _playing = true;
             if (_skip) _skip.gameObject.SetActive(true);
             Seek(0);
@@ -129,7 +131,7 @@ namespace Survive.Cutscenes
             double t = Math.Max(0, Math.Min(_page.Duration, timeSeconds));
             EvaluateAtTime(t);
             if (!_playing) return;
-            if (t >= _page.Duration) { Skip(); return; }
+            if (t >= _page.Duration) { Finish(skipped: false); return; }
             _origin = AudioSettings.dspTime - t;
             Sync(_master, t);
             for (int i = 0; i < _voices.Length; i++)
@@ -149,13 +151,16 @@ namespace Survive.Cutscenes
         {
             if (!_playing) return;
             double time = AudioSettings.dspTime - _origin;
-            if (time >= _page.Duration) Skip();
+            if (time >= _page.Duration) Finish(skipped: false);
             else EvaluateAtTime(time);
         }
 
-        public void Skip()
+        public void Skip() => Finish(skipped: true);
+
+        private void Finish(bool skipped)
         {
             if (!_playing) return;
+            WasSkipped = skipped;
             _playing = false;
             _master.Stop();
             foreach (var voice in _voices) if (voice) voice.Stop();

@@ -124,6 +124,13 @@ namespace Survive.Menus.Tests
                                     ScreenBounds(button, camera, width);
                                 Capture(camera, target, Path.Combine(output.FullName, "exit.png"));
                                 view.Back();
+                                buttons.Single(b => b.name == "NewGameButton").onClick.Invoke();
+                                yield return null;
+                                var warning = view.transform.Find("NewGamePanel/Question").GetComponent<TMPro.TMP_Text>();
+                                Assert.IsTrue(warning.isActiveAndEnabled);
+                                Assert.IsFalse(warning.isTextOverflowing);
+                                Capture(camera, target, Path.Combine(output.FullName, "new-game.png"));
+                                view.Back();
                             }
                             if (width == 1280 && state == "fresh")
                             {
