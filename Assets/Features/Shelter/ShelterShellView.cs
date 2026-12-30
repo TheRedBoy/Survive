@@ -8,6 +8,8 @@ namespace Survive.Shelter
     {
         [SerializeField] private SpriteRenderer _silhouette;
         [SerializeField] private RoomSlotView[] _rooms;
+        [SerializeField, Min(0), Tooltip("Width of the right-hand balcony within a front slot, in shell units.")]
+        private float _balconyWidth;
         [SerializeField] private CommanderPresentation _commander;
         [SerializeField] private Vector2 _spotlightLamp = new Vector2(-2.92f, 3f);
 
@@ -15,6 +17,20 @@ namespace Survive.Shelter
 
         public Bounds Bounds => _silhouette.bounds;
         public RoomSlotView[] Rooms => _rooms;
+
+        public RoomSlotView RoomFor(string slotId)
+        {
+            foreach (var room in _rooms)
+                if (room.SlotId == slotId) return room;
+            throw new System.InvalidOperationException($"Missing room view for {slotId} on {name}");
+        }
+
+        public Rect BalconyBounds(RoomSlotView room)
+        {
+            var bounds = room.WorldBounds;
+            bounds.xMin = Mathf.Max(bounds.xMin, bounds.xMax - _balconyWidth * transform.lossyScale.x);
+            return bounds;
+        }
 
         public void SignalCommand() => _commander?.TriggerCommandCall();
     }

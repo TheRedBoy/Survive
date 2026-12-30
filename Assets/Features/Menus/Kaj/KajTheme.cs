@@ -19,6 +19,26 @@ namespace Survive.Menus
 
         public string NeedsDefender = "مدافع مستقر کن";
 
+        [Header("Day room targets")]
+        public Color RoomOutline = new Color32(255, 242, 211, 160);
+        public Color SelectedRoomFill = new Color32(255, 190, 83, 24);
+        public string ClearAction = "پاکسازی آوار";
+        public string ClearRoomTip = "با پاکسازی، اتاق برای ساخت آماده می‌شود";
+        public string BuildTitle = "انتخاب نقشه";
+        public string NoBuildOptions = "نقشه‌ای برای ساخت در دسترس نیست";
+
+        [Header("Day balconies")]
+        public Color BalconyOutline = new Color32(123, 222, 187, 200);
+        public string BlockedBalcony = "راه بالکن بسته است";
+        public string ViewBlockedRoom = "مشاهده اتاق";
+        public string PostUnavailable = "جایگاه تیرانداز هنوز آماده نیست";
+        public string ClearBalconyTip = "اول راه بالکن را با پاکسازی اتاق‌های این طبقه باز کن";
+        public string PlaceDefender = "استقرار مدافع";
+        public string ReplaceDefender = "تعویض مدافع";
+        public string CurrentDefender = "مدافع فعلی";
+        public string BalconyTip = "برای استقرار یا جابه‌جایی، نیرو را انتخاب کن";
+        public string RecruitTip = "برای انتخاب مدافع دیگر، نیروی تازه استخدام کن";
+
         [Header("Mina / Persian copy")]
         public string ClearTitle = "راه را باز کن";
         public string ClearTip = "با پاکسازی، بالکن برای دفاع آماده می‌شود";

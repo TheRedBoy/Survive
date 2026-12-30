@@ -26,6 +26,8 @@ namespace Survive.Shelter
         private sealed class RoomSlotDefinition
         {
             [SerializeField] private string _id = "";
+            [Tooltip("All rooms sharing a positive floor number must be clear for balcony access. Zero keeps a room independent.")]
+            [SerializeField, Min(0)] private int _floorNumber = 0;
             [SerializeField] private bool _hasBalcony = true;
             [SerializeField] private bool _combatPostReady = false;
             [SerializeField, Min(0)] private int _clearCost = 60;
@@ -36,7 +38,8 @@ namespace Survive.Shelter
             [SerializeField] private HeroDefinition _startingDefender = null;
 
             public SlotRules CreateRules() => new SlotRules(_id, _hasBalcony, _clearCost, _unlockWave,
-                _fixed, _startingBlueprint?.Id, _startingSpecialist?.Id, _startingDefender?.Id, _combatPostReady);
+                _fixed, _startingBlueprint?.Id, _startingSpecialist?.Id, _startingDefender?.Id, _combatPostReady,
+                _floorNumber);
         }
     }
 }

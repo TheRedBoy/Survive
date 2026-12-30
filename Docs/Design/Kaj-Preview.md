@@ -4,9 +4,17 @@ Open [KajDesign.unity](../../Assets/Features/Shelter/Design/Scenes/KajDesign.uni
 
 ![Day management screen](Kaj-Day.png)
 
+## Day controls
+
+Tap a cream room outline or its number to open the right drawer. Gold marks the selection. A blocked room shows its clearing cost and any wave requirement. Clearing opens the list of available blueprints and their prices. Selecting a room never spends coins.
+
+Tap the mint balcony outline to see its defender. If any room on the floor is blocked, **مشاهده اتاق** selects the obstruction with the earliest unlock wave. Clearing the whole floor opens the balcony even before construction.
+
+Choose a hired defender to place or replace them. Two posted defenders swap balconies. When a reserve or indoor specialist replaces a defender, the outgoing hero returns to the roster. Mina stays at her fixed post. Dragging a hero onto the room interior does not assign them to the balcony.
+
 ## Try two routes
 
-* **Second defender** — On floor ۲, choose پاکسازی آوار (60). Open نیروها, hire the second defender (50), then drag them onto floor ۲. Alternatively, tap the defender, choose a floor and select بالکن. Check نمای دفاع to see the occupied posts’ reach along the enemy lane. Tap بازگشت به پایگاه to return.
+* **Second defender** — On floor ۲, choose پاکسازی آوار (60). Open نیروها, hire the second defender (50), then drag them onto the balcony on floor ۲. Alternatively, tap the balcony and select the defender. Check نمای دفاع to see the occupied posts’ reach along the enemy lane. Tap بازگشت به پایگاه to return.
 * **Rooms** — Restart, clear floor ۲, then build either available blueprint (40). Select the other blueprint to retrofit (20). The remaining balance should be 5. Scroll down for dismantling. It requires a second tap and gives no refund. You can move the last defender indoors during the day. Assign at least one defender to an operational balcony before starting the wave.
 
 Choose شروع موج ۲ to fight. The repair control becomes available when the barricade is damaged and the generator has enough charge. Victory advances the wave. Defeat opens management for another attempt.
@@ -31,7 +39,9 @@ During a live wave, tap an occupied floor to slow combat to 40%. A green line me
 | Layout, spacing, touch targets | Open [KajDesk.prefab](../../Assets/Features/Menus/Kaj/KajDesk.prefab) in Prefab Mode. Edit RectTransforms under **Safe area → Management**, **Status** or **Combat**. Activate Combat temporarily to edit the meters. Preserve the component references on the root. |
 | Initial money and wave | Preview scene → **First Wave → First Wave Controller**. Keep **Design Preview** on to isolate saves. |
 | Camera, glide time and range colors | Preview scene → **Main Camera → Kaj Framing**. Keep Day Width aligned with the Management panel’s left anchor. |
-| Floor placement | Edit **Room Slot View** bounds and balcony anchors on [KajShell.prefab](../../Assets/Features/Shelter/Kaj/KajShell.prefab). Markers, selection and drops use the same bounds. |
+| Floor placement | Each **Room Slot View** needs an ID matching its definition. Its bounds cover the whole slot. **Shelter Shell View → Balcony Width** sets the right edge reserved for balconies in shell units. See [KajShell.prefab](../../Assets/Features/Shelter/Kaj/KajShell.prefab). |
+| Balcony access | On each **Shelter Definition**, give all rooms on one floor the same positive **Floor Number**, including rear rooms. Enable **Has Balcony** only on slots with a balcony. Enable **Combat Post Ready** when the firing rig is present. Zero preserves legacy independent slots. |
+| Touch styling | Edit **Day room targets** and **Day balconies** in KajTheme. The HUD copies its selected-room border for each touch area. Edit the four edge thicknesses on the prefab to change every outline. |
 | Prices and unlocks | Shared [Kaj definitions](../../Assets/Features/Shelter/Kaj). Changes affect gameplay too. |
 | Hero and blueprint names | Edit **Display Name** on the hero or blueprint definition. Enter logical Persian text. The view shapes it for TMP. Keep published IDs stable. |
 | Drawer rows | Edit **Management → Options → Content → Option template** on the HUD prefab. The hidden template is cloned and reused as the list grows. The content layout controls spacing. |

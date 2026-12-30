@@ -70,12 +70,12 @@ namespace Survive.Waves
         public int CurrentPower => _generatorPower.Current;
         public int MaxPower => _generatorPower.MaxCapacity;
         public int CurrentWave { get; private set; }
-        public bool IsFloor2Cleared => Shelter.GetSlot(SecondPost).IsCleared;
-        public bool IsFloor2Unlocked => CurrentWave >= Shelter.GetSlot(SecondPost).Definition.UnlockWave;
+        public bool IsFloor2Cleared => Shelter.GetSlot(SecondPost)?.IsCleared == true;
+        public bool IsFloor2Unlocked => CurrentWave >= Shelter.GetSlot(SecondPost)?.Definition.UnlockWave;
         public bool HasBarbedWire => _campaign.HasUpgrade(BarbedWire);
         public bool HasHero(string id) => _campaign.Roster.Contains(id);
         public bool HasHiredFloor2Defender => HasHero(SecondDefender);
-        public bool IsFloor2DefenderAssigned => Shelter.GetSlot(SecondPost).DefenderId != null;
+        public bool IsFloor2DefenderAssigned => Shelter.GetSlot(SecondPost)?.DefenderId != null;
         public bool IsSecondDefenderAvailable => HasHiredFloor2Defender && !_operations.IsAssigned(SecondDefender);
 
         public bool IsBlueprintUnlocked(string id) => _campaign.Blueprints.IsUnlocked(id);
@@ -178,6 +178,12 @@ namespace Survive.Waves
 
         public bool TryHire(string heroId) =>
             State != WaveState.Active && _operations.TryHire(heroId);
+
+        public bool CanPlaceDefender(string slotId, string heroId) =>
+            State != WaveState.Active && _operations.CanPlaceDefender(slotId, heroId);
+
+        public bool TryPlaceDefender(string slotId, string heroId) =>
+            State != WaveState.Active && _operations.TryPlaceDefender(slotId, heroId);
 
         public bool TryAssignDefender(string slotId, string heroId, bool reassign = false) =>
             State != WaveState.Active && _operations.TryAssignDefender(slotId, heroId, reassign);

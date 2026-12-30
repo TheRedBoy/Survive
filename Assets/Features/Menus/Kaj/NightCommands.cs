@@ -77,8 +77,9 @@ namespace Survive.Menus
 
             for (int i = 0; i < combat.Posts.Count; i++)
             {
-                var room = _game.RoomBounds(i);
-                Vector2 feet = _game.Shell.Rooms[i].PostAnchor.position;
+                var view = _game.Shell.RoomFor(combat.Posts[i].SlotId);
+                var room = view.WorldBounds;
+                Vector2 feet = view.PostAnchor.position;
                 if (!room.Contains(world) &&
                     (Mathf.Abs(world.x - feet.x) > .85f || world.y < feet.y || world.y > feet.y + 1.4f))
                     continue;

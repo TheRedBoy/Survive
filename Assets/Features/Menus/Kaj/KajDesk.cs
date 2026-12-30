@@ -32,6 +32,7 @@ namespace Survive.Menus
         public GameObject Battle, Markers;
         public TMP_Text Title, Subtitle, Advice, Phase, Coins, Health, Power, Ghost;
         public RectTransform Selection;
+        public RectTransform[] RoomTargets;
         public TMP_Text[] RoomSigns;
         public TMP_Text GroundKey, UpperKey;
         public Control[] Tabs, Floors;
@@ -41,13 +42,12 @@ namespace Survive.Menus
         public IReadOnlyList<Control> Rows => _rows;
         public Control Launch, Preview, Return, Repair, Spotlight;
         public Image HealthBar, PowerBar, RepairBar, SpotlightBar;
-        public Rect RoomBounds(int index) => Game.RoomBounds(index);
         [Header("Shared surfaces")]
         public Image[] Dark, Panels, GoldLines;
         public TMP_Text[] Captions;
 
-        private enum Page { Rooms, Team, Gate }
-        private int _floor = 1;
+        private enum Page { Rooms, Team, Gate, Balcony }
+        private int _floor;
         private Page _page;
         private string _hero, _moving;
         private bool _preview;
@@ -89,11 +89,7 @@ namespace Survive.Menus
             GroundKey.color = Framing.GroundColor;
             UpperKey.color = Framing.UpperColor;
             Ghost.gameObject.SetActive(false);
-            for (int i = 0; i < Floors.Length; i++)
-            {
-                int index = i;
-                Floors[i].Button.onClick.AddListener(() => SelectFloor(index));
-            }
+            BindRoomMarkers();
             for (int i = 0; i < Tabs.Length; i++)
             {
                 var page = (Page)i;
@@ -112,24 +108,6 @@ namespace Survive.Menus
             if (_state != Game.State || _saveFailed != Game.SaveFailed) Refresh();
             if (Fighting) Stats();
             if (_preview && Input.GetKeyDown(KeyCode.Escape)) ShowPreview(false);
-        }
-
-        private void LateUpdate()
-        {
-            if (!Game || !Markers.activeSelf) return;
-            for (int i = 0; i < Floors.Length; i++)
-            {
-                var rect = (RectTransform)Floors[i].Button.transform;
-                Vector2 anchor = World.WorldToViewportPoint(new Vector3(RoomBounds(i).xMin, RoomBounds(i).center.y));
-                if (rect.anchorMin != anchor) rect.anchorMin = rect.anchorMax = anchor;
-                var sign = RoomSigns[i].rectTransform;
-                Vector2 center = World.WorldToViewportPoint(RoomBounds(i).center);
-                if (sign.anchorMin != center) sign.anchorMin = sign.anchorMax = center;
-            }
-            Vector2 min = World.WorldToViewportPoint(RoomBounds(_floor).min);
-            Vector2 max = World.WorldToViewportPoint(RoomBounds(_floor).max);
-            if (Selection.anchorMin != min) Selection.anchorMin = min;
-            if (Selection.anchorMax != max) Selection.anchorMax = max;
         }
 
         private void Stats()
@@ -169,9 +147,17 @@ namespace Survive.Menus
 
         private void SelectFloor(int floor)
         {
+            if (!Game.CanPlay || Fighting || _preview) return;
             _floor = floor;
-            if (_page == Page.Gate) _page = Page.Rooms;
+            if (_hero == null) _page = Page.Rooms;
             Refresh();
+        }
+
+        private void SelectBalcony(int floor)
+        {
+            if (!Game.CanPlay || Fighting || _preview) return;
+            _floor = floor;
+            Open(Page.Balcony);
         }
 
         private void Open(Page page)
@@ -196,10 +182,11 @@ namespace Survive.Menus
             Drawer.alpha = wide ? 0 : 1;
             Drawer.blocksRaycasts = Drawer.interactable = !wide;
             Battle.SetActive(Fighting);
-            Markers.SetActive(!wide || _moving != null);
+            Markers.SetActive(Game.CanPlay && (!wide || _moving != null));
             Return.Button.gameObject.SetActive(_preview && _moving == null);
-            GroundKey.gameObject.SetActive(_preview && Game.Shelter.Slots[0].DefenderId != null);
-            UpperKey.gameObject.SetActive(_preview && Game.Shelter.Slots[1].DefenderId != null);
+            var posts = Game.Combat.Posts;
+            GroundKey.gameObject.SetActive(_preview && posts.Count > 0 && posts[0].Occupied);
+            UpperKey.gameObject.SetActive(_preview && posts.Skip(1).Any(post => post.Occupied));
             Framing.Show(wide, _preview);
             string status = Fighting ? "دفاع" : _preview ? "برد تیر" : _state == WaveState.Victory ? "پیروزی" :
                 _state == WaveState.Defeat ? "شکست" : "روز";
@@ -224,13 +211,15 @@ namespace Survive.Menus
             for (int i = 0; i < Floors.Length; i++)
             {
                 Highlight(Floors[i], i == _floor);
+                _outlines[i].gameObject.SetActive(i != _floor || _page == Page.Balcony);
                 var room = Game.Shelter.Slots[i];
                 bool named = room.Status == RoomStatus.Built && !room.Definition.IsFixed;
                 RoomSigns[i].gameObject.SetActive(named);
                 if (named) RoomSigns[i].text = Fa(RoomName(room.BlueprintId, true));
             }
             if (wide) return;
-            for (int i = 0; i < Tabs.Length; i++) Highlight(Tabs[i], (int)_page == i);
+            var tab = _page == Page.Balcony ? Page.Team : _page;
+            for (int i = 0; i < Tabs.Length; i++) Highlight(Tabs[i], (int)tab == i);
             Options.StopMovement();
             Options.content.anchoredPosition = Vector2.zero;
             foreach (var row in Rows)
@@ -241,8 +230,9 @@ namespace Survive.Menus
             Launch.Button.interactable = Game.CanStartWave;
             Launch.Label.text = Fa(!Game.CanStartWave ? Theme.NeedsDefender :
                 _state == WaveState.Defeat ? "تلاش دوباره" : $"شروع موج {Game.CurrentWave}");
-            Subtitle.text = Fa($"طبقه {_floor + 1}    /    " + RoomName(Slot.BlueprintId, Slot.IsCleared));
+            Subtitle.text = Fa($"طبقه {FloorNumber(_floor)}    /    " + RoomName(Slot.BlueprintId, Slot.IsCleared));
             if (_page == Page.Rooms) Rooms();
+            else if (_page == Page.Balcony) Balcony();
             else if (_page == Page.Team) Team();
             else Gate();
         }
@@ -260,6 +250,7 @@ namespace Survive.Menus
             var row = Rows[index];
             row.Button.gameObject.SetActive(true);
             row.Label.text = Fa(title);
+            row.Label.color = Theme.Paper;
             row.Detail.text = Fa(detail);
             row.Detail.color = enabled ? Theme.Gold : Theme.Muted;
             row.Button.image.color = Theme.Tile;
@@ -284,15 +275,20 @@ namespace Survive.Menus
                 bool locked = Game.CurrentWave < rule.UnlockWave;
                 Title.text = Fa(locked ? "طبقه قفل است" : Theme.ClearTitle);
                 Advice.text = Fa(locked ? "اول موج قبلی را پشت سر بگذار" :
-                    rule.CombatPostReady ? Theme.ClearTip : "این طبقه هنوز جایگاه تیرانداز ندارد");
-                if (locked) Row(0, "زمان دسترسی", $"موج {rule.UnlockWave}", null, false);
-                else Buy(0, "پاکسازی آوار", rule.ClearCost, () => Game.TryClearSlot(Id));
-                Row(1, "وضعیت بالکن", "مسدود", null, false);
+                    Slot.ClearingOpensBalcony ? Theme.ClearTip : Theme.ClearRoomTip);
+                Buy(0, Theme.ClearAction, rule.ClearCost, () => Game.TryClearSlot(rule.Id), !locked);
+                if (Rows[0].Button.interactable)
+                {
+                    Highlight(Rows[0], true);
+                    Rows[0].Detail.color = Theme.Ink;
+                }
+                if (locked) Row(1, "زمان دسترسی", $"موج {rule.UnlockWave}", null, false);
+                else Row(1, "وضعیت بالکن", "مسدود", null, false);
                 Row(2, "مدیریت نیروها", "فهرست", () => Open(Page.Team));
                 return;
             }
             bool built = Slot.Status == RoomStatus.Built;
-            Title.text = Fa(rule.IsFixed ? "مرکز فرماندهی" : built ? "تغییر کاربری" : "انتخاب نقشه");
+            Title.text = Fa(rule.IsFixed ? "مرکز فرماندهی" : built ? "تغییر کاربری" : Theme.BuildTitle);
             Advice.text = Fa(rule.IsFixed ? Theme.CommandTip :
                 built ? Theme.RetrofitTip : Theme.BuildTip);
             int index = 0;
@@ -303,18 +299,72 @@ namespace Survive.Menus
                     if (!Game.IsBlueprintUnlocked(plan.Id) || Game.Shelter.Slots.Any(s => s.BlueprintId == plan.Id))
                         continue;
                     Buy(index++, plan.DisplayName, built ? plan.RetrofitCost : plan.BuildCost,
-                        () => built ? Game.TryRetrofit(Id, plan.Id) : Game.TryBuild(Id, plan.Id));
+                        () => built ? Game.TryRetrofit(rule.Id, plan.Id) : Game.TryBuild(rule.Id, plan.Id));
                 }
+                if (!built && index == 0) Row(index++, Theme.NoBuildOptions, "", null, false);
             }
             else Row(index++, "فرمانده", HeroName(Slot.SpecialistId), null, false);
-            Row(index++, "بالکن", HeroName(Slot.DefenderId, Slot.CanAssignDefender ? "خالی" : "غیرفعال"),
-                () => Open(Page.Team));
+            if (rule.HasBalcony)
+                Row(index++, "بالکن", HeroName(Slot.DefenderId, Slot.CanAssignDefender ? "خالی" : "غیرفعال"),
+                    () => SelectBalcony(_floor));
             if (built && !rule.IsFixed)
             {
                 Row(index++, "داخل اتاق", HeroName(Slot.SpecialistId), () => Open(Page.Team));
                 Row(index, "برچیدن اتاق", "بدون بازگشت سکه", () =>
                     Row(index, "تأیید برچیدن", "لمس دوباره", () => { Game.TryDismantle(Id); Refresh(); }));
             }
+        }
+
+        private int FloorNumber(int index)
+        {
+            int number = Game.Shelter.Slots[index].Definition.FloorNumber;
+            return number > 0 ? number : index + 1;
+        }
+
+        private void Balcony()
+        {
+            Subtitle.text = Fa($"بالکن    /    طبقه {FloorNumber(_floor)}");
+            var blocker = Slot.BlockingRoom;
+            if (blocker != null)
+            {
+                Title.text = Fa(Theme.BlockedBalcony);
+                Advice.text = Fa(Theme.ClearBalconyTip);
+                int index = Array.FindIndex(_views, view => view.SlotId == blocker.Definition.Id);
+                Row(0, Theme.ViewBlockedRoom, "زیر آوار", () => SelectFloor(index));
+                return;
+            }
+
+            Title.text = Fa(Slot.DefenderId == null ? Theme.PlaceDefender : Theme.ReplaceDefender);
+            Row(0, Theme.CurrentDefender, HeroName(Slot.DefenderId), null, false);
+            int next = 1;
+            string post = Id;
+            foreach (var hero in Game.Rules.Heroes)
+            {
+                if (!Game.CanPlaceDefender(post, hero.Id)) continue;
+                string source = HeroPost(hero.Id, out _);
+                Row(next++, hero.DisplayName, source, () =>
+                {
+                    Game.TryPlaceDefender(post, hero.Id);
+                    Refresh();
+                });
+            }
+            Advice.text = Fa(!Slot.CanAssignDefender ? Theme.PostUnavailable :
+                next == 1 ? Theme.RecruitTip : Theme.BalconyTip);
+            Row(next, "مدیریت نیروها", "فهرست", () => Open(Page.Team));
+        }
+
+        private string HeroPost(string id, out bool movable)
+        {
+            movable = true;
+            for (int n = 0; n < Game.Shelter.Slots.Count; n++)
+            {
+                var room = Game.Shelter.Slots[n];
+                if (room.DefenderId == id) return $"بالکن {FloorNumber(n)}";
+                if (room.SpecialistId != id) continue;
+                movable = !room.Definition.IsFixed;
+                return $"اتاق {FloorNumber(n)}";
+            }
+            return "آزاد";
         }
 
         private void Team()
@@ -339,18 +389,7 @@ namespace Survive.Menus
                     Buy(i, "استخدام " + hero.DisplayName, hero.HireCost, () => Game.TryHireHero(id));
                 else
                 {
-                    bool movable = true;
-                    string post = "آزاد";
-                    for (int n = 0; n < Game.Shelter.Slots.Count; n++)
-                    {
-                        var room = Game.Shelter.Slots[n];
-                        if (room.DefenderId == id) post = $"بالکن {n + 1}";
-                        if (room.SpecialistId == id)
-                        {
-                            post = $"اتاق {n + 1}";
-                            movable = !room.Definition.IsFixed;
-                        }
-                    }
+                    string post = HeroPost(id, out bool movable);
                     Row(i, hero.DisplayName, post, () => { _hero = id; Refresh(); }, movable);
                     if (movable) Rows[i].Drag.Hero = id;
                 }

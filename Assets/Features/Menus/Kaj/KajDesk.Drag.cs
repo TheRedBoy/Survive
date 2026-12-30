@@ -42,7 +42,7 @@ namespace Survive.Menus
         internal void Drop(KajDrag source, PointerEventData e)
         {
             if (!OwnsMove(source, e)) return;
-            int floor = FloorAt(e.position, e.pressEventCamera);
+            int floor = BalconyAt(e.position);
             if (floor >= 0 && !TouchCancelled(e.pointerId) &&
                 Game.TryAssignHero(Game.Shelter.Slots[floor].Definition.Id, _moving, false))
                 _floor = floor;
@@ -60,7 +60,7 @@ namespace Survive.Menus
             return false;
         }
 
-        private int FloorAt(Vector2 position, Camera uiCamera)
+        private int BalconyAt(Vector2 position)
         {
             if (!World.pixelRect.Contains(position)) return -1;
 
@@ -68,10 +68,7 @@ namespace Survive.Menus
             Vector2 point = World.ScreenToWorldPoint(position);
             for (int i = 0; i < Floors.Length; i++)
             {
-                if (RoomBounds(i).Contains(point))
-                    return i;
-                if (RectTransformUtility.RectangleContainsScreenPoint(
-                        (RectTransform)Floors[i].Button.transform, position, uiCamera))
+                if (_balconies[i] && BalconyBounds(i).Contains(point))
                     return i;
             }
             return -1;

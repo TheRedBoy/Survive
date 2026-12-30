@@ -46,6 +46,57 @@ namespace Survive.Shelter.Tests
         }
 
         [Test]
+        public void PlacementMovesThenSwapsPostedDefendersAndSurvivesReload()
+        {
+            var run = new RunProgression(50, 2, true, 125);
+            Assert.IsTrue(run.TryHire("defender-02"));
+            Assert.IsTrue(run.TryPlaceDefender("front-2", "starter"));
+            Assert.IsNull(run.Shelter.GetSlot("front-1").DefenderId);
+            Assert.IsTrue(run.TryPlaceDefender("front-1", "defender-02"));
+            Assert.IsTrue(run.CanPlaceDefender("front-2", "defender-02"));
+            Assert.AreEqual("starter", run.Shelter.GetSlot("front-2").DefenderId);
+            Assert.IsTrue(run.TryPlaceDefender("front-2", "defender-02"));
+
+            run = new RunProgression(run.CreateSnapshot(), ShelterRules.Kaj(), 125, new GeneratorPower());
+            Assert.AreEqual("starter", run.Shelter.GetSlot("front-1").DefenderId);
+            Assert.AreEqual("mina", run.Shelter.GetSlot("front-1").SpecialistId);
+            Assert.AreEqual("defender-02", run.Shelter.GetSlot("front-2").DefenderId);
+            Assert.AreEqual(0, run.Balance);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void PlacingReserveOrSpecialistReleasesOutgoingDefender(bool fromIndoors)
+        {
+            var run = new RunProgression(90, 2, true, 125);
+            Assert.IsTrue(run.TryHire("defender-02"));
+            Assert.IsTrue(run.TryBuild("front-2", "workshop"));
+            if (fromIndoors)
+                Assert.IsTrue(run.TryAssignSpecialist("front-2", "defender-02"));
+
+            Assert.IsTrue(run.CanPlaceDefender("front-1", "defender-02"));
+            Assert.IsTrue(run.TryPlaceDefender("front-1", "defender-02"));
+            Assert.AreEqual("defender-02", run.Shelter.GetSlot("front-1").DefenderId);
+            Assert.IsNull(run.Shelter.GetSlot("front-2").SpecialistId);
+            Assert.IsTrue(run.TryAssignDefender("front-2", "starter"));
+        }
+
+        [TestCase("front-2", "mina")]
+        [TestCase("front-1", "starter")]
+        [TestCase("front-1", "defender-02")]
+        [TestCase("front-3", "starter")]
+        [TestCase("missing", "starter")]
+        public void InvalidPlacementPreservesExistingAssignments(string slot, string hero)
+        {
+            var run = new RunProgression(100, 2, true, 125);
+            Assert.IsFalse(run.CanPlaceDefender(slot, hero));
+            Assert.IsFalse(run.TryPlaceDefender(slot, hero));
+            Assert.AreEqual("starter", run.Shelter.GetSlot("front-1").DefenderId);
+            Assert.AreEqual("mina", run.Shelter.GetSlot("front-1").SpecialistId);
+            Assert.IsNull(run.Shelter.GetSlot("front-2").DefenderId);
+        }
+
+        [Test]
         public void InvalidOrDuplicateInstallationsCannotSpendOrReplaceAnExistingRoom()
         {
             var run = new RunProgression(200, 3, true, 125);
@@ -132,6 +183,8 @@ namespace Survive.Shelter.Tests
             Assert.That(run.TryRetrofit("front-2", "armory"), Is.False);
             Assert.That(run.TryHire("defender-02"), Is.False);
             Assert.That(run.TryAssignDefender("front-2", "starter", reassign: true), Is.False);
+            Assert.IsFalse(run.CanPlaceDefender("front-2", "starter"));
+            Assert.IsFalse(run.TryPlaceDefender("front-2", "starter"));
             Assert.That(run.TryAssignSpecialist("front-2", "starter", reassign: true), Is.False);
             Assert.That(run.TryDismantle("front-2"), Is.False);
             Assert.That(run.Balance, Is.EqualTo(100));

@@ -869,6 +869,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   _silhouette: {fileID: 2971499809774372380}
+  _balconyWidth: 1.48
   _rooms:
   - {fileID: 2971499810112761005}
   - {fileID: 2971499810112761187}

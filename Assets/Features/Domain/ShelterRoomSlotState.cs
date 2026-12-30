@@ -7,19 +7,26 @@ namespace Survive.Shelter
     public sealed class ShelterRoomSlotState
     {
         private readonly ShelterRoomState _clearance;
+        private readonly ShelterState _shelter;
 
-        internal ShelterRoomSlotState(SlotRules definition, SlotSnapshot saved)
+        internal ShelterRoomSlotState(ShelterState shelter, SlotRules definition, SlotSnapshot saved)
         {
+            _shelter = shelter;
             Definition = definition;
             _clearance = new ShelterRoomState(saved.Cleared);
             BlueprintId = saved.Blueprint;
             SpecialistId = saved.Specialist;
-            DefenderId = CanAssignDefender ? saved.Defender : null;
+            DefenderId = saved.Defender;
         }
 
         public SlotRules Definition { get; }
         public bool IsCleared => _clearance.IsCleared;
-        public bool HasUsableBalcony => IsCleared && Definition.HasBalcony;
+        public bool HasUsableBalcony => Definition.HasBalcony && BlockingRoom == null;
+        public ShelterRoomSlotState BlockingRoom => _shelter.FirstBlockedRoom(this);
+        public bool ClearingOpensBalcony => !IsCleared && _shelter.ClearingOpensBalcony(this);
+
+        internal bool SharesFloorWith(ShelterRoomSlotState other) => this == other ||
+            (Definition.FloorNumber > 0 && Definition.FloorNumber == other.Definition.FloorNumber);
         public bool CanAssignDefender => HasUsableBalcony && Definition.CombatPostReady;
         public RoomStatus Status => !IsCleared ? RoomStatus.Blocked :
             BlueprintId == null ? RoomStatus.Empty : RoomStatus.Built;

@@ -84,12 +84,49 @@ namespace Survive.Shelter
         public bool TryAssignSpecialist(string slotId, string heroId, bool reassign = false) =>
             TryAssign(slotId, heroId, true, reassign);
 
-        internal bool IsAssigned(string heroId)
+        public bool CanPlaceDefender(string slotId, string heroId) =>
+            TryResolvePlacement(slotId, heroId, out _, out _);
+
+        public bool TryPlaceDefender(string slotId, string heroId)
         {
-            foreach (var slot in _shelter.Slots)
+            if (!TryResolvePlacement(slotId, heroId, out var target, out var source))
+                return false;
+
+            // Only another balcony can receive the outgoing defender.
+            if (source != null)
+            {
+                if (source.DefenderId == heroId)
+                    source.DefenderId = target.DefenderId;
+                else
+                    source.SpecialistId = null;
+            }
+            target.DefenderId = heroId;
+            return true;
+        }
+
+        private bool TryResolvePlacement(string slotId, string heroId,
+            out ShelterRoomSlotState target, out ShelterRoomSlotState source)
+        {
+            target = _shelter.GetSlot(slotId);
+            source = null;
+            if (target == null || !target.CanAssignDefender || target.DefenderId == heroId || !_roster.Contains(heroId))
+                return false;
+
+            source = FindAssignment(heroId);
+            return source == null || !source.Definition.IsFixed || source.SpecialistId != heroId;
+        }
+
+        internal bool IsAssigned(string heroId) => FindAssignment(heroId) != null;
+
+        private ShelterRoomSlotState FindAssignment(string heroId)
+        {
+            for (int i = 0; i < _shelter.Slots.Count; i++)
+            {
+                var slot = _shelter.Slots[i];
                 if (slot.DefenderId == heroId || slot.SpecialistId == heroId)
-                    return true;
-            return false;
+                    return slot;
+            }
+            return null;
         }
 
         private bool TryAssign(string slotId, string heroId, bool specialist, bool reassign)
@@ -103,7 +140,7 @@ namespace Survive.Shelter
                 : !target.CanAssignDefender || target.DefenderId != null)
                 return false;
 
-            var source = _shelter.Slots.FirstOrDefault(s => s.DefenderId == heroId || s.SpecialistId == heroId);
+            var source = FindAssignment(heroId);
             if (source != null)
             {
                 if (!reassign || (source.Definition.IsFixed && source.SpecialistId == heroId))

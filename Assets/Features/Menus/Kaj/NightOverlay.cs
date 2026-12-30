@@ -35,11 +35,11 @@ namespace Survive.Menus
             _target = Line("Aim", ClearShot, .03f, 16);
             _impact = Line("First impact", Gold, .06f, 4);
             _impact.sortingOrder++;
-            _floors = new LineRenderer[game.Shell.Rooms.Length];
+            _floors = new LineRenderer[game.Combat.Posts.Count];
             for (int i = 0; i < _floors.Length; i++)
             {
                 var outline = _floors[i] = Line("Post", ClearShot, .026f, 4);
-                Rect r = game.RoomBounds(i);
+                Rect r = game.Shell.RoomFor(game.Combat.Posts[i].SlotId).WorldBounds;
                 outline.SetPosition(0, r.min);
                 outline.SetPosition(1, new Vector2(r.xMin, r.yMax));
                 outline.SetPosition(2, r.max);

@@ -59,6 +59,56 @@ namespace Survive.Menus.Tests
         }
 
         [UnityTest]
+        public IEnumerator ExtraRearRoomBlocksFrontBalconyUntilCleared()
+        {
+            // Exercise a fifth slot without editing the shared shell or campaign assets.
+            var game = _desk.Game;
+            var shell = game.Shell;
+            var original = game.Rules;
+            var front = original.Slots[0];
+            var rear = new SlotRules("test-rear", false, 5, 1, false, null, null, null,
+                combatPostReady: false, floorNumber: front.FloorNumber);
+            var rules = new ShelterRules("test-layout", original.Slots.Append(rear).ToArray(),
+                original.Blueprints.ToArray(), original.Heroes.ToArray(), original.UpgradeIds.ToArray());
+            var run = new RunProgression(rules.CreateStartingSnapshot(100), rules, 0, new GeneratorPower());
+            typeof(FirstWaveController).GetField("_progression", BindingFlags.NonPublic | BindingFlags.Instance)
+                .SetValue(game, run);
+
+            var extra = Object.Instantiate(shell.RoomFor(front.Id), shell.transform);
+            using var view = new UnityEditor.SerializedObject(extra);
+            view.FindProperty("_slotId").stringValue = rear.Id;
+            view.FindProperty("_postAnchor").objectReferenceValue = null;
+            view.ApplyModifiedPropertiesWithoutUndo();
+            using var layout = new UnityEditor.SerializedObject(shell);
+            var rooms = layout.FindProperty("_rooms");
+            rooms.arraySize++;
+            rooms.GetArrayElementAtIndex(rooms.arraySize - 1).objectReferenceValue = extra;
+            rooms.MoveArrayElement(rooms.arraySize - 1, 0);
+            layout.ApplyModifiedPropertiesWithoutUndo();
+
+            _desk.gameObject.SetActive(false);
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Features/Menus/Kaj/KajDesk.prefab");
+            var desk = Object.Instantiate(prefab).GetComponent<KajDesk>();
+            SceneManager.MoveGameObjectToScene(desk.gameObject, _scene);
+            desk.Game = game;
+            desk.World = _desk.World;
+            desk.Framing = _desk.Framing;
+            yield return null;
+            Assert.AreEqual(rules.Slots.Count, desk.Floors.Length);
+            Assert.AreEqual(extra.WorldBounds, desk.RoomBounds(rules.Slots.Count - 1));
+            Assert.IsFalse(game.HasUsableBalcony(front.Id));
+            Tap(desk.Floors[0]);
+            Tap(desk.Rows.Single(row => row.Label.text == KajDesk.Fa("بالکن")));
+            Assert.AreEqual(KajDesk.Fa(desk.Theme.BlockedBalcony), desk.Title.text);
+            Tap(desk.Rows[0]);
+            Assert.AreEqual(KajDesk.Fa($"{rear.ClearCost} سکه"), desk.Rows[0].Detail.text);
+            Tap(desk.Rows[0]);
+            Assert.IsTrue(game.Shelter.GetSlot(rear.Id).IsCleared);
+            Assert.IsTrue(game.HasUsableBalcony(front.Id));
+            Assert.IsFalse(game.HasUsableBalcony(rear.Id));
+        }
+
+        [UnityTest]
         public IEnumerator ExpandedRosterScrollsAndBindsTheNewHeroOnlyOnce()
         {
             ExpandCatalog();

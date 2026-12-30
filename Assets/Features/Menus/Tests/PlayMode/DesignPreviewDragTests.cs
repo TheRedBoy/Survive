@@ -47,7 +47,7 @@ namespace Survive.Menus.Tests
             var pointer = new PointerEventData(EventSystem.current) { pointerDrag = _row.gameObject };
             ExecuteEvents.Execute(_row.gameObject, pointer, ExecuteEvents.beginDragHandler);
             Assert.IsTrue(_desk.Ghost.gameObject.activeSelf);
-            pointer.position = _desk.World.WorldToScreenPoint(_desk.RoomBounds(_floor).center);
+            pointer.position = _desk.World.WorldToScreenPoint(_desk.BalconyBounds(_floor).center);
             return pointer;
         }
 
@@ -72,6 +72,11 @@ namespace Survive.Menus.Tests
         public IEnumerator InterruptedDragCannotCommitOnLateRelease()
         {
             var pointer = Begin();
+            pointer.position = _desk.World.WorldToScreenPoint(_desk.RoomBounds(_floor).center);
+            Release(pointer);
+            Assert.IsNull(_desk.Game.Shelter.Slots[_floor].DefenderId);
+
+            pointer = Begin();
             _desk.SendMessage("OnApplicationFocus", false);
             Assert.IsFalse(_desk.Ghost.gameObject.activeSelf);
             Release(pointer);

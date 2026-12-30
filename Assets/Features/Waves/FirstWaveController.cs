@@ -138,9 +138,10 @@ namespace Survive.Waves
         {
             ShelterRules rules = _presentation.Shelter.CreateRules();
             ProgressSnapshot saved = _designPreview ? CreatePreview(rules) : LoadCampaign(rules);
-            _clearableRoom = _shell.Rooms.Single(room => room.SlotId == Floor2Id);
-            _roomClearCost = rules.Slots.Single(slot => slot.Id == Floor2Id).ClearCost;
-            _floor2DefenderCost = rules.Heroes.Single(hero => hero.Id == RunProgression.SecondDefender).HireCost;
+            // Legacy first-wave shortcuts are optional on other shelter layouts.
+            _clearableRoom = _shell.Rooms.SingleOrDefault(room => room.SlotId == Floor2Id);
+            _roomClearCost = rules.Slots.SingleOrDefault(slot => slot.Id == Floor2Id)?.ClearCost ?? 0;
+            _floor2DefenderCost = rules.Heroes.SingleOrDefault(hero => hero.Id == RunProgression.SecondDefender)?.HireCost ?? 0;
             _progression = new RunProgression(saved, rules, _waveClearBonus,
                 new GeneratorPower(_generatorCapacity, _generatorStartingCharge, _generatorFillRatePerSecond));
             _combat.Abilities = Abilities;
@@ -321,7 +322,7 @@ namespace Survive.Waves
         }
 
         public bool IsRoomTap(Vector2 screenPosition) =>
-            RoomInteraction.IsRoomTap(_camera, _clearableRoom.transform, _clearableRoom.LocalBounds, screenPosition);
+            _clearableRoom && RoomInteraction.IsRoomTap(_camera, _clearableRoom.transform, _clearableRoom.LocalBounds, screenPosition);
 
         public bool TryClearRoomAt(Vector2 screenPosition)
         {
@@ -355,6 +356,18 @@ namespace Survive.Waves
             if (!_canPlay || !_progression.TryHire(heroId)) return false;
             SaveProgress();
             return true;
+        }
+
+        public bool CanPlaceDefender(string slotId, string heroId) =>
+            _canPlay && _progression.CanPlaceDefender(slotId, heroId);
+
+        public bool TryPlaceDefender(string slotId, string heroId)
+        {
+            if (!_canPlay || !_progression.TryPlaceDefender(slotId, heroId))
+                return false;
+
+            BindPosts();
+            return CommitRoomChange();
         }
 
         public bool TryAssignHero(string id, string heroId, bool specialist)

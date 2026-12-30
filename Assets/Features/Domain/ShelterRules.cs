@@ -40,10 +40,10 @@ namespace Survive.Shelter
         public static ShelterRules Kaj(int floor2ClearCost = 60) => new ShelterRules("kaj-relief-base",
             new[]
             {
-                new SlotRules("front-1", true, 0, 1, true, "command", "mina", "starter"),
-                new SlotRules("front-2", true, floor2ClearCost, 2, false, null, null, null),
-                new SlotRules("front-3", true, 60, 3, false, null, null, null),
-                new SlotRules("front-4", true, 60, 4, false, null, null, null)
+                new SlotRules("front-1", true, 0, 1, true, "command", "mina", "starter", floorNumber: 1),
+                new SlotRules("front-2", true, floor2ClearCost, 2, false, null, null, null, floorNumber: 2),
+                new SlotRules("front-3", true, 60, 3, false, null, null, null, floorNumber: 3),
+                new SlotRules("front-4", true, 60, 4, false, null, null, null, floorNumber: 4)
             },
             new[]
             {
@@ -59,6 +59,7 @@ namespace Survive.Shelter
     {
         public string Id { get; }
         public bool HasBalcony { get; }
+        public int FloorNumber { get; }
         public bool CombatPostReady { get; }
         public int ClearCost { get; }
         public int UnlockWave { get; }
@@ -69,10 +70,11 @@ namespace Survive.Shelter
 
         public SlotRules(string id, bool hasBalcony, int clearCost, int unlockWave,
             bool isFixed, string startingBlueprint, string startingSpecialist, string startingDefender,
-            bool combatPostReady = true)
+            bool combatPostReady = true, int floorNumber = 0)
         {
             Id = id;
             HasBalcony = hasBalcony;
+            FloorNumber = floorNumber;
             CombatPostReady = combatPostReady;
             ClearCost = clearCost;
             UnlockWave = unlockWave;

@@ -16,6 +16,7 @@ MonoBehaviour:
   _chapter: 1
   _slots:
   - _id: front-1
+    _floorNumber: 1
     _combatPostReady: 1
     _hasBalcony: 1
     _clearCost: 0
@@ -25,6 +26,7 @@ MonoBehaviour:
     _startingSpecialist: {fileID: 11400000, guid: a6bd460f6b06a2ee01cc6be6e75d44ab, type: 2}
     _startingDefender: {fileID: 11400000, guid: cf2f22eee34dac2f43f5a9d138499e2f, type: 2}
   - _id: front-2
+    _floorNumber: 2
     _combatPostReady: 1
     _hasBalcony: 1
     _clearCost: 60
@@ -34,6 +36,7 @@ MonoBehaviour:
     _startingSpecialist: {fileID: 0}
     _startingDefender: {fileID: 0}
   - _id: front-3
+    _floorNumber: 3
     _combatPostReady: 1
     _hasBalcony: 1
     _clearCost: 60
@@ -43,6 +46,7 @@ MonoBehaviour:
     _startingSpecialist: {fileID: 0}
     _startingDefender: {fileID: 0}
   - _id: front-4
+    _floorNumber: 4
     _combatPostReady: 1
     _hasBalcony: 1
     _clearCost: 60

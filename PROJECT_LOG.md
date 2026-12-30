@@ -1,5 +1,13 @@
 # Survive project log
 
+## 2026-12-30 Day management — separate rooms and balconies
+
+- The live HUD and isolated preview keep the drawer on the right. Cream outlines select room interiors, mint outlines select balconies and gold marks the selected area. A room tap shows clearing cost and unlock wave or eligible blueprints with prices. Spending requires a separate action. Hero drops only target balconies.
+- All shelters use the same domain check. Every room on a shared positive Floor Number must be clear before its balcony opens. Floor zero keeps legacy slots independent. A blocked balcony points to the earliest unlockable obstruction. A defender saved on an inaccessible post returns to the roster. Save v2 is unchanged.
+- A staffed balcony lists the current defender and eligible replacements. Two posted defenders swap. A free recruit or movable specialist releases the outgoing defender to reserve. Fixed indoor staff cannot move. Successful changes rebind posts and save once. Night targeting and overlays resolve posts by slot ID so rear rooms do not shift firing-post indices.
+- [Day controls and authoring guide](Docs/Design/Kaj-Preview.md#day-controls) covers floor grouping, shell balcony width, room bounds, theme and the updated preview. Verified the fifth-room test with reordered views, delayed access and reopening after clearance. Reviewed Unity captures at 1280×720 and 1600×720 in `Logs/KajRooms`. Physical Android touch remains unverified.
+- Unity 2022.1.24f1 isolated runner with `$env:SURVIVE_STAGE = "roomsFinal"`, `$env:SURVIVE_CAPTURE_PATH = "$PWD/Logs/KajRooms"`, then `./Logs/Step2.ps1 EditMode` and `./Logs/Step2.ps1 PlayMode` passed 297/297 and 99/99, both exit 0 with no skips. Logs and XML are in `Logs/BarricadeAppearancePlayMode-12fbbc/phase15-roomsFinal-*`. Without an active Editor display the touch tests use uGUI rectangle and raycast filters plus pointer event dispatch.
+
 ## 2026-12-30 Phase 2B — Live Kaj management and tactical combat
 
 - Step 0 was complete before the first Phase 2B edit. The clean working tree and remote main both pointed at the standalone New Game intro commit `e28388f6e639e4c023dde6e0fdaceb98b67664ca`, directly above `778a667`.
