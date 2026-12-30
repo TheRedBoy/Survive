@@ -1,8 +1,12 @@
 using TMPro;
+using Survive.Shelter;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Survive.Menus
 {
+    public enum DayIcon { Shelter, Team, Gate, Tools, Ammo, Clear, Coins, Watch, Lock, None }
+
     [CreateAssetMenu(menuName = "Survive/Kaj theme")]
     public sealed class KajTheme : ScriptableObject
     {
@@ -18,6 +22,65 @@ namespace Survive.Menus
         [Range(.8f, 1.2f)] public float TypeScale = 1;
 
         public string NeedsDefender = "مدافع مستقر کن";
+
+        [Header("Management artwork • normalized UVs from bottom left")]
+        public Texture2D Banners, Icons;
+        public Rect ClearanceArt, DefenseArt, ConstructionArt;
+        public Rect[] IconRegions;
+        public DayIcon[] TabIcons;
+        [System.Serializable]
+        public struct BlueprintArt
+        {
+            public RoomBlueprintDefinition Blueprint;
+            public DayIcon Icon;
+        }
+        public BlueprintArt[] BlueprintIcons;
+        [System.Serializable]
+        public struct Portrait
+        {
+            public HeroDefinition Hero;
+            public Rect Region;
+        }
+        public Texture2D Roster;
+        public Portrait[] Portraits;
+        [Range(24, 64)] public float PortraitSize = 54;
+        [Range(24, 64)] public float ActionIconSize = 60;
+        [Header("Button finishes")]
+        public Color Steel = new Color32(57, 78, 84, 255);
+        public Color Rim = new Color32(100, 128, 128, 255);
+        public Color Brass = new Color32(201, 123, 39, 255);
+        [Min(0)] public float Corner = 9;
+        [Min(0)] public float Border = 1.5f;
+
+        public DayIcon IconFor(string id)
+        {
+            foreach (var art in BlueprintIcons)
+                if (art.Blueprint && art.Blueprint.Id == id) return art.Icon;
+            return DayIcon.Tools;
+        }
+
+        public void SetIcon(RawImage image, DayIcon icon)
+        {
+            image.enabled = icon != DayIcon.None;
+            if (!image.enabled) return;
+            image.texture = Icons;
+            image.uvRect = IconRegions[(int)icon];
+        }
+
+        public void SetPortrait(RawImage image, string heroId)
+        {
+            foreach (var portrait in Portraits)
+            {
+                if (!portrait.Hero || portrait.Hero.Id != heroId) continue;
+                image.rectTransform.sizeDelta = Vector2.one * PortraitSize;
+                image.texture = Roster;
+                image.uvRect = portrait.Region;
+                image.color = Color.white;
+                image.enabled = true;
+                return;
+            }
+            SetIcon(image, DayIcon.Team);
+        }
 
         [Header("Day room targets")]
         public Color RoomOutline = new Color32(255, 242, 211, 160);

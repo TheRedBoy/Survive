@@ -20,6 +20,8 @@ namespace Survive.Menus
             public TMP_Text Label;
             public TMP_Text Detail;
             public KajDrag Drag;
+            public PanelPlate Plate;
+            public RawImage Emblem, Coin;
         }
 
         [Header("Scene bindings")]
@@ -29,6 +31,9 @@ namespace Survive.Menus
         public KajTheme Theme;
         [Header("Layout")]
         public CanvasGroup Drawer;
+        public RawImage Banner;
+        public PanelPlate RadioFrame;
+        public TMP_Text Sender;
         public GameObject Battle, Markers;
         public TMP_Text Title, Subtitle, Advice, Phase, Coins, Health, Power, Ghost;
         public RectTransform Selection;
@@ -78,6 +83,12 @@ namespace Survive.Menus
                 label.color = Theme.Paper;
             }
             foreach (var label in Captions) label.color = Theme.Muted;
+            Subtitle.color = Theme.Gold;
+            Sender.color = Theme.Mint;
+            RadioFrame.Style(Theme.Panel, Theme.Ink, Theme.Rim, Theme.Corner, Theme.Border);
+            Banner.texture = Theme.Banners;
+            Banner.uvRect = Theme.ClearanceArt;
+            Finish(Preview, DayIcon.Watch);
             Coins.color = HealthBar.color = Theme.Gold;
             Phase.color = PowerBar.color = Theme.Mint;
             RepairBar.color = Repair.Detail.color = Theme.Mint;
@@ -219,7 +230,9 @@ namespace Survive.Menus
             }
             if (wide) return;
             var tab = _page == Page.Balcony ? Page.Team : _page;
-            for (int i = 0; i < Tabs.Length; i++) Highlight(Tabs[i], (int)tab == i);
+            for (int i = 0; i < Tabs.Length; i++) Finish(Tabs[i], Theme.TabIcons[i], (int)tab == i);
+            Banner.uvRect = _page != Page.Rooms ? Theme.DefenseArt :
+                Slot.IsCleared ? Theme.ConstructionArt : Theme.ClearanceArt;
             Options.StopMovement();
             Options.content.anchoredPosition = Vector2.zero;
             foreach (var row in Rows)
@@ -243,28 +256,44 @@ namespace Survive.Menus
             control.Label.color = selected ? Theme.Ink : Theme.Paper;
         }
 
-        private void Row(int index, string title, string detail, Action action, bool enabled = true)
+        private void Finish(Control control, DayIcon icon, bool primary = false)
+        {
+            bool enabled = control.Button.interactable;
+            control.Button.targetGraphic = control.Plate;
+            control.Plate.Style(primary ? Theme.Gold : enabled ? Theme.Steel : Theme.Panel,
+                primary ? Theme.Brass : enabled ? Theme.Panel : Theme.Ink,
+                primary ? Theme.Paper : enabled ? Theme.Rim : Theme.Tile, Theme.Corner, Theme.Border);
+            control.Label.color = primary ? Theme.Ink : enabled ? Theme.Paper : Theme.Muted;
+            Theme.SetIcon(control.Emblem, icon);
+            control.Emblem.color = enabled ? Color.white : Theme.Muted;
+        }
+
+        private void Row(int index, string title, string detail, Action action, bool enabled = true,
+            DayIcon icon = DayIcon.None, bool purchase = false, bool primary = false)
         {
             while (_rows.Count <= index)
                 _rows.Add(Instantiate(RowTemplate, Options.content).Control);
             var row = Rows[index];
             row.Button.gameObject.SetActive(true);
             row.Label.text = Fa(title);
-            row.Label.color = Theme.Paper;
             row.Detail.text = Fa(detail);
-            row.Detail.color = enabled ? Theme.Gold : Theme.Muted;
-            row.Button.image.color = Theme.Tile;
+            row.Detail.color = primary ? Theme.Ink : enabled ? Theme.Gold : Theme.Muted;
             row.Button.interactable = enabled;
+            row.Emblem.rectTransform.sizeDelta = Vector2.one * Theme.ActionIconSize;
+            Finish(row, icon, primary);
+            Theme.SetIcon(row.Coin, purchase ? DayIcon.Coins : DayIcon.None);
             row.Button.onClick.RemoveAllListeners();
             row.Button.onClick.AddListener(() => action?.Invoke());
         }
 
-        private void Buy(int index, string label, int price, Func<bool> purchase, bool available = true)
+        private void Buy(int index, string label, int price, Func<bool> purchase, bool available = true,
+            DayIcon icon = DayIcon.Team, bool primary = false)
         {
+            bool affordable = available && Game.Balance >= price;
             Row(index, label, $"{price} سکه", () =>
             {
                 if (purchase()) Refresh();
-            }, available && Game.Balance >= price);
+            }, affordable, icon, purchase: true, primary: affordable && primary);
         }
 
         private void Rooms()
@@ -276,15 +305,10 @@ namespace Survive.Menus
                 Title.text = Fa(locked ? "طبقه قفل است" : Theme.ClearTitle);
                 Advice.text = Fa(locked ? "اول موج قبلی را پشت سر بگذار" :
                     Slot.ClearingOpensBalcony ? Theme.ClearTip : Theme.ClearRoomTip);
-                Buy(0, Theme.ClearAction, rule.ClearCost, () => Game.TryClearSlot(rule.Id), !locked);
-                if (Rows[0].Button.interactable)
-                {
-                    Highlight(Rows[0], true);
-                    Rows[0].Detail.color = Theme.Ink;
-                }
-                if (locked) Row(1, "زمان دسترسی", $"موج {rule.UnlockWave}", null, false);
-                else Row(1, "وضعیت بالکن", "مسدود", null, false);
-                Row(2, "مدیریت نیروها", "فهرست", () => Open(Page.Team));
+                Buy(0, Theme.ClearAction, rule.ClearCost, () => Game.TryClearSlot(rule.Id), !locked, DayIcon.Clear, primary: true);
+                if (locked) Row(1, "زمان دسترسی", $"موج {rule.UnlockWave}", null, false, DayIcon.Lock);
+                else Row(1, "وضعیت بالکن", "مسدود", null, false, DayIcon.Lock);
+                Row(2, "مدیریت نیروها", "فهرست", () => Open(Page.Team), icon: DayIcon.Team);
                 return;
             }
             bool built = Slot.Status == RoomStatus.Built;
@@ -299,19 +323,25 @@ namespace Survive.Menus
                     if (!Game.IsBlueprintUnlocked(plan.Id) || Game.Shelter.Slots.Any(s => s.BlueprintId == plan.Id))
                         continue;
                     Buy(index++, plan.DisplayName, built ? plan.RetrofitCost : plan.BuildCost,
-                        () => built ? Game.TryRetrofit(rule.Id, plan.Id) : Game.TryBuild(rule.Id, plan.Id));
+                        () => built ? Game.TryRetrofit(rule.Id, plan.Id) : Game.TryBuild(rule.Id, plan.Id),
+                        icon: Theme.IconFor(plan.Id));
                 }
                 if (!built && index == 0) Row(index++, Theme.NoBuildOptions, "", null, false);
             }
-            else Row(index++, "فرمانده", HeroName(Slot.SpecialistId), null, false);
+            else
+            {
+                Row(index, "فرمانده", HeroName(Slot.SpecialistId), null, false);
+                Theme.SetPortrait(Rows[index++].Emblem, Slot.SpecialistId);
+            }
             if (rule.HasBalcony)
                 Row(index++, "بالکن", HeroName(Slot.DefenderId, Slot.CanAssignDefender ? "خالی" : "غیرفعال"),
-                    () => SelectBalcony(_floor));
+                    () => SelectBalcony(_floor), icon: DayIcon.Watch);
             if (built && !rule.IsFixed)
             {
-                Row(index++, "داخل اتاق", HeroName(Slot.SpecialistId), () => Open(Page.Team));
+                Row(index++, "داخل اتاق", HeroName(Slot.SpecialistId), () => Open(Page.Team), icon: DayIcon.Team);
                 Row(index, "برچیدن اتاق", "بدون بازگشت سکه", () =>
-                    Row(index, "تأیید برچیدن", "لمس دوباره", () => { Game.TryDismantle(Id); Refresh(); }));
+                    Row(index, "تأیید برچیدن", "لمس دوباره", () => { Game.TryDismantle(Id); Refresh(); },
+                        icon: DayIcon.Clear), icon: DayIcon.Clear);
             }
         }
 
@@ -330,27 +360,33 @@ namespace Survive.Menus
                 Title.text = Fa(Theme.BlockedBalcony);
                 Advice.text = Fa(Theme.ClearBalconyTip);
                 int index = Array.FindIndex(_views, view => view.SlotId == blocker.Definition.Id);
-                Row(0, Theme.ViewBlockedRoom, "زیر آوار", () => SelectFloor(index));
+                Row(0, Theme.ViewBlockedRoom, "زیر آوار", () => SelectFloor(index), icon: DayIcon.Clear, primary: true);
+                Row(1, "هزینه پاکسازی", $"{blocker.Definition.ClearCost} سکه", null, false, DayIcon.Coins);
+                if (Game.CurrentWave < blocker.Definition.UnlockWave)
+                    Row(2, "زمان دسترسی", $"موج {blocker.Definition.UnlockWave}", null, false, DayIcon.Lock);
+                else Row(2, "مدیریت نیروها", "فهرست", () => Open(Page.Team), icon: DayIcon.Team);
                 return;
             }
 
             Title.text = Fa(Slot.DefenderId == null ? Theme.PlaceDefender : Theme.ReplaceDefender);
-            Row(0, Theme.CurrentDefender, HeroName(Slot.DefenderId), null, false);
+            Row(0, Theme.CurrentDefender, HeroName(Slot.DefenderId), null, false, DayIcon.Watch);
+            if (Slot.DefenderId != null) Theme.SetPortrait(Rows[0].Emblem, Slot.DefenderId);
             int next = 1;
             string post = Id;
             foreach (var hero in Game.Rules.Heroes)
             {
                 if (!Game.CanPlaceDefender(post, hero.Id)) continue;
                 string source = HeroPost(hero.Id, out _);
-                Row(next++, hero.DisplayName, source, () =>
+                Row(next, hero.DisplayName, source, () =>
                 {
                     Game.TryPlaceDefender(post, hero.Id);
                     Refresh();
                 });
+                Theme.SetPortrait(Rows[next++].Emblem, hero.Id);
             }
             Advice.text = Fa(!Slot.CanAssignDefender ? Theme.PostUnavailable :
                 next == 1 ? Theme.RecruitTip : Theme.BalconyTip);
-            Row(next, "مدیریت نیروها", "فهرست", () => Open(Page.Team));
+            Row(next, "مدیریت نیروها", "فهرست", () => Open(Page.Team), icon: DayIcon.Team);
         }
 
         private string HeroPost(string id, out bool movable)
@@ -376,9 +412,9 @@ namespace Survive.Menus
                 bool defender = Slot.CanAssignDefender && Slot.DefenderId == null;
                 bool specialist = !Slot.Definition.IsFixed && Slot.Status == RoomStatus.Built &&
                     Slot.SpecialistId == null;
-                Row(0, "بالکن", defender ? "استقرار" : HeroName(Slot.DefenderId, "غیرفعال"), () => Assign(false), defender);
-                Row(1, "داخل اتاق", specialist ? "استقرار" : HeroName(Slot.SpecialistId, "غیرفعال"), () => Assign(true), specialist);
-                Row(2, "بازگشت", "نیروها", () => Open(Page.Team));
+                Row(0, "بالکن", defender ? "استقرار" : HeroName(Slot.DefenderId, "غیرفعال"), () => Assign(false), defender, DayIcon.Watch);
+                Row(1, "داخل اتاق", specialist ? "استقرار" : HeroName(Slot.SpecialistId, "غیرفعال"), () => Assign(true), specialist, DayIcon.Shelter);
+                Row(2, "بازگشت", "نیروها", () => Open(Page.Team), icon: DayIcon.Team);
                 return;
             }
             int i = 0;
@@ -393,6 +429,7 @@ namespace Survive.Menus
                     Row(i, hero.DisplayName, post, () => { _hero = id; Refresh(); }, movable);
                     if (movable) Rows[i].Drag.Hero = id;
                 }
+                Theme.SetPortrait(Rows[i].Emblem, id);
                 i++;
             }
         }
@@ -408,9 +445,9 @@ namespace Survive.Menus
             Subtitle.text = Fa("ورودی پایگاه");
             Title.text = Fa("تقویت سنگر");
             Advice.text = Fa(Theme.RepairTip);
-            Row(0, "حداکثر مقاومت", $"{Game.MaxHealth}", null, false);
-            if (Game.HasBarbedWire) Row(1, "سیم خاردار", "نصب شد", null, false);
-            else Buy(1, $"سیم خاردار   +{Game.BarbedWireHealthBonus}", Game.BarbedWireCost, Game.TryBuyBarbedWire, Game.CanBuyBarbedWire);
+            Row(0, "حداکثر مقاومت", $"{Game.MaxHealth}", null, false, DayIcon.Gate);
+            if (Game.HasBarbedWire) Row(1, "سیم خاردار", "نصب شد", null, false, DayIcon.Tools);
+            else Buy(1, $"سیم خاردار   +{Game.BarbedWireHealthBonus}", Game.BarbedWireCost, Game.TryBuyBarbedWire, Game.CanBuyBarbedWire, DayIcon.Gate);
         }
 
         private string RoomName(string id, bool cleared) => id == null

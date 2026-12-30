@@ -1,5 +1,12 @@
 # Survive project log
 
+## 2026-12-30 Illustrated daytime management panel
+
+- Redesigned the shared right-hand drawer in KajDesk.prefab. Three original panoramic illustrations distinguish clearing, construction and defense. Nine illustrated icons, roster portraits, beveled buttons, gold action states and Mina’s framed radio guidance replace the flat controls. The blocked balcony now shows the cost of clearing its obstruction and the unlock wave when applicable. Selecting the obstruction remains free.
+- The new [art and theme settings](Docs/Design/Kaj-Preview.md#what-to-edit) map blueprint and hero definitions to artwork in KajTheme. Existing definitions, rules, save v2, assembly dependencies and the night HUD are unchanged. The new artwork lives in DayBanners.png, DayIcons.png and DayRoster.png. Two atlases import at 1024 square and the banner atlas at 1536 × 1024. The textures are non-readable at runtime.
+- The isolated Unity run renders the room, construction, blocked balcony, open balcony, replacement, roster and gate states at 1280 × 720 and 1600 × 720 under `Logs/DaySkin`. Verified reference integrity against the runner and checked new GUIDs for duplicates. Physical Android performance and touch remain unverified.
+- Unity 2022.1.24f1 verification with `$env:SURVIVE_STAGE = "dayArt"`, `$env:SURVIVE_CAPTURE_PATH = "$PWD/Logs/DaySkin"`, `./Logs/Step2.ps1 EditMode` and `./Logs/Step2.ps1 PlayMode` passed 301/301 and 100/100, both exit 0 with no skips. Reports are under `Logs/BarricadeAppearancePlayMode-12fbbc/phase15-dayArt-*`.
+
 ## 2026-12-30 Day management — separate rooms and balconies
 
 - The live HUD and isolated preview keep the drawer on the right. Cream outlines select room interiors, mint outlines select balconies and gold marks the selected area. A room tap shows clearing cost and unlock wave or eligible blueprints with prices. Spending requires a separate action. Hero drops only target balconies.

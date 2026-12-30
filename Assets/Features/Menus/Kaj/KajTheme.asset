@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   Font: {fileID: 11400000, guid: dcc82370dcc682448933ac0e4c50986c, type: 2}
   Ink: {r: 0.0627451, g: 0.09803922, b: 0.11764706, a: 1}
-  Panel: {r: 0.105882354, g: 0.15686275, b: 0.1764706, a: 1}
+  Panel: {r: 0.078431375, g: 0.12941177, b: 0.15686275, a: 1}
   Tile: {r: 0.17254902, g: 0.23529412, b: 0.2509804, a: 1}
   Paper: {r: 1, g: 0.9490196, b: 0.827451, a: 1}
   Muted: {r: 0.7137255, g: 0.7764706, b: 0.7490196, a: 1}
@@ -23,7 +23,136 @@ MonoBehaviour:
   Signal: {r: 0.75686276, g: 0.23921569, b: 0.14509805, a: 1}
   TypeScale: 1
   NeedsDefender: "\u0645\u062F\u0627\u0641\u0639 \u0645\u0633\u062A\u0642\u0631 \u06A9\u0646"
-  ClearTitle: "\u0631\u0627\u0647 \u0631\u0627 \u0628\u0627\u0632 \u06A9\u0646"
+  Banners: {fileID: 2800000, guid: e0c60f3497d64fcaa9361abe1110d1fb, type: 3}
+  Icons: {fileID: 2800000, guid: 27db297d2a754cc295b78c5ab30f8b3f, type: 3}
+  ClearanceArt:
+    serializedVersion: 2
+    x: 0
+    y: 0.672
+    width: 1
+    height: 0.326
+  DefenseArt:
+    serializedVersion: 2
+    x: 0
+    y: 0.361
+    width: 1
+    height: 0.301
+  ConstructionArt:
+    serializedVersion: 2
+    x: 0
+    y: 0.002
+    width: 1
+    height: 0.327
+  IconRegions:
+  - serializedVersion: 2
+    x: 0
+    y: 0.6666667
+    width: 0.33333334
+    height: 0.33333334
+  - serializedVersion: 2
+    x: 0.33333334
+    y: 0.6666667
+    width: 0.33333334
+    height: 0.33333334
+  - serializedVersion: 2
+    x: 0.6666667
+    y: 0.6666667
+    width: 0.33333334
+    height: 0.33333334
+  - serializedVersion: 2
+    x: 0
+    y: 0.33333334
+    width: 0.33333334
+    height: 0.33333334
+  - serializedVersion: 2
+    x: 0.33333334
+    y: 0.33333334
+    width: 0.33333334
+    height: 0.33333334
+  - serializedVersion: 2
+    x: 0.6666667
+    y: 0.33333334
+    width: 0.33333334
+    height: 0.33333334
+  - serializedVersion: 2
+    x: 0
+    y: 0
+    width: 0.33333334
+    height: 0.33333334
+  - serializedVersion: 2
+    x: 0.33333334
+    y: 0
+    width: 0.33333334
+    height: 0.33333334
+  - serializedVersion: 2
+    x: 0.6666667
+    y: 0
+    width: 0.33333334
+    height: 0.33333334
+  TabIcons: 000000000100000002000000
+  BlueprintIcons:
+  - Blueprint: {fileID: 11400000, guid: 995de6734258c34c755670f0a1f17ece, type: 2}
+    Icon: 3
+  - Blueprint: {fileID: 11400000, guid: 2074365aacd1ae4d1fd352c2f9463363, type: 2}
+    Icon: 4
+  Roster: {fileID: 2800000, guid: 44a94302c4614e989c92d1de381228da, type: 3}
+  Portraits:
+  - Hero: {fileID: 11400000, guid: cf2f22eee34dac2f43f5a9d138499e2f, type: 2}
+    Region:
+      serializedVersion: 2
+      x: 0.01
+      y: 0.51
+      width: 0.48
+      height: 0.48
+  - Hero: {fileID: 11400000, guid: 374a14ecb8106525cd8a304867f4c297, type: 2}
+    Region:
+      serializedVersion: 2
+      x: 0.51
+      y: 0.51
+      width: 0.48
+      height: 0.48
+  - Hero: {fileID: 11400000, guid: a6bd460f6b06a2ee01cc6be6e75d44ab, type: 2}
+    Region:
+      serializedVersion: 2
+      x: 0.01
+      y: 0.01
+      width: 0.48
+      height: 0.48
+  PortraitSize: 54
+  ActionIconSize: 60
+  Steel: {r: 0.21960784, g: 0.29803923, b: 0.32156864, a: 1}
+  Rim: {r: 0.39215687, g: 0.5019608, b: 0.5019608, a: 1}
+  Brass: {r: 0.83137256, g: 0.5254902, b: 0.15686275, a: 1}
+  Corner: 9
+  Border: 1.5
+  RoomOutline: {r: 1, g: 0.9490196, b: 0.827451, a: 0.627451}
+  SelectedRoomFill: {r: 1, g: 0.74509805, b: 0.3254902, a: 0.09411765}
+  ClearAction: "\u067E\u0627\u06A9\u0633\u0627\u0632\u06CC \u0622\u0648\u0627\u0631"
+  ClearRoomTip: "\u0628\u0627 \u067E\u0627\u06A9\u0633\u0627\u0632\u06CC\u060C \u0627\u062A\u0627\u0642
+    \u0628\u0631\u0627\u06CC \u0633\u0627\u062E\u062A \u0622\u0645\u0627\u062F\u0647
+    \u0645\u06CC\u200C\u0634\u0648\u062F"
+  BuildTitle: "\u0633\u0627\u062E\u062A \u0627\u062A\u0627\u0642"
+  NoBuildOptions: "\u0646\u0642\u0634\u0647\u200C\u0627\u06CC \u0628\u0631\u0627\u06CC
+    \u0633\u0627\u062E\u062A \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A"
+  BalconyOutline: {r: 0.48235294, g: 0.87058824, b: 0.73333335, a: 0.78431374}
+  BlockedBalcony: "\u0631\u0627\u0647 \u0628\u0627\u0644\u06A9\u0646 \u0628\u0633\u062A\u0647
+    \u0627\u0633\u062A"
+  ViewBlockedRoom: "\u0645\u0634\u0627\u0647\u062F\u0647 \u0627\u062A\u0627\u0642"
+  PostUnavailable: "\u062C\u0627\u06CC\u06AF\u0627\u0647 \u062A\u06CC\u0631\u0627\u0646\u062F\u0627\u0632
+    \u0647\u0646\u0648\u0632 \u0622\u0645\u0627\u062F\u0647 \u0646\u06CC\u0633\u062A"
+  ClearBalconyTip: "\u0627\u0648\u0644 \u0631\u0627\u0647 \u0628\u0627\u0644\u06A9\u0646
+    \u0631\u0627 \u0628\u0627 \u067E\u0627\u06A9\u0633\u0627\u0632\u06CC \u0627\u062A\u0627\u0642\u200C\u0647\u0627\u06CC
+    \u0627\u06CC\u0646 \u0637\u0628\u0642\u0647 \u0628\u0627\u0632 \u06A9\u0646"
+  PlaceDefender: "\u0627\u0633\u062A\u0642\u0631\u0627\u0631 \u0645\u062F\u0627\u0641\u0639"
+  ReplaceDefender: "\u062A\u0639\u0648\u06CC\u0636 \u0645\u062F\u0627\u0641\u0639"
+  CurrentDefender: "\u0645\u062F\u0627\u0641\u0639 \u0641\u0639\u0644\u06CC"
+  BalconyTip: "\u0628\u0631\u0627\u06CC \u0627\u0633\u062A\u0642\u0631\u0627\u0631
+    \u06CC\u0627 \u062C\u0627\u0628\u0647\u200C\u062C\u0627\u06CC\u06CC\u060C \u0646\u06CC\u0631\u0648
+    \u0631\u0627 \u0627\u0646\u062A\u062E\u0627\u0628 \u06A9\u0646"
+  RecruitTip: "\u0628\u0631\u0627\u06CC \u0627\u0646\u062A\u062E\u0627\u0628 \u0645\u062F\u0627\u0641\u0639
+    \u062F\u06CC\u06AF\u0631\u060C \u0646\u06CC\u0631\u0648\u06CC \u062A\u0627\u0632\u0647
+    \u0627\u0633\u062A\u062E\u062F\u0627\u0645 \u06A9\u0646"
+  ClearTitle: "\u067E\u0627\u06A9\u0633\u0627\u0632\u06CC \u0637\u0628\u0642\u0647"
   ClearTip: "\u0628\u0627 \u067E\u0627\u06A9\u0633\u0627\u0632\u06CC\u060C \u0628\u0627\u0644\u06A9\u0646
     \u0628\u0631\u0627\u06CC \u062F\u0641\u0627\u0639 \u0622\u0645\u0627\u062F\u0647
     \u0645\u06CC\u200C\u0634\u0648\u062F"

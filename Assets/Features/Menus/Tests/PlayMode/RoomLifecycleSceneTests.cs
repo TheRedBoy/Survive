@@ -61,6 +61,7 @@ namespace Survive.Menus.Tests
                 Assert.AreEqual(KajDesk.Fa(desk.Theme.ClearBalconyTip), desk.Advice.text);
             }
             TapRoom(desk, 1, true);
+            Assert.AreEqual(desk.Theme.DefenseArt, desk.Banner.uvRect);
             yield return CaptureDay(desk, "BlockedBalcony");
             Tap(desk.Rows[0]);
             Assert.AreEqual(500, desk.Game.Balance);
@@ -134,6 +135,12 @@ namespace Survive.Menus.Tests
             TapRoom(desk, 0);
             TapRoom(desk, 1);
             Assert.AreEqual(500, desk.Game.Balance);
+            Assert.AreSame(desk.Theme.Banners, desk.Banner.texture);
+            Assert.AreEqual(desk.Theme.ClearanceArt, desk.Banner.uvRect);
+            Assert.AreSame(desk.Theme.Icons, desk.Rows[0].Emblem.texture);
+            Assert.IsTrue(desk.Rows[0].Coin.enabled);
+            Assert.IsFalse(desk.Rows[1].Coin.enabled);
+            Assert.IsFalse(desk.Rows[0].Emblem.raycastTarget || desk.Rows[0].Plate.raycastTarget);
             yield return CaptureDay(desk);
 
             string SavedBlueprint()
@@ -148,6 +155,8 @@ namespace Survive.Menus.Tests
             TapRoom(desk, 0);
             TapRoom(desk, 1);
             Assert.AreEqual(KajDesk.Fa(desk.Theme.BuildTitle), desk.Title.text);
+            Assert.AreEqual(desk.Theme.ConstructionArt, desk.Banner.uvRect);
+            Assert.AreNotEqual(desk.Rows[0].Emblem.uvRect, desk.Rows[1].Emblem.uvRect);
             foreach (var plan in desk.Game.Rules.Blueprints.Where(plan => desk.Game.IsBlueprintUnlocked(plan.Id)
                          && !desk.Game.Shelter.Slots.Any(slot => slot.BlueprintId == plan.Id)))
             {
@@ -169,10 +178,17 @@ namespace Survive.Menus.Tests
             Assert.AreEqual(KajDesk.Fa("مینا"), desk.Rows[0].Label.text);
             Assert.AreEqual(KajDesk.Fa("آرش"), desk.Rows[1].Label.text);
             Assert.AreEqual(KajDesk.Fa("استخدام عمو رحمان"), desk.Rows[2].Label.text);
+            Assert.AreSame(desk.Theme.Roster, desk.Rows[1].Emblem.texture);
+            Assert.AreNotEqual(desk.Rows[0].Emblem.uvRect, desk.Rows[1].Emblem.uvRect);
+            Assert.IsFalse(desk.Rows[0].Coin.enabled);
+            Assert.IsTrue(desk.Rows[2].Coin.enabled);
+            yield return CaptureDay(desk, "Roster");
             Tap(desk.Rows[2]);
+            Assert.IsFalse(desk.Rows[2].Coin.enabled);
             Tap(desk.Rows[2]);
             Tap(desk.Rows[0]);
             Tap(desk.Tabs[2]);
+            yield return CaptureDay(desk, "Gate");
             Tap(desk.Rows[1]);
             yield return SceneManager.LoadSceneAsync("ShelterDefense");
             yield return null;
