@@ -3,7 +3,8 @@
   "references": [
     "Survive.Persistence",
     "Survive.Domain",
-    "Survive.Gameplay"
+    "Survive.Gameplay",
+    "Survive.Rahman"
   ],
   "autoReferenced": false,
   "optionalUnityReferences": [

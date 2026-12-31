@@ -52,6 +52,9 @@ namespace Survive.Heroes
             ApplyPose();
         }
 
+        public void ReturnToIdle() => ResetPose();
+        public void PlayPump() { }
+
         public void PlayShot()
         {
             _recoilRemaining = _recoilDuration;

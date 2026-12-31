@@ -21,7 +21,7 @@ MonoBehaviour:
   - Definition: {fileID: 11400000, guid: cf2f22eee34dac2f43f5a9d138499e2f, type: 2}
     Prefab: {fileID: 4549409522265580516, guid: 7757b495be2fa1442be0cedea03dcfb2, type: 3}
   - Definition: {fileID: 11400000, guid: 374a14ecb8106525cd8a304867f4c297, type: 2}
-    Prefab: {fileID: 1000, guid: 1216d776632e44e6930fc2bff42a8806, type: 3}
+    Prefab: {fileID: 7251317920340071474, guid: acf79e632f2c5f641996cc12d1a6c07e, type: 3}
   _rooms:
   - Definition: {fileID: 11400000, guid: 4ce257bf7e86c92386b77a0780571e59, type: 2}
     Interior: {fileID: 0}

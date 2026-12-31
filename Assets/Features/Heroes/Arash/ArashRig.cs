@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 
 namespace Survive.Heroes
@@ -8,64 +7,6 @@ namespace Survive.Heroes
     {
         public const float LoopDuration = 8f;
 
-        [Serializable]
-        public sealed class Limb
-        {
-            [SerializeField] private Transform _upper;
-            [SerializeField] private Transform _lower;
-            [SerializeField] private Transform _end;
-            [SerializeField] private float _upperLength;
-            [SerializeField] private float _lowerLength;
-            [SerializeField] private float _upperAxis;
-            [SerializeField] private float _lowerAxis;
-            [SerializeField] private float _bendSide;
-            [SerializeField] private Quaternion _endRotation;
-
-            public Transform Upper => _upper;
-            public Transform Lower => _lower;
-            public Transform End => _end;
-
-            internal Limb(Transform upper, Transform lower, Transform end, Transform orientationReference)
-            {
-                _upper = upper;
-                _lower = lower;
-                _end = end;
-                Vector2 upperOffset = lower.localPosition;
-                Vector2 lowerOffset = end.localPosition;
-                _upperLength = upperOffset.magnitude;
-                _lowerLength = lowerOffset.magnitude;
-                _upperAxis = Angle(upperOffset);
-                _lowerAxis = Angle(lowerOffset);
-                _endRotation = Quaternion.Inverse(orientationReference.rotation) * end.rotation;
-
-                Vector2 reach = InParentSpace(end.position);
-                Vector2 bend = InParentSpace(lower.position);
-                _bendSide = Mathf.Sign(reach.x * bend.y - reach.y * bend.x);
-            }
-
-            internal void Solve(Vector3 worldTarget, Quaternion referenceRotation)
-            {
-                Vector2 target = InParentSpace(worldTarget);
-                float distance = Mathf.Clamp(target.magnitude,
-                    Mathf.Max(0.00001f, Mathf.Abs(_upperLength - _lowerLength)), _upperLength + _lowerLength);
-                Vector2 direction = target.normalized;
-                float along = (distance * distance + _upperLength * _upperLength -
-                    _lowerLength * _lowerLength) / (2f * distance);
-                float across = Mathf.Sqrt(Mathf.Max(0f, _upperLength * _upperLength - along * along));
-                Vector2 joint = direction * along + Vector2.Perpendicular(direction) * (across * _bendSide);
-
-                float upperAngle = Angle(joint) - _upperAxis;
-                _upper.localRotation = Rotation(upperAngle);
-                _lower.localRotation = Rotation(Angle(direction * distance - joint) - upperAngle - _lowerAxis);
-                _end.rotation = referenceRotation * _endRotation;
-            }
-
-            private Vector2 InParentSpace(Vector3 worldPoint)
-            {
-                return _upper.parent.InverseTransformPoint(worldPoint) - _upper.localPosition;
-            }
-        }
-
         [SerializeField] private Transform _pelvis;
         [SerializeField] private Transform _torso;
         [SerializeField] private Transform _head;
@@ -73,10 +14,10 @@ namespace Survive.Heroes
         [SerializeField] private Transform _triggerSocket;
         [SerializeField] private Transform _supportSocket;
         [SerializeField] private Transform _muzzle;
-        [SerializeField] private Limb _nearArm;
-        [SerializeField] private Limb _farArm;
-        [SerializeField] private Limb _nearLeg;
-        [SerializeField] private Limb _farLeg;
+        [SerializeField] private TwoBoneLimb _nearArm;
+        [SerializeField] private TwoBoneLimb _farArm;
+        [SerializeField] private TwoBoneLimb _nearLeg;
+        [SerializeField] private TwoBoneLimb _farLeg;
 
         [Header("Combat")]
         [SerializeField] private Vector2 _aimLimits = new Vector2(-60f, 10f);
@@ -97,10 +38,10 @@ namespace Survive.Heroes
         public Transform TriggerSocket => _triggerSocket;
         public Transform SupportSocket => _supportSocket;
         public Transform Muzzle => _muzzle;
-        public Limb NearArm => _nearArm;
-        public Limb FarArm => _farArm;
-        public Limb NearLeg => _nearLeg;
-        public Limb FarLeg => _farLeg;
+        public TwoBoneLimb NearArm => _nearArm;
+        public TwoBoneLimb FarArm => _farArm;
+        public TwoBoneLimb NearLeg => _nearLeg;
+        public TwoBoneLimb FarLeg => _farLeg;
 
         // The builder calls this once in the fitted, level firing stance. Stored rest
         // transforms make scrubbing independent of which pose the preview sampled last.
@@ -123,10 +64,10 @@ namespace Survive.Heroes
             _headRest = head.localRotation;
             _rifleRest = rifle.localPosition;
             _rifleRestOrientation = Quaternion.Inverse(transform.rotation) * rifle.rotation;
-            _nearArm = new Limb(nearUpper, nearFore, nearHand, rifle);
-            _farArm = new Limb(farUpper, farFore, farHand, rifle);
-            _nearLeg = new Limb(nearThigh, nearShin, nearBoot, transform);
-            _farLeg = new Limb(farThigh, farShin, farBoot, transform);
+            _nearArm = new TwoBoneLimb(nearUpper, nearFore, nearHand, rifle);
+            _farArm = new TwoBoneLimb(farUpper, farFore, farHand, rifle);
+            _nearLeg = new TwoBoneLimb(nearThigh, nearShin, nearBoot, transform);
+            _farLeg = new TwoBoneLimb(farThigh, farShin, farBoot, transform);
             _nearFootPlant = transform.InverseTransformPoint(nearBoot.position);
             _farFootPlant = transform.InverseTransformPoint(farBoot.position);
         }
@@ -185,7 +126,6 @@ namespace Survive.Heroes
             return u * u * u * (10f + u * (-15f + 6f * u));
         }
 
-        private static float Angle(Vector2 vector) => Mathf.Atan2(vector.y, vector.x) * Mathf.Rad2Deg;
         private static Quaternion Rotation(float degrees) => Quaternion.AngleAxis(degrees, Vector3.forward);
     }
 }

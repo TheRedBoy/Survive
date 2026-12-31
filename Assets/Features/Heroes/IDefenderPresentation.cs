@@ -10,5 +10,7 @@ namespace Survive.Heroes
         void ResetPose();
         void Aim(Vector2 worldTarget);
         void PlayShot();
+        void PlayPump();
+        void ReturnToIdle();
     }
 }

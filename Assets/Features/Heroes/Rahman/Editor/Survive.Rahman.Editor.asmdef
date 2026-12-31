@@ -1,0 +1,10 @@
+{
+  "name": "Survive.Rahman.Editor",
+  "references": [
+    "Survive.Rahman",
+    "Survive.Gameplay"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

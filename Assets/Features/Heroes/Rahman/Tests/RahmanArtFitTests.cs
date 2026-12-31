@@ -1,0 +1,170 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using Survive.Heroes;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Survive.Tests.Rahman
+{
+    public sealed class RahmanArtFitTests
+    {
+        private const string HeroFolder = "Assets/Features/Heroes/Rahman/";
+        private const string AtlasPath = HeroFolder + "Art/RahmanLayers.png";
+        private const string WeaponPath = "Assets/Features/Weapons/PumpShotgun/PumpShotgun.png";
+        private GameObject _instance;
+        private Dictionary<string, SpriteRenderer> _renderers;
+        private readonly Dictionary<string, Texture2D> _sourcePixels = new Dictionary<string, Texture2D>();
+
+        [SetUp]
+        public void InstantiateRig()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(HeroFolder + "Rahman.prefab");
+            Assert.That(prefab, Is.Not.Null);
+            _instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            _renderers = _instance.GetComponentsInChildren<SpriteRenderer>().ToDictionary(r => r.name);
+        }
+
+        [TearDown]
+        public void Dispose()
+        {
+            foreach (var image in _sourcePixels.Values)
+                Object.DestroyImmediate(image);
+            _sourcePixels.Clear();
+            if (_instance != null)
+                Object.DestroyImmediate(_instance);
+        }
+
+        [Test]
+        public void LayersUseTransparentSlicesAndDrawInAnatomicalOrder()
+        {
+            foreach (string path in new[] { AtlasPath, WeaponPath })
+            {
+                var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+                Assert.That(importer.spriteImportMode, Is.EqualTo(SpriteImportMode.Multiple));
+                Assert.That(importer.mipmapEnabled, Is.False);
+                Assert.That(importer.isReadable, Is.False);
+                ReadPixels(path);
+            }
+
+            var mount = _instance.GetComponent<RahmanRig>().Shotgun;
+            Assert.That(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(mount.gameObject),
+                Is.EqualTo("Assets/Features/Weapons/PumpShotgun/Shotgun.prefab"));
+            Assert.That(_renderers.Count, Is.EqualTo(17));
+            Assert.That(_instance.GetComponent<SortingGroup>(), Is.Not.Null);
+            foreach (var renderer in _renderers.Values)
+            {
+                string path = SourcePath(renderer);
+                Assert.That(renderer.enabled && renderer.sprite != null, Is.True, renderer.name);
+                Assert.That(AssetDatabase.GetAssetPath(renderer.sprite), Is.EqualTo(path));
+                Assert.That(renderer.sprite.name, Is.EqualTo(renderer.name));
+                Rect rect = renderer.sprite.rect;
+                foreach (float x in new[] { rect.xMin, rect.xMax - 1 })
+                    foreach (float y in new[] { rect.yMin, rect.yMax - 1 })
+                        Assert.That(_sourcePixels[path].GetPixel((int)x, (int)y).a, Is.Zero, renderer.name);
+            }
+
+            AssertLayerOrder("FarBoot", "FarShin", "FarThigh", "NearBoot", "NearShin", "NearThigh",
+                "Pelvis", "FarUpperArm", "FarForearm", "Head", "Torso", "PumpShotgunReceiver",
+                "PumpShotgunForend", "SupportHand", "NearUpperArm", "NearForearm", "TriggerHand");
+        }
+
+        private static string SourcePath(SpriteRenderer renderer) =>
+            renderer.name.StartsWith("PumpShotgun") ? WeaponPath : AtlasPath;
+
+        [Test]
+        public void PaintedJointsAndGunContactsHoldThroughRecoilAndPump()
+        {
+            var rig = _instance.GetComponent<RahmanRig>();
+            ReadPixels(AtlasPath);
+            ReadPixels(WeaponPath);
+            for (int frame = 0; frame < 64; frame++)
+            {
+                float t = frame * RahmanRig.LoopDuration / 64f;
+                rig.SampleLoop(t);
+                CheckPose(rig, t);
+            }
+            foreach (float pitch in new[] { -60f, 10f })
+            {
+                rig.SetCombatPose(pitch, true, 1, 0);
+                CheckPose(rig, pitch);
+                rig.SetCombatPose(pitch, true, 0, 0, 1);
+                CheckPose(rig, pitch);
+            }
+        }
+
+        private void CheckPose(RahmanRig rig, float t)
+        {
+            float height = _renderers["Head"].bounds.max.y - _instance.transform.position.y;
+            Assert.That(height, Is.InRange(1.03f, 1.18f));
+            AssertContact("Torso", "Head", _renderers["Head"].transform.position, t);
+            AssertContact("Pelvis", "Torso", _renderers["Torso"].transform.position, t);
+            CheckLimb("Torso", "NearUpperArm", "NearForearm", "TriggerHand", t);
+            CheckLimb("Torso", "FarUpperArm", "FarForearm", "SupportHand", t);
+            CheckLimb("Pelvis", "NearThigh", "NearShin", "NearBoot", t);
+            CheckLimb("Pelvis", "FarThigh", "FarShin", "FarBoot", t);
+            AssertContact("TriggerHand", "PumpShotgunReceiver",
+                rig.NearArm.End.TransformPoint(new Vector3(51, 21) / 900f), t);
+            AssertContact("SupportHand", "PumpShotgunForend",
+                rig.FarArm.End.TransformPoint(new Vector3(55, 23) / 900f), t);
+            Assert.That(IsOpaque(_renderers["PumpShotgunReceiver"], rig.Muzzle.position), Is.True,
+                $"Bore marker left the painted muzzle at {t:F3}.");
+        }
+
+        private void AssertLayerOrder(params string[] names)
+        {
+            for (int i = 1; i < names.Length; i++)
+                Assert.That(_renderers[names[i]].sortingOrder, Is.GreaterThan(_renderers[names[i - 1]].sortingOrder),
+                    $"{names[i]} must draw in front of {names[i - 1]}.");
+        }
+
+        private void CheckLimb(string body, string upper, string lower, string end, float seconds)
+        {
+            AssertContact(body, upper, _renderers[upper].transform.position, seconds);
+            AssertContact(upper, lower, _renderers[lower].transform.position, seconds);
+            AssertContact(lower, end, _renderers[end].transform.position, seconds);
+        }
+
+        private void ReadPixels(string assetPath)
+        {
+            var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            _sourcePixels.Add(assetPath, texture);
+            string projectPath = Directory.GetParent(Application.dataPath).FullName;
+            Assert.That(texture.LoadImage(File.ReadAllBytes(Path.Combine(projectPath, assetPath))), Is.True);
+        }
+
+        private void AssertContact(string a, string b, Vector3 center, float seconds)
+        {
+            // Search a 32-reference-pixel square around the anatomical joint, with a 2-pixel stride.
+            // At least three samples must overlap, excluding contacts formed by a stray antialiased pixel.
+            int hits = 0;
+            var first = _renderers[a];
+            var second = _renderers[b];
+            for (int y = -16; y <= 16; y += 2)
+            {
+                for (int x = -16; x <= 16; x += 2)
+                {
+                    Vector3 point = center + new Vector3(x, y) / 900f;
+                    if (IsOpaque(first, point) && IsOpaque(second, point) && ++hits >= 3)
+                        return;
+                }
+            }
+
+            Assert.Fail($"{a} and {b} lost painted overlap at {seconds:F3}s.");
+        }
+
+        private bool IsOpaque(SpriteRenderer renderer, Vector3 world)
+        {
+            Sprite sprite = renderer.sprite;
+            Vector2 local = renderer.transform.InverseTransformPoint(world);
+            Vector2 pixel = local * sprite.pixelsPerUnit + sprite.pivot;
+            if (pixel.x < 0 || pixel.y < 0 || pixel.x >= sprite.rect.width || pixel.y >= sprite.rect.height)
+                return false;
+
+            var source = _sourcePixels[SourcePath(renderer)];
+            return source.GetPixel((int)(sprite.rect.x + pixel.x), (int)(sprite.rect.y + pixel.y)).a > 0.45f;
+        }
+    }
+}

@@ -43,7 +43,10 @@ namespace Survive.Shelter.Tests
             Assert.That(AssetDatabase.GetAssetPath(catalog.HeroPrefab("starter")),
                 Is.EqualTo("Assets/Features/Heroes/Arash/Arash.prefab"));
             Assert.That(catalog.DefenderPrefab("missing"), Is.EqualTo(prefab));
-            Assert.That(catalog.HeroPrefab("defender-02"), Is.EqualTo(prefab));
+            Assert.That(AssetDatabase.GetAssetPath(catalog.HeroPrefab("defender-02")),
+                Is.EqualTo("Assets/Features/Heroes/Rahman/Rahman.prefab"));
+            var rahman = AssetDatabase.LoadAssetAtPath<HeroDefinition>("Assets/Features/Heroes/Hero02/Defender02.asset");
+            Assert.AreEqual("shotgun", rahman.WeaponRole);
             Assert.That(catalog.HeroPrefab("missing"), Is.Null);
         }
 

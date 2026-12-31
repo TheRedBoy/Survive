@@ -1,5 +1,11 @@
 # Survive project log
 
+## 2027-01-01 Uncle Rahman and pump shotgun
+
+- Kaj now uses Rahman for defender-02 (shotgun). Synthetic recruits retain Hero02. The owner-supplied 15-part body and two-part wooden shotgun use separate atlases. Rebuild both prefabs from Tools/Survive/Rahman/Rebuild Rig Prefab. BuildWithShotgun accepts a compatible nested weapon with its own slide, sockets and muzzle. Arash and Rahman share the existing two-bone solver.
+- Rahman carries at −26.5°, breathes over four seconds and rocks back 3.4° with 32 mm recoil while holding bore pitch. PlayShot schedules a visual 45 mm stroke at +0.38 s (140 ms back, 160 ms forward). PlayPump overrides it. Returning to idle lets the action finish. ResetPose and disable cancel it. The owner deferred WAVs, firing rates and weapon-specific muzzle effects.
+- Unity 2022.1.24f1 passed ./Logs/Step2.ps1 EditMode 317/317 and ./Logs/Step2.ps1 PlayMode 103/103, both exit 0 without skips. Updated the obsolete catalog expectation and moved the upstairs test target 1.6 m farther to distinguish aim from idle without relaxing either angle check. PlayMode needed Unity preferences access. A transient HUD charge mismatch also cleared on rerun. Reviewed dark-background rig captures and the upstairs shot in Logs/RahmanReview. No physical device run.
+
 ## 2026-12-31 UV lens alignment and aiming preview
 
 - Aligned KajShell's UV origin to the painted lens and reduced the halo. Each shell now supplies its lens diameter. Aiming renders the same feathered cone as activation at 48% opacity, editable in KajTheme. The bracket stays on the street. Power, radius and slowdown are unchanged.

@@ -147,6 +147,17 @@ namespace Survive.Tests.FirstWaveSceneIntegration
 
             var post = _combat.Posts.Single(p => p.Occupied);
             var camera = _scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Camera>()).Single();
+            var rahman = post.Hero as Heroes.RahmanDefenderPresentation;
+            if (post.DefenderId == "defender-02")
+            {
+                Assert.IsNotNull(rahman);
+                // The closest target nearly matches the shotgun's lowered carry angle.
+                // Keep the shot distinct from idle so lost aim is visible through smoke.
+                settings.FindProperty("_spawnX").floatValue = _combat.AttackSlots[0].position.x + 1.6f;
+                settings.ApplyModifiedPropertiesWithoutUndo();
+            }
+            var slide = rahman ? rahman.GetComponent<Heroes.RahmanRig>().ForendSlide : null;
+            float slideRest = slide ? slide.localPosition.x : 0f;
             Quaternion idle = post.Hero.Muzzle.rotation;
             float previousDelta = Time.captureDeltaTime;
             try
@@ -172,8 +183,14 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                     });
                     Assert.IsTrue(sawSmoke);
                     Assert.AreEqual(state, _wave.State);
-                    // Arash's idle breathing shifts the rifle up to 0.65 degrees either way.
+                    // Both defenders breathe through a small arc at rest.
                     Assert.Less(Quaternion.Angle(idle, post.Hero.Muzzle.rotation), 1.5f);
+                    if (slide && state == WaveState.Victory)
+                    {
+                        // Returning to idle after the last kill must let the action cycle.
+                        yield return WaitFor(() => slideRest - slide.localPosition.x > .04f);
+                        yield return WaitFor(() => Mathf.Abs(slideRest - slide.localPosition.x) < .0001f);
+                    }
                 }
             }
             finally
@@ -248,6 +265,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                 string id = "test-" + post.SlotId;
                 typeof(DefenderPost).GetMethod("Assign", BindingFlags.Instance | BindingFlags.NonPublic)
                     .Invoke(post, new object[] { id, catalog.DefenderPrefab(id) });
+                Assert.IsInstanceOf<Heroes.Hero02Presentation>(post.Hero);
             }
 
             var starter = _combat.Posts.Single(p => p.DefenderId == "starter");

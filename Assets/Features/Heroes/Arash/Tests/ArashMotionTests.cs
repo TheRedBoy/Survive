@@ -182,7 +182,7 @@ namespace Survive.Tests.Arash
 
         private float BoreAngle() => Vector2.SignedAngle(Vector2.right, _rig.Muzzle.right);
 
-        private static float BendHeight(ArashRig.Limb limb)
+        private static float BendHeight(TwoBoneLimb limb)
         {
             Vector2 reach = limb.End.position - limb.Upper.position;
             Vector2 bend = limb.Lower.position - limb.Upper.position;

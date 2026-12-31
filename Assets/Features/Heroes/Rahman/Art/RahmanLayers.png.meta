@@ -1,0 +1,466 @@
+fileFormatVersion: 2
+guid: d96476a9dac648d08cf5aaaa4376d82a
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 12
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMasterTextureLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 1024
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 900
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 3
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 1024
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 3
+    buildTarget: Standalone
+    maxTextureSize: 1024
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 3
+    buildTarget: Server
+    maxTextureSize: 1024
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 3
+    buildTarget: Android
+    maxTextureSize: 1024
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Torso
+      rect:
+        serializedVersion: 2
+        x: 12
+        y: 572
+        width: 312
+        height: 434
+      alignment: 9
+      pivot: {x: 0.442307692, y: 0.119815668}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 056d1c6dab2d8000abcdef9173a4b261
+      internalID: 391000000000000000
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Head
+      rect:
+        serializedVersion: 2
+        x: 429
+        y: 781
+        width: 165
+        height: 218
+      alignment: 9
+      pivot: {x: 0.369696970, y: 0.211009174}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 056d1c6dab2d8001abcdef9173a4b261
+      internalID: 391000000000000001
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pelvis
+      rect:
+        serializedVersion: 2
+        x: 690
+        y: 766
+        width: 258
+        height: 212
+      alignment: 9
+      pivot: {x: 0.500000000, y: 0.349056604}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 056d1c6dab2d8002abcdef9173a4b261
+      internalID: 391000000000000002
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NearUpperArm
+      rect:
+        serializedVersion: 2
+        x: 352
+        y: 513
+        width: 126
+        height: 246
+      alignment: 9
+      pivot: {x: 0.531746032, y: 0.735772358}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 056d1c6dab2d8003abcdef9173a4b261
+      internalID: 391000000000000003
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NearForearm
+      rect:
+        serializedVersion: 2
+        x: 493
+        y: 493
+        width: 121
+        height: 207
+      alignment: 9
+      pivot: {x: 0.388429752, y: 0.758454106}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 056d1c6dab2d8004abcdef9173a4b261
+      internalID: 391000000000000004
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FarUpperArm
+      rect:
+        serializedVersion: 2
+        x: 655
+        y: 513
+        width: 139
+        height: 231
+      alignment: 9
+      pivot: {x: 0.532374101, y: 0.744588745}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 056d1c6dab2d8005abcdef9173a4b261
+      internalID: 391000000000000005
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FarForearm
+      rect:
+        serializedVersion: 2
+        x: 813
+        y: 466
+        width: 162
+        height: 240
+      alignment: 9
+      pivot: {x: 0.290123457, y: 0.804166667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 056d1c6dab2d8006abcdef9173a4b261
+      internalID: 391000000000000006
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NearThigh
+      rect:
+        serializedVersion: 2
+        x: 60
+        y: 201
+        width: 164
+        height: 312
+      alignment: 9
+      pivot: {x: 0.506097561, y: 0.782051282}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 056d1c6dab2d8007abcdef9173a4b261
+      internalID: 391000000000000007
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NearShin
+      rect:
+        serializedVersion: 2
+        x: 302
+        y: 192
+        width: 146
+        height: 274
+      alignment: 9
+      pivot: {x: 0.575342466, y: 0.791970803}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 056d1c6dab2d8008abcdef9173a4b261
+      internalID: 391000000000000008
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FarThigh
+      rect:
+        serializedVersion: 2
+        x: 576
+        y: 174
+        width: 148
+        height: 309
+      alignment: 9
+      pivot: {x: 0.500000000, y: 0.786407767}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 056d1c6dab2d8009abcdef9173a4b261
+      internalID: 391000000000000009
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FarShin
+      rect:
+        serializedVersion: 2
+        x: 817
+        y: 172
+        width: 133
+        height: 268
+      alignment: 9
+      pivot: {x: 0.526315789, y: 0.772388060}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 056d1c6dab2d800aabcdef9173a4b261
+      internalID: 391000000000000010
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NearBoot
+      rect:
+        serializedVersion: 2
+        x: 310
+        y: 9
+        width: 192
+        height: 165
+      alignment: 9
+      pivot: {x: 0.281250000, y: 0.618181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 056d1c6dab2d800babcdef9173a4b261
+      internalID: 391000000000000011
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FarBoot
+      rect:
+        serializedVersion: 2
+        x: 45
+        y: 4
+        width: 193
+        height: 167
+      alignment: 9
+      pivot: {x: 0.274611399, y: 0.604790419}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 056d1c6dab2d800cabcdef9173a4b261
+      internalID: 391000000000000012
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TriggerHand
+      rect:
+        serializedVersion: 2
+        x: 580
+        y: 42
+        width: 126
+        height: 93
+      alignment: 9
+      pivot: {x: 0.150793651, y: 0.311827957}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 056d1c6dab2d800dabcdef9173a4b261
+      internalID: 391000000000000013
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SupportHand
+      rect:
+        serializedVersion: 2
+        x: 817
+        y: 39
+        width: 121
+        height: 100
+      alignment: 9
+      pivot: {x: 0.181818182, y: 0.280000000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 056d1c6dab2d800eabcdef9173a4b261
+      internalID: 391000000000000014
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    outline: []
+    physicsShape: []
+    bones: []
+    spriteID: c7a11444c068467780333a2e8c3735e4
+    internalID: 0
+    vertices: []
+    indices:
+    edges: []
+    weights: []
+    secondaryTextures: []
+    nameFileIdTable:
+      Torso: 391000000000000000
+      Head: 391000000000000001
+      Pelvis: 391000000000000002
+      NearUpperArm: 391000000000000003
+      NearForearm: 391000000000000004
+      FarUpperArm: 391000000000000005
+      FarForearm: 391000000000000006
+      NearThigh: 391000000000000007
+      NearShin: 391000000000000008
+      FarThigh: 391000000000000009
+      FarShin: 391000000000000010
+      NearBoot: 391000000000000011
+      FarBoot: 391000000000000012
+      TriggerHand: 391000000000000013
+      SupportHand: 391000000000000014
+  spritePackingTag:
+  pSDRemoveMatte: 0
+  userData:
+  assetBundleName:
+  assetBundleVariant:

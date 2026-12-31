@@ -130,12 +130,13 @@ namespace Survive.Waves
                 + Vector3.left * Mathf.SmoothStep(0f, doorDistance, progress);
         }
 
-        private void ResetAim()
+        private void ResetAim(bool finishShot = false)
         {
-            if (!_aiming) return;
+            if (!_aiming && finishShot) return;
             _aiming = false;
             _anchor.localRotation = _idleRotation;
-            Hero?.ResetPose();
+            if (finishShot) Hero?.ReturnToIdle();
+            else Hero?.ResetPose();
         }
 
         internal void Track(Vector2? target, bool firing = false)
@@ -144,7 +145,7 @@ namespace Survive.Waves
             if (_remaining > 0f && !firing) return;
             if (!target.HasValue)
             {
-                ResetAim();
+                ResetAim(finishShot: true);
                 return;
             }
 
@@ -179,7 +180,7 @@ namespace Survive.Waves
             {
                 ClearFlash();
                 // After the last kill there is no combat tick to return us to idle.
-                if (_fighter == null) ResetAim();
+                if (_fighter == null) ResetAim(finishShot: true);
                 return;
             }
 

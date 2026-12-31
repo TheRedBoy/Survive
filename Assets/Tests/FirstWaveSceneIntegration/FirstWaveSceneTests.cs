@@ -355,8 +355,8 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             var killRewards = new List<int>();
             ObserveKills(killRewards.Add);
             Transform upstairsAim = Floor2Presentation.AimPivot;
-            Transform upstairsSocket = Floor2Presentation.WeaponSocket;
-            float restSocketX = upstairsSocket.localPosition.x;
+            var upstairsFlash = _combat.Posts[1].Flash;
+            float restSocketX = upstairsAim.localPosition.x;
             var groundFlash = _combat.Posts[0].Flash;
             bool groundShot = false;
             bool upstairsShot = false;
@@ -371,14 +371,14 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                         Is.LessThan(0.1f));
                     groundShot = true;
                 }
-                if (upstairsSocket.localPosition.x < restSocketX && Enemies.Count > 0
+                if (upstairsFlash.enabled && upstairsAim.localPosition.x < restSocketX && Enemies.Count > 0
                     && upstairsAim.right.y < 0f)
                 {
                     // This is the exterior edge of the opening in the approved shelter art.
                     const float openingX = -2.4f;
                     float openingY = upstairsAim.position.y
                         + (openingX - upstairsAim.position.x) * upstairsAim.right.y / upstairsAim.right.x;
-                    Assert.That(openingY - Floor2Presentation.transform.position.y, Is.InRange(0.44f, 1.4f), "Rifle must clear railing.");
+                    Assert.That(openingY - Floor2Presentation.transform.position.y, Is.InRange(0.44f, 1.4f), "Shotgun must clear railing.");
                     if (!upstairsShot)
                     {
                         AssertMountedHands(Floor2Presentation);
@@ -395,85 +395,28 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             Assert.That(CurrentWave, Is.EqualTo(3));
         }
 
-        private Heroes.Hero02Presentation Floor2Presentation => (Heroes.Hero02Presentation)_combat.Posts[1].Hero;
+        private Heroes.RahmanDefenderPresentation Floor2Presentation =>
+            (Heroes.RahmanDefenderPresentation)_combat.Posts[1].Hero;
 
         private static void AssertStanceFitsLedge(Component defender, float ledgeX)
         {
-            SpriteRenderer body = defender.transform.Find("Body").GetComponent<SpriteRenderer>();
-            var texture = new Texture2D(2, 2);
-            try
+            var rig = defender.GetComponent<Heroes.RahmanRig>();
+            foreach (Transform boot in new[] { rig.NearLeg.End, rig.FarLeg.End })
             {
-                Sprite sprite = body.sprite;
-                Assert.That(texture.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(sprite))), Is.True);
-                Color32[] pixels = texture.GetPixels32();
-                int rearSoleY = texture.height;
-                int frontSoleY = texture.height;
-                int frontToeX = 0;
-                for (int y = 0; y < 120; y++)
-                {
-                    for (int x = 0; x < texture.width; x++)
-                    {
-                        if (pixels[y * texture.width + x].a < 128)
-                        {
-                            continue;
-                        }
-
-                        if (x < sprite.pivot.x)
-                        {
-                            rearSoleY = Mathf.Min(rearSoleY, y);
-                        }
-                        else
-                        {
-                            frontSoleY = Mathf.Min(frontSoleY, y);
-                            frontToeX = Mathf.Max(frontToeX, x);
-                        }
-                    }
-                }
-
-                Assert.That(rearSoleY, Is.InRange(27, 38), defender.name + " rear boot");
-                Assert.That(frontSoleY, Is.InRange(27, 38), defender.name + " front boot");
-                Vector3 toe = body.transform.TransformPoint((new Vector2(frontToeX, frontSoleY) -
-                    sprite.pivot) / sprite.pixelsPerUnit);
-                Assert.That(toe.x, Is.LessThanOrEqualTo(ledgeX), defender.name + " front toe");
-            }
-            finally
-            {
-                UnityEngine.Object.Destroy(texture);
+                Bounds bounds = boot.GetComponent<SpriteRenderer>().bounds;
+                Assert.That(bounds.max.x, Is.LessThanOrEqualTo(ledgeX), boot.name);
+                Assert.That(bounds.min.y, Is.EqualTo(defender.transform.position.y).Within(.025f), boot.name);
             }
         }
 
-        private static void AssertMountedHands(Heroes.Hero02Presentation defender)
+        private static void AssertMountedHands(Heroes.RahmanDefenderPresentation defender)
         {
-            const string assetDirectory = "Assets/Features/Heroes/Hero02/Art/RigLayers/";
-            Transform socket = defender.WeaponSocket;
-            SpriteRenderer rifle = socket.Find("Wood-stock rifle").GetComponent<SpriteRenderer>();
-            SpriteRenderer body = defender.transform.Find("Body").GetComponent<SpriteRenderer>();
-            Assert.That(rifle.enabled && rifle.gameObject.activeInHierarchy, Is.True);
-            Assert.That(rifle.sortingOrder, Is.GreaterThan(body.sortingOrder));
-            Vector3 shoulder = defender.transform.Find("Body/NearUpperArm").position;
-            Vector3 stock = RiflePixel(new Vector2(42f, 185f));
-            Assert.That(stock.x - shoulder.x, Is.InRange(0.005f, 0.13f), defender.name + " butt stock");
-            Assert.That(stock.y - shoulder.y, Is.InRange(-0.08f, 0.05f), defender.name + " butt stock height");
-            AssertHand("GripHand", new Vector2(339f, 231f));
-            AssertHand("SupportHand", new Vector2(754f, 135f));
-
-            Vector3 RiflePixel(Vector2 topLeftPixel)
-            {
-                Sprite weapon = rifle.sprite;
-                Vector2 pixel = new Vector2(topLeftPixel.x, weapon.rect.height - topLeftPixel.y);
-                return rifle.transform.TransformPoint((pixel - weapon.pivot) / weapon.pixelsPerUnit);
-            }
-
-            void AssertHand(string name, Vector2 topLeftPixel)
-            {
-                Transform hand = socket.Find(name);
-                var art = hand.GetComponent<SpriteRenderer>();
-                Assert.That(art.enabled && art.gameObject.activeInHierarchy, Is.True);
-                Assert.That(art.sortingOrder, Is.GreaterThan(rifle.sortingOrder));
-                Assert.That(AssetDatabase.GetAssetPath(art.sprite), Is.EqualTo(assetDirectory + name + ".png"));
-                Vector3 contact = RiflePixel(topLeftPixel);
-                Assert.That(Vector3.Distance(hand.position, contact), Is.LessThan(0.001f), defender.name + " " + name);
-            }
+            var rig = defender.GetComponent<Heroes.RahmanRig>();
+            Assert.That(rig.Shotgun, Is.SameAs(defender.AimPivot));
+            Assert.That(rig.SupportSocket.parent, Is.SameAs(rig.ForendSlide));
+            Assert.That(Vector3.Distance(rig.NearArm.Upper.position, rig.Shotgun.position), Is.LessThan(.13f));
+            Assert.That(Vector3.Distance(rig.NearArm.End.position, rig.TriggerSocket.position), Is.LessThan(.001f));
+            Assert.That(Vector3.Distance(rig.FarArm.End.position, rig.SupportSocket.position), Is.LessThan(.001f));
         }
 
         [UnityTest]

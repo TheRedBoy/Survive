@@ -1,0 +1,14 @@
+{
+  "name": "Survive.Rahman.Tests",
+  "references": [
+    "Survive.Rahman",
+    "Survive.Gameplay"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

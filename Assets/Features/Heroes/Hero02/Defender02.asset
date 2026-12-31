@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   _id: defender-02
   _displayName: "عمو رحمان"
-  _weaponRole: rifle
+  _weaponRole: shotgun
   _hireCost: 50
   _signaturePassive:
   _roomSpecialty:
