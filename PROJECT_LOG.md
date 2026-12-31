@@ -1,5 +1,10 @@
 # Survive project log
 
+## 2026-12-31 UV lens alignment and aiming preview
+
+- Aligned KajShell's UV origin to the painted lens and reduced the halo. Each shell now supplies its lens diameter. Aiming renders the same feathered cone as activation at 48% opacity, editable in KajTheme. The bracket stays on the street. Power, radius and slowdown are unchanged.
+- Unity 2022.1.24f1 passed 19/19 PlayMode tests (exit 0) via `./Logs/Step2.ps1 PlayMode "RoomLifecycleSceneTests;NightCommandsTests;DesignPreviewUITests"`. Checked near and far placement, lens alignment, activation and cancellation. Reviewed 16:9 and 20:9 captures in Logs/BeamFix. No physical device run.
+
 ## 2026-12-31 UV projector
 
 - The Night spotlight now reads نور فرابنفش. KajTheme controls its dedicated icon, label, violet aiming accent and beam color. NightOverlay adds a soft lens glow while aiming or active and shades the existing cone and street footprint. The glow mesh is built once and shares the overlay material. The repair icon stays on the original atlas. Targeting, slowdown, radius, cost and timing are unchanged.

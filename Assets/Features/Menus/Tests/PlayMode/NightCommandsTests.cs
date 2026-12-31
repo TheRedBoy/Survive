@@ -220,28 +220,43 @@ namespace Survive.Menus.Tests
             Assert.AreEqual(2.3f * .35f, (point.x - walker.transform.position.x) / (Time.time - start), .17f);
             Assert.IsFalse(_desk.Spotlight.Button.interactable);
             Assert.AreEqual(_desk.Theme.Muted, _desk.Spotlight.Label.color);
-            var beam = GameObject.Find("Night indicators").GetComponent<MeshFilter>().sharedMesh;
+            AssertSpotlight(point.x);
+            if (!drag) yield return Capture("Spotlight");
+        }
+
+        private void AssertSpotlight(float center)
+        {
+            var light = GameObject.Find("Night indicators").GetComponent<MeshRenderer>();
+            Assert.IsTrue(light.enabled);
+            var beam = light.GetComponent<MeshFilter>().sharedMesh;
             var vertices = beam.vertices;
             var span = GameObject.Find("Street span").GetComponent<LineRenderer>();
+            Assert.IsTrue(span.enabled);
             Assert.AreEqual((Color32)_desk.Theme.UvAccent, (Color32)span.startColor);
-            Assert.IsTrue(GameObject.Find("UV lens").GetComponent<MeshRenderer>().enabled);
+            var lens = GameObject.Find("UV lens").GetComponent<MeshRenderer>();
+            Assert.IsTrue(lens.enabled);
             var colors = beam.colors32;
             Assert.IsTrue(System.Array.Exists(colors, c => c.a > 0 && c.b > c.r && c.r > c.g));
             var lamp = _game.Shell.SpotlightLamp;
+            Assert.Less(Vector3.Distance(lamp, lens.transform.position), .001f);
             var axis = (span.GetPosition(1) + span.GetPosition(2)) * .5f - lamp;
             var aperture = (lamp - vertices[0]) * 2f;
-            Assert.That(aperture.magnitude, Is.EqualTo(.30f).Within(.001f));
+            Assert.That(aperture.magnitude, Is.EqualTo(_game.Shell.SpotlightDiameter).Within(.001f));
             Assert.That(Vector3.Dot(aperture, axis.normalized), Is.EqualTo(0f).Within(.001f));
             int opposite = System.Array.FindIndex(vertices, v => Vector3.Distance(v, lamp + aperture * .5f) < .001f);
             Assert.Greater(opposite, 0);
             for (int side = 0; side < 2; side++)
             {
+                float x = center + (side == 0 ? -1 : 1) * _game.SpotlightRadius;
+                var curb = new Vector3(x, Combat.AttackSlots[0].position.y);
+                Assert.Less(Vector3.Distance(curb, span.GetPosition(side + 1)), .001f);
+                Assert.Less(Vector3.Distance(curb + Vector3.up * .18f, span.GetPosition(side * 3)), .001f);
+                Assert.IsTrue(System.Array.Exists(vertices, v => Vector3.Distance(v, curb) < .001f));
                 int first = side * opposite;
                 var edge = span.GetPosition(side + 1) - vertices[first];
                 for (int i = first + opposite + 1; i < vertices.Length - (opposite + 1); i += opposite + 1)
                     Assert.Less(Vector3.Cross(edge.normalized, vertices[i] - vertices[first]).magnitude, .001f);
             }
-            if (!drag) yield return Capture("Spotlight");
         }
 
         [UnityTest]
@@ -257,17 +272,29 @@ namespace Survive.Menus.Tests
             Assert.IsTrue(_commands.Placing);
             Assert.AreEqual(beforeAim, _game.CurrentPower);
             yield return null;
-            var lens = GameObject.Find("UV lens").GetComponent<MeshRenderer>();
-            Assert.IsTrue(lens.enabled);
+            var stop = Combat.AttackSlots[0].position;
+            AssertSpotlight(stop.x + _game.SpotlightRadius);
             var cancel = GameObject.Find("Cancel command").GetComponent<UnityEngine.UI.Button>();
             Assert.IsInstanceOf<PanelPlate>(cancel.targetGraphic);
             yield return Capture("Aiming");
+            var input = _desk.Spotlight.Button.GetComponent<SpotlightDrag>();
+            var pointer = new PointerEventData(EventSystem.current) { position = _desk.World.WorldToScreenPoint(stop) };
+            input.OnBeginDrag(pointer);
+            float far = _desk.World.ViewportToWorldPoint(Vector3.right).x - _game.SpotlightRadius;
+            pointer.position = _desk.World.WorldToScreenPoint(new Vector3(far, stop.y));
+            input.OnDrag(pointer);
+            yield return null;
+            AssertSpotlight(far);
+            yield return Capture("AimingFar");
             int power = _game.CurrentPower;
             cancel.onClick.Invoke();
+            input.OnEndDrag(pointer);
             Assert.IsFalse(_commands.Placing);
             Assert.AreEqual(power, _game.CurrentPower);
             Assert.AreEqual(_desk.Theme.Paper, _desk.Spotlight.Label.color);
-            Assert.IsFalse(lens.enabled);
+            Assert.IsFalse(GameObject.Find("UV lens").GetComponent<MeshRenderer>().enabled);
+            Assert.IsFalse(GameObject.Find("Night indicators").GetComponent<MeshRenderer>().enabled);
+            Assert.IsFalse(GameObject.Find("Street span").GetComponent<LineRenderer>().enabled);
             Assert.AreEqual(_desk.Theme.UvAccent, _desk.Spotlight.Detail.color);
         }
 

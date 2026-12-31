@@ -35,6 +35,7 @@ namespace Survive.Menus
         public string ProjectorLabel = "نور فرابنفش";
         public Color UvAccent = new Color32(210, 178, 255, 255);
         public Color UvBeam = new Color32(144, 78, 255, 255);
+        [Range(.1f, 1f)] public float UvPreviewOpacity = .48f;
         public Rect RepairArt, SpotlightArt;
         [Header("Management icons")]
         public Rect[] IconRegions;

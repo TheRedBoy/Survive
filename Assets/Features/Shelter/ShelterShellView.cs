@@ -12,9 +12,13 @@ namespace Survive.Shelter
         private float _balconyWidth;
         [SerializeField] private CommanderPresentation _commander;
         [SerializeField] private ShelterBackdrop _backdrop;
-        [SerializeField] private Vector2 _spotlightLamp = new Vector2(-2.92f, 3f);
+        [SerializeField, Tooltip("Center of the projector lens in shell coordinates.")]
+        private Vector2 _spotlightLamp;
+        [SerializeField, Min(.01f), Tooltip("Diameter of the illuminated glass in shell units.")]
+        private float _spotlightDiameter = .24f;
 
         public Vector3 SpotlightLamp => transform.TransformPoint(_spotlightLamp);
+        public float SpotlightDiameter => transform.TransformVector(Vector3.up * _spotlightDiameter).magnitude;
         public ShelterBackdrop Backdrop => _backdrop;
 
         public Bounds Bounds => _silhouette.bounds;

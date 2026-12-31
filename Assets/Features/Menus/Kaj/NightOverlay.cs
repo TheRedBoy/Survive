@@ -17,8 +17,9 @@ namespace Survive.Menus
         private readonly Mesh _glow = new Mesh { name = "UV glow" };
         private readonly MeshRenderer _light;
         private const int Columns = 19;
-        // Diameter of the painted lens in KajShell world units.
-        private const float LensDiameter = .30f;
+        private readonly float _lensDiameter;
+        private readonly Color32[] _activeColors, _previewColors;
+        private bool _preview;
         private const int GroundRow = 8;
         private const int Rows = GroundRow + 2;
         private readonly Vector3[] _vertices = new Vector3[Rows * Columns];
@@ -52,9 +53,11 @@ namespace Survive.Menus
             _beam = new Mesh { name = "Spotlight cone" };
             _beam.MarkDynamic();
             _lamp = game.Shell.SpotlightLamp;
+            _lensDiameter = game.Shell.SpotlightDiameter;
             _lens = CreateLens(theme);
             // Feather both edges and fade the pool past the curb in a single unlit mesh.
-            var colors = new Color32[_vertices.Length];
+            _activeColors = new Color32[_vertices.Length];
+            _previewColors = new Color32[_vertices.Length];
             var triangles = new int[(Columns - 1) * (Rows - 1) * 6];
             int t = 0;
             for (int row = 0; row < Rows; row++)
@@ -70,7 +73,9 @@ namespace Survive.Menus
                 float opacity = row < GroundRow ? Mathf.Lerp(.85f, .22f, fade) :
                     row == GroundRow ? .5f : 0;
                 tint.a *= opacity * intensity;
-                colors[i] = tint;
+                _activeColors[i] = tint;
+                tint.a *= theme.UvPreviewOpacity;
+                _previewColors[i] = tint;
                 if (row == 0 || col == 0) continue;
                 triangles[t++] = i - Columns - 1;
                 triangles[t++] = i - 1;
@@ -81,7 +86,7 @@ namespace Survive.Menus
             }
             _beam.vertices = _vertices;
             _beam.triangles = triangles;
-            _beam.colors32 = colors;
+            _beam.colors32 = _activeColors;
             _root.AddComponent<MeshFilter>().sharedMesh = _beam;
             _light = _root.AddComponent<MeshRenderer>();
             _light.sharedMaterial = _material;
@@ -100,10 +105,10 @@ namespace Survive.Menus
             for (int i = 0; i < segments; i++)
             {
                 float angle = i * 2 * Mathf.PI / segments;
-                var radial = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle)) * LensDiameter;
+                var radial = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle)) * _lensDiameter;
                 int a = i + 1, b = (i + 1) % segments + 1;
-                vertices[a] = radial * .35f;
-                vertices[a + segments] = radial * 1.2f;
+                vertices[a] = radial * .32f;
+                vertices[a + segments] = radial * .85f;
                 colors[a] = theme.UvAccent;
                 var halo = theme.UvBeam;
                 halo.a = 0;
@@ -154,19 +159,23 @@ namespace Survive.Menus
         {
             var ability = _game.Abilities;
             bool illuminated = ability.ActiveRemaining > 0;
-            _light.enabled = illuminated;
-            _lens.enabled = _bracket.enabled = placing || illuminated;
+            _light.enabled = _lens.enabled = _bracket.enabled = placing || illuminated;
             if (_bracket.enabled)
             {
+                if (_preview != placing)
+                {
+                    _preview = placing;
+                    _beam.colors32 = placing ? _previewColors : _activeColors;
+                }
                 float center = placing ? x : ability.Center;
                 float radius = placing ? _game.SpotlightRadius : ability.Radius;
                 float ground = _game.Combat.AttackSlots[0].position.y;
                 Vector3 left = new Vector3(center - radius, ground);
                 Vector3 right = new Vector3(center + radius, ground);
                 Vector3 axis = new Vector3(center, ground) - _lamp;
-                Vector3 aperture = new Vector3(-axis.y, axis.x).normalized * LensDiameter;
+                Vector3 aperture = new Vector3(-axis.y, axis.x).normalized * _lensDiameter;
                 Vector3 rim = _lamp - aperture * .5f;
-                if (illuminated && _vertices[GroundRow * Columns] != left)
+                if (_vertices[GroundRow * Columns] != left || _vertices[GroundRow * Columns + Columns - 1] != right)
                 {
                     for (int col = 0; col < Columns; col++)
                     {
@@ -179,10 +188,10 @@ namespace Survive.Menus
                     }
                     _beam.vertices = _vertices;
                 }
-                _bracket.SetPosition(0, placing ? rim : left + Vector3.up * .18f);
+                _bracket.SetPosition(0, left + Vector3.up * .18f);
                 _bracket.SetPosition(1, left);
                 _bracket.SetPosition(2, right);
-                _bracket.SetPosition(3, placing ? rim + aperture : right + Vector3.up * .18f);
+                _bracket.SetPosition(3, right + Vector3.up * .18f);
             }
 
             if (floor < 0) return;
