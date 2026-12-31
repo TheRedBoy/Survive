@@ -232,8 +232,13 @@ namespace Survive.Menus
             if (wide) return;
             var tab = _page == Page.Balcony ? Page.Team : _page;
             for (int i = 0; i < Tabs.Length; i++) Finish(Tabs[i], Theme.TabIcons[i], (int)tab == i);
-            Banner.uvRect = _page != Page.Rooms ? Theme.DefenseArt :
-                Slot.IsCleared ? Theme.ConstructionArt : Theme.ClearanceArt;
+            Banner.texture = _page == Page.Team ? Theme.TeamBanner : Theme.Banners;
+            Banner.uvRect = _page switch
+            {
+                Page.Team => Theme.TeamArt,
+                Page.Rooms => Slot.IsCleared ? Theme.ConstructionArt : Theme.ClearanceArt,
+                _ => Theme.DefenseArt
+            };
             Options.StopMovement();
             Options.content.anchoredPosition = Vector2.zero;
             foreach (var row in Rows)

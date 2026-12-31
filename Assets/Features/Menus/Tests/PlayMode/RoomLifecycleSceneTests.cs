@@ -175,6 +175,8 @@ namespace Survive.Menus.Tests
             Tap(dismantle);
             Assert.That(SavedBlueprint(), Is.Null.Or.Empty);
             Tap(desk.Tabs[1]);
+            Assert.AreSame(desk.Theme.TeamBanner, desk.Banner.texture);
+            Assert.AreEqual(desk.Theme.TeamArt, desk.Banner.uvRect);
             Assert.AreEqual(KajDesk.Fa("مینا"), desk.Rows[0].Label.text);
             Assert.AreEqual(KajDesk.Fa("آرش"), desk.Rows[1].Label.text);
             Assert.AreEqual(KajDesk.Fa("استخدام عمو رحمان"), desk.Rows[2].Label.text);
@@ -188,6 +190,8 @@ namespace Survive.Menus.Tests
             Tap(desk.Rows[2]);
             Tap(desk.Rows[0]);
             Tap(desk.Tabs[2]);
+            Assert.AreSame(desk.Theme.Banners, desk.Banner.texture);
+            Assert.AreEqual(desk.Theme.DefenseArt, desk.Banner.uvRect);
             yield return CaptureDay(desk, "Gate");
             Tap(desk.Rows[1]);
             yield return SceneManager.LoadSceneAsync("ShelterDefense");

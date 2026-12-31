@@ -26,6 +26,8 @@ namespace Survive.Menus
         [Header("Management artwork • normalized UVs from bottom left")]
         public Texture2D Banners, Icons;
         public Rect ClearanceArt, DefenseArt, ConstructionArt;
+        public Texture2D TeamBanner;
+        public Rect TeamArt = new Rect(0, 0, 1, 1);
         public Rect[] IconRegions;
         public DayIcon[] TabIcons;
         [System.Serializable]

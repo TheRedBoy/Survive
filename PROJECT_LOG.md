@@ -1,5 +1,10 @@
 # Survive project log
 
+## 2026-12-31 Roster-independent management banners
+
+- Keep banners generic so deaths and roster changes never invalidate their artwork. Heroes now shows anonymous ID cards and a field radio. Defenses and balcony views retain the rifle and sandbags. KajTheme exposes the team texture and crop. KajDesk restores both atlas and crop when leaving Heroes.
+- Unity 2022.1.24f1 passed 2/2 EditMode DayBannerTests and 12/12 PlayMode RoomLifecycleSceneTests and DesignPreviewUITests via Logs/Step2.ps1. Reviewed the Heroes panel at 1280 × 720 and 1600 × 720 and the switch to Defenses in Logs/TeamBanner. No Android device run.
+
 ## 2026-12-31 Shared defender firing pose
 
 - Reproduced a 19.2° mismatch on the second floor when the target died during BrightFlash. DefenderPost now holds the firing angle for the existing flash, ember and smoke duration across all defenders. Recoil continues. A new shot can override the hold. Movement and restart still clear effects. When combat ends, the final effect finishes before the rifle returns to idle. Target choice, hit resolution, damage and cooldowns are unchanged.
