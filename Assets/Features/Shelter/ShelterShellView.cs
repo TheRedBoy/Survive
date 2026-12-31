@@ -11,9 +11,11 @@ namespace Survive.Shelter
         [SerializeField, Min(0), Tooltip("Width of the right-hand balcony within a front slot, in shell units.")]
         private float _balconyWidth;
         [SerializeField] private CommanderPresentation _commander;
+        [SerializeField] private ShelterBackdrop _backdrop;
         [SerializeField] private Vector2 _spotlightLamp = new Vector2(-2.92f, 3f);
 
         public Vector3 SpotlightLamp => transform.TransformPoint(_spotlightLamp);
+        public ShelterBackdrop Backdrop => _backdrop;
 
         public Bounds Bounds => _silhouette.bounds;
         public RoomSlotView[] Rooms => _rooms;

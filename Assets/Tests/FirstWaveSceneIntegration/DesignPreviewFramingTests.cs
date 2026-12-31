@@ -48,13 +48,17 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             Assert.That(left.y, Is.GreaterThan(.039f));
             Assert.That(right.x, Is.LessThan(.56f));
             Assert.That(right.y, Is.LessThan(.881f));
+            Assert.IsNotNull(wave.Shell.Backdrop);
+            Assert.That(wave.Shell.Backdrop.NightBlend, Is.EqualTo(0f).Within(.001f));
+            AssertBackdropCoversCamera(camera, wave.Shell.Backdrop);
 
             var day = camera.transform.position;
             framing.Show(true, true);
             Assert.That(camera.transform.position, Is.EqualTo(day));
             yield return new WaitForSecondsRealtime(.4f);
             Assert.IsTrue(framing.IsWide);
-            Assert.That(camera.WorldToViewportPoint(baseCorner).x, Is.GreaterThan(0f));
+            Assert.That(camera.WorldToViewportPoint(baseCorner).x, Is.EqualTo(0f).Within(.001f));
+            AssertBackdropCoversCamera(camera, wave.Shell.Backdrop);
             var street = combat.Barricade.transform.position + 8.5f * Vector3.right;
             Assert.That(camera.WorldToViewportPoint(street).x, Is.LessThanOrEqualTo(1.001f));
             CheckReach(framing, combat, 0);
@@ -68,6 +72,17 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             framing.Show(false, false);
             yield return new WaitForSecondsRealtime(.4f);
             Assert.That(Vector3.Distance(camera.transform.position, day), Is.LessThan(.001f));
+        }
+
+        private static void AssertBackdropCoversCamera(Camera camera, ShelterBackdrop backdrop)
+        {
+            var bounds = backdrop.DayRenderer.bounds;
+            var min = camera.WorldToViewportPoint(bounds.min);
+            var max = camera.WorldToViewportPoint(bounds.max);
+            Assert.That(min.x, Is.LessThanOrEqualTo(.001f), "Backdrop left edge gap");
+            Assert.That(max.x, Is.GreaterThanOrEqualTo(.999f), "Backdrop right edge gap");
+            Assert.That(min.y, Is.LessThanOrEqualTo(.001f), "Backdrop bottom edge gap");
+            Assert.That(max.y, Is.GreaterThanOrEqualTo(.999f), "Backdrop top edge gap");
         }
 
         private static void CheckReach(KajFraming framing, FirstWaveCombat combat, int post)

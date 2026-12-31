@@ -38,8 +38,12 @@ namespace Survive.Shelter
             _building = new Rect(bounds.min, bounds.size);
             _camera = GetComponent<Camera>();
             _progress = 1f;
+            _shell?.Backdrop?.SetNight(false, immediate: true);
             ApplyFrame();
         }
+
+        public void SetNight(bool night, bool immediate = false) =>
+            _shell?.Backdrop?.SetNight(night, immediate);
 
         public void Show(bool wide, bool ranges)
         {
@@ -76,20 +80,21 @@ namespace Survive.Shelter
 
         private void ApplyFrame()
         {
-            const float gutter = .02f;
+            const float dayGutter = .02f;
             float minWidth = IsWide
-                ? (_combat.Barricade.transform.position.x + _streetLength - _building.xMin) / (1f - gutter)
-                : _building.width / (_dayWidth - 2f * gutter);
+                ? (_combat.Barricade.transform.position.x + _streetLength - _building.xMin)
+                : _building.width / (_dayWidth - 2f * dayGutter);
             float bottom = IsWide ? .10f : .04f;
             float height = Mathf.Max(_building.height / (.88f - bottom), minWidth / _camera.aspect);
             float width = height * _camera.aspect;
             float x = IsWide
-                ? _building.xMin + (.5f - gutter) * width
+                ? _building.xMin + .5f * width
                 : _building.center.x + (.5f - _dayWidth * .5f) * width;
             float y = _building.yMin + (.5f - bottom) * height;
             float blend = Mathf.SmoothStep(0f, 1f, _progress);
             transform.position = Vector3.Lerp(_startPosition, new Vector3(x, y, transform.position.z), blend);
             _camera.orthographicSize = Mathf.Lerp(_startSize, height * .5f, blend);
+            _shell?.Backdrop?.FitToCamera(_camera, _building.xMin);
         }
 
         private LineRenderer CreateLine(string label, Color color)

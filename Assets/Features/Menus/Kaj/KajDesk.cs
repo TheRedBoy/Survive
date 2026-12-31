@@ -199,6 +199,7 @@ namespace Survive.Menus
             GroundKey.gameObject.SetActive(_preview && posts.Count > 0 && posts[0].Occupied);
             UpperKey.gameObject.SetActive(_preview && posts.Skip(1).Any(post => post.Occupied));
             Framing.Show(wide, _preview);
+            Framing.SetNight(Fighting);
             string status = Fighting ? "دفاع" : _preview ? "برد تیر" : _state == WaveState.Victory ? "پیروزی" :
                 _state == WaveState.Defeat ? "شکست" : "روز";
             Phase.text = Fa(_saveFailed ? "خطا در ذخیره" : $"{status}    /    موج {Game.CurrentWave}");

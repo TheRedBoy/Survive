@@ -159,7 +159,7 @@ namespace Survive.Tests
         public void OwnerArtworkKeepsSourceDimensionsAndAlpha()
         {
             var expected = new[] { (225,471), (298,493), (454,492), (398,497), (378,496),
-                (923,243), (924,237), (923,241), (507,522), (731,1038) };
+                (923,243), (924,237), (923,241), (507,522), (731,1038), (1344,756), (1344,756) };
             var paths = System.IO.Directory.GetFiles("Assets/Features/Shelter/Kaj/Art", "*.png")
                 .OrderBy(p => p).ToArray();
             Assert.AreEqual(expected.Length, paths.Length);
@@ -168,7 +168,9 @@ namespace Survive.Tests
                 string path = paths[i].Replace('\\', '/');
                 var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
                 var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-                Assert.IsTrue(importer.DoesSourceTextureHaveAlpha() && importer.alphaIsTransparency, path);
+                bool isOpaqueBackdrop = path.Contains("/tehran_kaj_bg_");
+                if (!isOpaqueBackdrop)
+                    Assert.IsTrue(importer.DoesSourceTextureHaveAlpha() && importer.alphaIsTransparency, path);
                 Assert.IsFalse(importer.mipmapEnabled);
                 Assert.AreEqual(expected[i], ((int)sprite.rect.width, (int)sprite.rect.height), path);
             }
