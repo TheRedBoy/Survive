@@ -122,6 +122,67 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         }
 
         [UnityTest]
+        public IEnumerator ArashHoldsUpstairsAimThroughSmokeBetweenKillsAndAtVictory()
+        {
+            SavePosts(null, null, clearUpperBalconies: true, fourth: "starter");
+            yield return VerifyUpstairsKills();
+        }
+
+        [UnityTest]
+        public IEnumerator SecondDefenderHoldsUpstairsAimThroughSmokeBetweenKillsAndAtVictory()
+        {
+            SavePosts(null, "defender-02");
+            yield return VerifyUpstairsKills();
+        }
+
+        private IEnumerator VerifyUpstairsKills()
+        {
+            yield return LoadScene();
+            using var settings = new SerializedObject(_combat);
+            settings.FindProperty("_waveTwoEnemyCount").intValue = 2;
+            settings.FindProperty("_enemyHealth").intValue = 10;
+            settings.FindProperty("_spawnInterval").floatValue = .5f;
+            settings.FindProperty("_defenderAttackInterval").floatValue = .2f;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+
+            var post = _combat.Posts.Single(p => p.Occupied);
+            var camera = _scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Camera>()).Single();
+            Quaternion idle = post.Hero.Muzzle.rotation;
+            float previousDelta = Time.captureDeltaTime;
+            try
+            {
+                Time.captureFramerate = 120;
+                Assert.IsTrue(_wave.TryStartWave());
+                foreach (var state in new[] { WaveState.Active, WaveState.Victory })
+                {
+                    yield return WaitFor(() => post.Flash.enabled);
+                    Assert.AreEqual(0, _combat.LivingEnemyCount);
+                    Quaternion shot = post.Flash.transform.rotation;
+                    Assert.Less(post.Flash.transform.right.y, 0f);
+                    Assert.Greater(Quaternion.Angle(idle, shot), 5f);
+                    if (state == WaveState.Victory) yield return Capture(camera, $"FinalShot-{post.SlotId}");
+                    bool sawSmoke = false;
+                    yield return WaitFor(() =>
+                    {
+                        if (!post.Flash.enabled) return true;
+                        sawSmoke |= post.Flash.sprite.name == "Smoke";
+                        Assert.Less(Quaternion.Angle(shot, post.Hero.Muzzle.rotation), .1f,
+                            $"{post.DefenderId} lost aim during {post.Flash.sprite.name} ({state}).");
+                        return false;
+                    });
+                    Assert.IsTrue(sawSmoke);
+                    Assert.AreEqual(state, _wave.State);
+                    // Arash's idle breathing shifts the rifle up to 0.65 degrees either way.
+                    Assert.Less(Quaternion.Angle(idle, post.Hero.Muzzle.rotation), 1.5f);
+                }
+            }
+            finally
+            {
+                Time.captureDeltaTime = previousDelta;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator VacantPost_CannotAttack()
         {
             SavePosts(null, null);
@@ -201,6 +262,18 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             Assert.That(Vector3.Distance(starter.Flash.transform.position, starter.Hero.Muzzle.position),
                 Is.LessThan(0.046f));
             Assert.Less(_combat.Posts.Single(p => p.SlotId == "front-4").Flash.transform.right.y, -0.7f);
+            yield return WaitFor(() =>
+            {
+                bool visible = false;
+                foreach (var post in _combat.Posts)
+                {
+                    if (!post.Flash.enabled) continue;
+                    visible = true;
+                    Assert.Less(Quaternion.Angle(post.Flash.transform.rotation, post.Hero.Muzzle.rotation),
+                        .1f, $"{post.DefenderId} lost the shot direction at {post.SlotId}.");
+                }
+                return !visible;
+            });
         }
 
         [UnityTest]

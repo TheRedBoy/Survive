@@ -1,5 +1,11 @@
 # Survive project log
 
+## 2026-12-31 Shared defender firing pose
+
+- Reproduced a 19.2° mismatch on the second floor when the target died during BrightFlash. DefenderPost now holds the firing angle for the existing flash, ember and smoke duration across all defenders. Recoil continues. A new shot can override the hold. Movement and restart still clear effects. When combat ends, the final effect finishes before the rifle returns to idle. Target choice, hit resolution, damage and cooldowns are unchanged.
+- DefenderPostTests checks Arash on floor 4 and Rahman on floor 2 between kills and at victory, including idle recovery. The simultaneous four-post test also checks the fallback recruits. Final-shot captures are in `Logs/ShotPose`. Reviewed both 1280 × 720 upper-floor captures. No physical device run.
+- Updated FirstWaveSceneTests to assert tracking and retargeting on effect expiry. Unity 2022.1.24f1 passed 46/46 targeted tests (exit 0) via `./Logs/Step2.ps1 PlayMode "DefenderPostTests;FirstWaveCombatRestartTests;StarterRifle;Hero02PresentationTests;ArashPlaybackTests;NightCommandsTests;FirstWaveSceneTests"`.
+
 ## 2026-12-30 Tehran Day/Night Option-1 backdrop & flush-left Night framing
 
 - Integrated the owner-approved Option-1 (`Pure 0° 2D Cutaway Cross-Section`) Tehran dead-end alley master plates (`tehran_kaj_bg_day_v3_final.png` and `tehran_kaj_bg_night_v3_final.png`, `1344×756`, `PPU = 75`, custom pivot `(0, 110/756)`, `!mipmapEnabled`, `!isReadable`) into `Assets/Features/Shelter/Kaj/Art/`. Source SHA-256 hashes matched byte-for-byte (`E8D2C959…D8B173A` Day, `F2776114…74A3C7` Night).

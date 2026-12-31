@@ -267,18 +267,19 @@ namespace Survive.Waves
             int index = ResolveShot(post, out var aim, out var hit);
             if (index < 0)
             {
-                post.ResetAim();
+                post.Track(null);
                 post.Attack.Tick(elapsed, null);
                 return;
             }
 
             var target = _boxes[index];
-            post.Aim(aim);
             var receiver = _enemies[hit.HitReceiver];
             int previous = receiver.Health;
             post.Attack.Tick(elapsed, receiver.ApplyDamage,
                 TargetingRules.IntervalMultiplier(origin.x, origin.y, target, _steepDegrees, _steepInterval));
-            if (previous == receiver.Health) return;
+            bool fired = previous != receiver.Health;
+            post.Track(aim, fired);
+            if (!fired) return;
             post.PlayShot();
             if (receiver.Health > 0) return;
 

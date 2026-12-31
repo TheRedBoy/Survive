@@ -942,9 +942,9 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             AssertAim(pivot, AimPosition(nearer, offset));
             Assert.That(Health(farther), Is.EqualTo(40));
 
-            // Reposition the current target while both remain eligible. The aim must track the new height.
+            // Tracking resumes on the tick that clears the visible shot.
             PlaceAimPoint(nearer, offset, pivot.position + new Vector3(3f, -2f));
-            yield return null;
+            yield return WaitFor(() => !_combat.Posts[0].Flash.enabled, "The first shot should finish.");
             AssertAim(pivot, AimPosition(nearer, offset));
 
             yield return WaitFor(() => !Enemies.Contains(nearer), "The nearer target should be killed.");
@@ -952,7 +952,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             Assert.That(Enemies[0], Is.SameAs(farther));
             Assert.That(Health(farther), Is.EqualTo(40), "The lethal shot must not hit both targets.");
             Assert.That(Balance, Is.EqualTo(20));
-            yield return null; // The retarget occurs on the next combat tick.
+            yield return WaitFor(() => !_combat.Posts[0].Flash.enabled, "The lethal shot should finish.");
             AssertAim(pivot, AimPosition(farther, offset));
             Assert.That(Quaternion.Angle(root.rotation, bodyRotation), Is.LessThan(0.01f));
         }

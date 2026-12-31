@@ -79,7 +79,7 @@ namespace Survive.Waves
 
         internal void End()
         {
-            ResetAim();
+            Track(null);
             if (InTransit && _instance)
             {
                 _instance.transform.localPosition = Vector3.zero;
@@ -130,7 +130,7 @@ namespace Survive.Waves
                 + Vector3.left * Mathf.SmoothStep(0f, doorDistance, progress);
         }
 
-        internal void ResetAim()
+        private void ResetAim()
         {
             if (!_aiming) return;
             _aiming = false;
@@ -138,13 +138,21 @@ namespace Survive.Waves
             Hero?.ResetPose();
         }
 
-        internal void Aim(Vector2 target)
+        internal void Track(Vector2? target, bool firing = false)
         {
+            // Keep the rifle on the visible shot line. A new shot can supersede it.
+            if (_remaining > 0f && !firing) return;
+            if (!target.HasValue)
+            {
+                ResetAim();
+                return;
+            }
+
             _aiming = true;
             if (Hero != null)
-                Hero.Aim(target);
+                Hero.Aim(target.Value);
             else
-                _anchor.right = target - (Vector2)_anchor.position;
+                _anchor.right = target.Value - (Vector2)_anchor.position;
         }
 
         public void PlayShot()
@@ -170,6 +178,8 @@ namespace Survive.Waves
             if (_remaining <= 0f)
             {
                 ClearFlash();
+                // After the last kill there is no combat tick to return us to idle.
+                if (_fighter == null) ResetAim();
                 return;
             }
 
