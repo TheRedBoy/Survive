@@ -102,8 +102,8 @@ namespace Survive.Menus
             Theme.SetIcon(StationIcon, DayIcon.Shelter);
             Skyline.texture = Theme.Banners;
             Skyline.uvRect = Theme.SkylineArt;
-            BindAction(Repair, RepairBar, Theme.RepairArt, Theme.Mint);
-            BindAction(Spotlight, SpotlightBar, Theme.SpotlightArt, Theme.Gold);
+            BindAction(Repair, RepairBar, Theme.NightActions, Theme.RepairArt, Theme.Mint);
+            BindAction(Spotlight, SpotlightBar, Theme.ProjectorIcon, Theme.SpotlightArt, Theme.UvAccent);
             Spotlight.Button.gameObject.SetActive(!Game.IsDesignPreview);
             if (!Game.IsDesignPreview) gameObject.AddComponent<NightCommands>();
             Launch.Button.image.color = Theme.Signal;
@@ -153,14 +153,14 @@ namespace Survive.Menus
                 PowerBar.fillAmount = (float)_power / Game.MaxPower;
             }
             SetReady(Repair, Game.CanRepair, Theme.Mint);
-            SetReady(Spotlight, Game.CanSpotlight, Theme.Gold);
+            SetReady(Spotlight, Game.CanSpotlight, Theme.UvAccent);
             Cooldown(Repair, RepairBar, Game.RepairCost, Game.RepairRemaining, Game.RepairCooldown, ref _repairSeconds);
             Cooldown(Spotlight, SpotlightBar, Game.SpotlightCost, Game.SpotlightRemaining, Game.SpotlightCooldown, ref _spotlightSeconds);
         }
 
-        private void BindAction(Control control, Image bar, Rect art, Color accent)
+        private void BindAction(Control control, Image bar, Texture2D texture, Rect art, Color accent)
         {
-            control.Emblem.texture = Theme.NightActions;
+            control.Emblem.texture = texture;
             control.Emblem.uvRect = art;
             bar.color = accent;
             StyleAction(control, control.Button.interactable, accent);
@@ -187,10 +187,11 @@ namespace Survive.Menus
         {
             if (aiming)
             {
-                Spotlight.Plate.Style(Theme.Gold, Theme.Brass, Theme.Paper, Theme.Corner, Theme.Border);
+                Spotlight.Plate.Style(Theme.UvAccent, Color.Lerp(Theme.UvAccent, Theme.UvBeam, .55f),
+                    Theme.Paper, Theme.Corner, Theme.Border);
                 Spotlight.Label.color = Spotlight.Detail.color = Theme.Ink;
             }
-            else StyleAction(Spotlight, Spotlight.Button.interactable, Theme.Gold);
+            else StyleAction(Spotlight, Spotlight.Button.interactable, Theme.UvAccent);
         }
 
         private static void Cooldown(Control control, Image bar, int cost, float remaining, float duration, ref int last)
@@ -263,7 +264,7 @@ namespace Survive.Menus
             if (Fighting)
             {
                 Repair.Label.text = Fa("تعمیر اضطراری");
-                Spotlight.Label.text = Fa("نورافکن");
+                Spotlight.Label.text = Fa(Theme.ProjectorLabel);
                 return;
             }
 

@@ -11,8 +11,10 @@ namespace Survive.Menus
         private readonly GameObject _root;
         private readonly Material _material;
         private readonly LineRenderer _ray, _impact, _bracket, _target;
+        private readonly MeshRenderer _lens;
         private readonly LineRenderer[] _floors;
         private readonly Mesh _beam;
+        private readonly Mesh _glow = new Mesh { name = "UV glow" };
         private readonly MeshRenderer _light;
         private const int Columns = 19;
         // Diameter of the painted lens in KajShell world units.
@@ -25,7 +27,7 @@ namespace Survive.Menus
         private static readonly Color Blocked = new Color32(255, 60, 53, 255);
         private static readonly Color Gold = new Color32(255, 216, 92, 255);
 
-        public NightOverlay(FirstWaveController game)
+        public NightOverlay(FirstWaveController game, KajTheme theme)
         {
             _game = game;
             _root = new GameObject("Night indicators");
@@ -45,11 +47,12 @@ namespace Survive.Menus
                 outline.SetPosition(2, r.max);
                 outline.SetPosition(3, new Vector2(r.xMax, r.yMin));
             }
-            _bracket = Line("Street span", Gold, .045f, 4);
+            _bracket = Line("Street span", theme.UvAccent, .045f, 4);
             _bracket.loop = false;
             _beam = new Mesh { name = "Spotlight cone" };
             _beam.MarkDynamic();
             _lamp = game.Shell.SpotlightLamp;
+            _lens = CreateLens(theme);
             // Feather both edges and fade the pool past the curb in a single unlit mesh.
             var colors = new Color32[_vertices.Length];
             var triangles = new int[(Columns - 1) * (Rows - 1) * 6];
@@ -62,9 +65,12 @@ namespace Survive.Menus
                 float edge = Mathf.Abs(across);
                 float intensity = (1f - .25f * edge * edge) *
                     Mathf.SmoothStep(1, 0, Mathf.InverseLerp(.72f, 1, edge));
-                float opacity = row < GroundRow ? Mathf.Lerp(145, 41, Mathf.Sqrt(row / (float)GroundRow)) :
-                    row == GroundRow ? 76 : 0;
-                colors[i] = new Color32(255, 225, 148, (byte)(opacity * intensity));
+                float fade = Mathf.Sqrt(row / (float)GroundRow);
+                var tint = Color.Lerp(theme.UvAccent, theme.UvBeam, fade);
+                float opacity = row < GroundRow ? Mathf.Lerp(.85f, .22f, fade) :
+                    row == GroundRow ? .5f : 0;
+                tint.a *= opacity * intensity;
+                colors[i] = tint;
                 if (row == 0 || col == 0) continue;
                 triangles[t++] = i - Columns - 1;
                 triangles[t++] = i - 1;
@@ -81,6 +87,44 @@ namespace Survive.Menus
             _light.sharedMaterial = _material;
             _light.sortingOrder = 50;
             _light.enabled = false;
+        }
+
+        private MeshRenderer CreateLens(KajTheme theme)
+        {
+            // Bake the bright core and soft halo once, using the cone's unlit material.
+            const int segments = 24;
+            var vertices = new Vector3[1 + segments * 2];
+            var colors = new Color32[vertices.Length];
+            var indices = new int[segments * 9];
+            colors[0] = Color.white;
+            for (int i = 0; i < segments; i++)
+            {
+                float angle = i * 2 * Mathf.PI / segments;
+                var radial = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle)) * LensDiameter;
+                int a = i + 1, b = (i + 1) % segments + 1;
+                vertices[a] = radial * .35f;
+                vertices[a + segments] = radial * 1.2f;
+                colors[a] = theme.UvAccent;
+                var halo = theme.UvBeam;
+                halo.a = 0;
+                colors[a + segments] = halo;
+                int t = i * 9;
+                indices[t++] = 0; indices[t++] = b; indices[t++] = a;
+                indices[t++] = a; indices[t++] = b; indices[t++] = b + segments;
+                indices[t++] = a; indices[t++] = b + segments; indices[t] = a + segments;
+            }
+            var lens = new GameObject("UV lens");
+            lens.transform.SetParent(_root.transform, false);
+            lens.transform.position = _lamp;
+            _glow.vertices = vertices;
+            _glow.colors32 = colors;
+            _glow.triangles = indices;
+            lens.AddComponent<MeshFilter>().sharedMesh = _glow;
+            var renderer = lens.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = _material;
+            renderer.sortingOrder = 51;
+            renderer.enabled = false;
+            return renderer;
         }
 
         private LineRenderer Line(string name, Color color, float width, int count)
@@ -103,7 +147,7 @@ namespace Survive.Menus
             _target.enabled = _impact.enabled = _ray.enabled = false;
             foreach (var floor in _floors) floor.enabled = false;
             if (!_game || _game.Abilities.ActiveRemaining <= 0)
-                _light.enabled = _bracket.enabled = false;
+                _lens.enabled = _light.enabled = _bracket.enabled = false;
         }
 
         public void Draw(int floor, bool placing, float x)
@@ -111,7 +155,7 @@ namespace Survive.Menus
             var ability = _game.Abilities;
             bool illuminated = ability.ActiveRemaining > 0;
             _light.enabled = illuminated;
-            _bracket.enabled = placing || illuminated;
+            _lens.enabled = _bracket.enabled = placing || illuminated;
             if (_bracket.enabled)
             {
                 float center = placing ? x : ability.Center;
@@ -171,6 +215,7 @@ namespace Survive.Menus
 
         public void Dispose()
         {
+            Object.Destroy(_glow);
             Object.Destroy(_root);
             Object.Destroy(_beam);
             Object.Destroy(_material);

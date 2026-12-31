@@ -25,7 +25,7 @@ namespace Survive.Menus
         {
             _desk = GetComponent<KajDesk>();
             _game = _desk.Game;
-            _overlay = new NightOverlay(_game);
+            _overlay = new NightOverlay(_game, _desk.Theme);
             // The street catches taps behind the HUD, so a UI press cannot issue a world order.
             var street = new GameObject("Street input", typeof(RectTransform), typeof(Image));
             var area = (RectTransform)street.transform;

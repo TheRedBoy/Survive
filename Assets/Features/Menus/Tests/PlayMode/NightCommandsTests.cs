@@ -223,6 +223,10 @@ namespace Survive.Menus.Tests
             var beam = GameObject.Find("Night indicators").GetComponent<MeshFilter>().sharedMesh;
             var vertices = beam.vertices;
             var span = GameObject.Find("Street span").GetComponent<LineRenderer>();
+            Assert.AreEqual((Color32)_desk.Theme.UvAccent, (Color32)span.startColor);
+            Assert.IsTrue(GameObject.Find("UV lens").GetComponent<MeshRenderer>().enabled);
+            var colors = beam.colors32;
+            Assert.IsTrue(System.Array.Exists(colors, c => c.a > 0 && c.b > c.r && c.r > c.g));
             var lamp = _game.Shell.SpotlightLamp;
             var axis = (span.GetPosition(1) + span.GetPosition(2)) * .5f - lamp;
             var aperture = (lamp - vertices[0]) * 2f;
@@ -253,6 +257,8 @@ namespace Survive.Menus.Tests
             Assert.IsTrue(_commands.Placing);
             Assert.AreEqual(beforeAim, _game.CurrentPower);
             yield return null;
+            var lens = GameObject.Find("UV lens").GetComponent<MeshRenderer>();
+            Assert.IsTrue(lens.enabled);
             var cancel = GameObject.Find("Cancel command").GetComponent<UnityEngine.UI.Button>();
             Assert.IsInstanceOf<PanelPlate>(cancel.targetGraphic);
             yield return Capture("Aiming");
@@ -261,7 +267,8 @@ namespace Survive.Menus.Tests
             Assert.IsFalse(_commands.Placing);
             Assert.AreEqual(power, _game.CurrentPower);
             Assert.AreEqual(_desk.Theme.Paper, _desk.Spotlight.Label.color);
-            Assert.AreEqual(_desk.Theme.Gold, _desk.Spotlight.Detail.color);
+            Assert.IsFalse(lens.enabled);
+            Assert.AreEqual(_desk.Theme.UvAccent, _desk.Spotlight.Detail.color);
         }
 
         private static readonly bool[] Modes = { false, true };

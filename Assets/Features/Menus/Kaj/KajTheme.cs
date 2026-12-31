@@ -31,6 +31,10 @@ namespace Survive.Menus
         public Rect SkylineArt;
         [Header("Night action illustrations")]
         public Texture2D NightActions;
+        public Texture2D ProjectorIcon;
+        public string ProjectorLabel = "نور فرابنفش";
+        public Color UvAccent = new Color32(210, 178, 255, 255);
+        public Color UvBeam = new Color32(144, 78, 255, 255);
         public Rect RepairArt, SpotlightArt;
         [Header("Management icons")]
         public Rect[] IconRegions;

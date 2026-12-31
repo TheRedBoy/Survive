@@ -1,5 +1,10 @@
 # Survive project log
 
+## 2026-12-31 UV projector
+
+- The Night spotlight now reads نور فرابنفش. KajTheme controls its dedicated icon, label, violet aiming accent and beam color. NightOverlay adds a soft lens glow while aiming or active and shades the existing cone and street footprint. The glow mesh is built once and shares the overlay material. The repair icon stays on the original atlas. Targeting, slowdown, radius, cost and timing are unchanged.
+- Unity 2022.1.24f1 passed 19/19 PlayMode checks (exit 0) via `./Logs/Step2.ps1 PlayMode "RoomLifecycleSceneTests;NightCommandsTests;DesignPreviewUITests"`. Checked violet beam, lens visibility, cancellation, icon bindings, power and slowdown. Reviewed captures in Logs/UvProjector at 16:9 and 20:9. No physical device run.
+
 ## 2026-12-31 Night action controls
 
 - Emergency repair and spotlight now use illustrated metal frames, separate readiness colors, inset cooldown tracks and a shared two-icon transparent atlas capped at 512 px on import. KajTheme owns the texture and crops. Targeting highlights the spotlight in gold and gives Cancel a matching frame. Preserved button bounds, costs, cooldowns and tap/drag behavior.

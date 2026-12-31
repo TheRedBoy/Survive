@@ -207,7 +207,7 @@ namespace Survive.Menus.Tests
             yield return new WaitForSecondsRealtime(.4f);
             Assert.Greater(Vector3.Distance(day, desk.World.transform.position), .01f);
             Assert.IsFalse(desk.Drawer.blocksRaycasts);
-            Assert.AreEqual(KajDesk.Fa("نورافکن"), desk.Spotlight.Label.text);
+            Assert.AreEqual(KajDesk.Fa("نور فرابنفش"), desk.Spotlight.Label.text);
             Assert.AreEqual(KajDesk.Fa("تعمیر اضطراری"), desk.Repair.Label.text);
             Assert.AreEqual(KajDesk.Fa($"{desk.Game.SpotlightCost} برق"), desk.Spotlight.Detail.text);
             yield return CaptureDay(desk, "NightHud", combat: true);
@@ -235,8 +235,9 @@ namespace Survive.Menus.Tests
                 AssertMeter(desk.PowerBar, desk.Game.CurrentPower, desk.Game.MaxPower);
                 AssertMeter(desk.HealthBar, desk.Game.CurrentHealth, desk.Game.MaxHealth);
                 AssertCombatAction(desk.Repair, desk.Theme.NightActions, width);
-                AssertCombatAction(desk.Spotlight, desk.Theme.NightActions, width);
-                Assert.AreNotEqual(desk.Repair.Emblem.uvRect, desk.Spotlight.Emblem.uvRect);
+                AssertCombatAction(desk.Spotlight, desk.Theme.ProjectorIcon, width);
+                Assert.AreEqual(desk.Theme.SpotlightArt, desk.Spotlight.Emblem.uvRect);
+                Assert.AreEqual(desk.Theme.UvAccent, desk.SpotlightBar.color);
             }
 
             var labels = new[] { desk.Phase, desk.Coins, desk.Health, desk.Power };
