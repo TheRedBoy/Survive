@@ -102,8 +102,8 @@ namespace Survive.Menus
             Theme.SetIcon(StationIcon, DayIcon.Shelter);
             Skyline.texture = Theme.Banners;
             Skyline.uvRect = Theme.SkylineArt;
-            RepairBar.color = Repair.Detail.color = Theme.Mint;
-            SpotlightBar.color = Spotlight.Detail.color = Theme.Gold;
+            BindAction(Repair, RepairBar, Theme.RepairArt, Theme.Mint);
+            BindAction(Spotlight, SpotlightBar, Theme.SpotlightArt, Theme.Gold);
             Spotlight.Button.gameObject.SetActive(!Game.IsDesignPreview);
             if (!Game.IsDesignPreview) gameObject.AddComponent<NightCommands>();
             Launch.Button.image.color = Theme.Signal;
@@ -152,10 +152,45 @@ namespace Survive.Menus
                 Power.text = Fa($"برق   {_power} از {Game.MaxPower}");
                 PowerBar.fillAmount = (float)_power / Game.MaxPower;
             }
-            Repair.Button.interactable = Game.CanRepair;
-            Spotlight.Button.interactable = Game.CanSpotlight;
+            SetReady(Repair, Game.CanRepair, Theme.Mint);
+            SetReady(Spotlight, Game.CanSpotlight, Theme.Gold);
             Cooldown(Repair, RepairBar, Game.RepairCost, Game.RepairRemaining, Game.RepairCooldown, ref _repairSeconds);
             Cooldown(Spotlight, SpotlightBar, Game.SpotlightCost, Game.SpotlightRemaining, Game.SpotlightCooldown, ref _spotlightSeconds);
+        }
+
+        private void BindAction(Control control, Image bar, Rect art, Color accent)
+        {
+            control.Emblem.texture = Theme.NightActions;
+            control.Emblem.uvRect = art;
+            bar.color = accent;
+            StyleAction(control, control.Button.interactable, accent);
+        }
+
+        private void SetReady(Control control, bool ready, Color accent)
+        {
+            if (control.Button.interactable == ready) return;
+            control.Button.interactable = ready;
+            StyleAction(control, ready, accent);
+        }
+
+        private void StyleAction(Control control, bool ready, Color accent)
+        {
+            Color rim = ready ? accent : Theme.Rim;
+            control.Plate.Style(ready ? Color.Lerp(Theme.Tile, accent, .22f) : Theme.Tile,
+                Theme.Ink, rim, Theme.Corner, Theme.Border);
+            control.Emblem.color = ready ? Color.white : Theme.Muted;
+            control.Label.color = ready ? Theme.Paper : Theme.Muted;
+            control.Detail.color = ready ? accent : Theme.Muted;
+        }
+
+        internal void ShowSpotlightAim(bool aiming)
+        {
+            if (aiming)
+            {
+                Spotlight.Plate.Style(Theme.Gold, Theme.Brass, Theme.Paper, Theme.Corner, Theme.Border);
+                Spotlight.Label.color = Spotlight.Detail.color = Theme.Ink;
+            }
+            else StyleAction(Spotlight, Spotlight.Button.interactable, Theme.Gold);
         }
 
         private static void Cooldown(Control control, Image bar, int cost, float remaining, float duration, ref int last)
@@ -164,7 +199,7 @@ namespace Survive.Menus
             int seconds = Mathf.CeilToInt(remaining);
             if (last == seconds) return;
             last = seconds;
-            control.Detail.text = Fa(seconds > 0 ? $"{cost} برق    /    {seconds} ثانیه" : $"{cost} برق");
+            control.Detail.text = Fa(seconds > 0 ? $"{cost} برق  /  {seconds} ثانیه" : $"{cost} برق");
         }
 
         private void SelectFloor(int floor)

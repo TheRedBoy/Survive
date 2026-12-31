@@ -1,5 +1,10 @@
 # Survive project log
 
+## 2026-12-31 Night action controls
+
+- Emergency repair and spotlight now use illustrated metal frames, separate readiness colors, inset cooldown tracks and a shared two-icon transparent atlas capped at 512 px on import. KajTheme owns the texture and crops. Targeting highlights the spotlight in gold and gives Cancel a matching frame. Preserved button bounds, costs, cooldowns and tap/drag behavior.
+- Unity 2022.1.24f1 passed 19/19 PlayMode checks (exit 0) via `./Logs/Step2.ps1 PlayMode "RoomLifecycleSceneTests;NightCommandsTests;DesignPreviewUITests"`. Checked artwork bindings, text separation, aiming, cancellation, cooldowns and power use. Reviewed 1280 × 720 and 1600 × 720 captures in Logs/NightButtons. No physical device run.
+
 ## 2026-12-31 Day and Night top HUD
 
 - KajDesk.prefab groups the wallet, wave and shelter name on illustrated metal plates at the existing HUD height. DayBanner supports a two-sided fade for the Tehran skyline crop in KajTheme. Combat replaces the panorama with wider power and barricade meters on dark tracks. Reused the existing atlases. No camera, economy or combat changes.

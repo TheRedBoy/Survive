@@ -29,6 +29,10 @@ namespace Survive.Menus
         public Texture2D TeamBanner;
         public Rect TeamArt = new Rect(0, 0, 1, 1);
         public Rect SkylineArt;
+        [Header("Night action illustrations")]
+        public Texture2D NightActions;
+        public Rect RepairArt, SpotlightArt;
+        [Header("Management icons")]
         public Rect[] IconRegions;
         public DayIcon[] TabIcons;
         [System.Serializable]

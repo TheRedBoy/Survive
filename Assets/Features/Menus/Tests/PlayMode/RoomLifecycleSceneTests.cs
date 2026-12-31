@@ -217,6 +217,7 @@ namespace Survive.Menus.Tests
             Assert.IsFalse(desk.Repair.Button.interactable);
             Assert.AreEqual(0, desk.RepairBar.fillAmount, .001f);
             Assert.AreEqual(1, desk.SpotlightBar.fillAmount, .001f);
+            yield return CaptureDay(desk, "RepairCooldown", combat: true);
             yield return SceneManager.LoadSceneAsync("MainMenu");
         }
 
@@ -233,6 +234,9 @@ namespace Survive.Menus.Tests
             {
                 AssertMeter(desk.PowerBar, desk.Game.CurrentPower, desk.Game.MaxPower);
                 AssertMeter(desk.HealthBar, desk.Game.CurrentHealth, desk.Game.MaxHealth);
+                AssertCombatAction(desk.Repair, desk.Theme.NightActions, width);
+                AssertCombatAction(desk.Spotlight, desk.Theme.NightActions, width);
+                Assert.AreNotEqual(desk.Repair.Emblem.uvRect, desk.Spotlight.Emblem.uvRect);
             }
 
             var labels = new[] { desk.Phase, desk.Coins, desk.Health, desk.Power };
@@ -247,6 +251,35 @@ namespace Survive.Menus.Tests
             for (int i = 1; i < spans.Length; i++)
                 Assert.LessOrEqual(spans[i - 1].right, spans[i].left,
                     $"{spans[i - 1].name} overlaps {spans[i].name} at {width} × 720");
+        }
+
+        private static void AssertCombatAction(KajDesk.Control action, Texture atlas, int width)
+        {
+            string context = $"{action.Button.name} at {width} × 720";
+            Assert.IsNotNull(action.Plate, context);
+            Assert.IsTrue(action.Plate.isActiveAndEnabled, context);
+            Assert.IsFalse(action.Plate.raycastTarget, context);
+            Assert.AreSame(action.Plate, action.Button.targetGraphic, context);
+            Assert.IsTrue(action.Button.GetComponent<Image>().raycastTarget, context);
+            var emblem = action.Emblem;
+            Assert.IsNotNull(emblem, context);
+            Assert.IsTrue(emblem.isActiveAndEnabled, context);
+            Assert.IsFalse(emblem.raycastTarget, context);
+            Assert.IsNotNull(atlas, context);
+            Assert.AreSame(atlas, emblem.texture, context);
+            Assert.Greater(emblem.color.a, 0f, context);
+            Assert.Greater(emblem.uvRect.width, 0f, context);
+            Assert.Greater(emblem.uvRect.height, 0f, context);
+
+            var title = action.Label;
+            title.ForceMeshUpdate();
+            var bounds = title.textBounds;
+            Assert.Greater(bounds.size.x, 0f, context);
+            var icon = emblem.rectTransform;
+            var min = icon.InverseTransformPoint(title.transform.TransformPoint(bounds.min));
+            var max = icon.InverseTransformPoint(title.transform.TransformPoint(bounds.max));
+            Assert.IsFalse(icon.rect.Overlaps(Rect.MinMaxRect(min.x, min.y, max.x, max.y)),
+                $"Title overlaps emblem on {context}");
         }
 
         private static void AssertMeter(Image meter, int current, int maximum)

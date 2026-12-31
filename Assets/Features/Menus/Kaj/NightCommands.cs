@@ -44,6 +44,12 @@ namespace Survive.Menus
             var rect = (RectTransform)_cancel.transform;
             rect.anchorMin = new Vector2(.77f, .45f);
             rect.anchorMax = new Vector2(.98f, .56f);
+            var frame = Instantiate(_desk.Spotlight.Plate, rect, false);
+            frame.transform.SetAsFirstSibling();
+            var theme = _desk.Theme;
+            frame.Style(theme.Tile, theme.Ink, theme.Rim, theme.Corner, theme.Border);
+            _cancel.image.color = Color.clear;
+            _cancel.targetGraphic = frame;
             _cancel.GetComponentInChildren<TMPro.TMP_Text>(true).text = KajDesk.Fa("انصراف");
             _cancel.onClick.AddListener(Cancel);
             _cancel.gameObject.SetActive(false);
@@ -107,6 +113,7 @@ namespace Survive.Menus
             Cancel();
             if (placing || !Active || !_game.CanSpotlight) return;
             _placing = true;
+            _desk.ShowSpotlightAim(true);
             _aimX = _game.Combat.AttackSlots[0].position.x + _game.SpotlightRadius;
         }
 
@@ -158,6 +165,7 @@ namespace Survive.Menus
             if (_ownsClock) Time.timeScale = 1f;
             _ownsClock = false;
             _selected = -1;
+            if (_placing && _desk) _desk.ShowSpotlightAim(false);
             _placing = false;
             _overlay?.ClearCommands();
         }

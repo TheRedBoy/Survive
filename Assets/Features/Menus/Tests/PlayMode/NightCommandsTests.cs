@@ -202,11 +202,13 @@ namespace Survive.Menus.Tests
                 var e = new PointerEventData(EventSystem.current) { position = _desk.World.WorldToScreenPoint(point) };
                 input.OnBeginDrag(e);
                 Assert.IsTrue(_commands.Placing);
+                Assert.AreEqual(_desk.Theme.Ink, _desk.Spotlight.Label.color);
                 input.OnEndDrag(e);
             }
             else
             {
                 _desk.Spotlight.Button.onClick.Invoke();
+                Assert.AreEqual(_desk.Theme.Ink, _desk.Spotlight.Label.color);
                 TapWorld(point);
             }
             Assert.AreEqual(power - 30, _game.CurrentPower);
@@ -217,6 +219,7 @@ namespace Survive.Menus.Tests
             yield return new WaitForSeconds(.18f);
             Assert.AreEqual(2.3f * .35f, (point.x - walker.transform.position.x) / (Time.time - start), .17f);
             Assert.IsFalse(_desk.Spotlight.Button.interactable);
+            Assert.AreEqual(_desk.Theme.Muted, _desk.Spotlight.Label.color);
             var beam = GameObject.Find("Night indicators").GetComponent<MeshFilter>().sharedMesh;
             var vertices = beam.vertices;
             var span = GameObject.Find("Street span").GetComponent<LineRenderer>();
@@ -235,6 +238,30 @@ namespace Survive.Menus.Tests
                     Assert.Less(Vector3.Cross(edge.normalized, vertices[i] - vertices[first]).magnitude, .001f);
             }
             if (!drag) yield return Capture("Spotlight");
+        }
+
+        [UnityTest]
+        public IEnumerator CancelSpotlightRestoresReadyStyleWithoutSpendingPower()
+        {
+            StartWave(4, 12, 500);
+            Combat.Barricade.TakeDamage(40);
+            yield return new WaitForSeconds(3.25f);
+            Assert.IsTrue(_desk.Repair.Button.interactable && _desk.Spotlight.Button.interactable);
+            yield return Capture("ActionsReady");
+            int beforeAim = _game.CurrentPower;
+            _desk.Spotlight.Button.onClick.Invoke();
+            Assert.IsTrue(_commands.Placing);
+            Assert.AreEqual(beforeAim, _game.CurrentPower);
+            yield return null;
+            var cancel = GameObject.Find("Cancel command").GetComponent<UnityEngine.UI.Button>();
+            Assert.IsInstanceOf<PanelPlate>(cancel.targetGraphic);
+            yield return Capture("Aiming");
+            int power = _game.CurrentPower;
+            cancel.onClick.Invoke();
+            Assert.IsFalse(_commands.Placing);
+            Assert.AreEqual(power, _game.CurrentPower);
+            Assert.AreEqual(_desk.Theme.Paper, _desk.Spotlight.Label.color);
+            Assert.AreEqual(_desk.Theme.Gold, _desk.Spotlight.Detail.color);
         }
 
         private static readonly bool[] Modes = { false, true };
