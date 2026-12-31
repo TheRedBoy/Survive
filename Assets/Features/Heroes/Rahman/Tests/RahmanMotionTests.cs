@@ -28,6 +28,23 @@ namespace Survive.Tests.Rahman
             if (_rig != null) Object.DestroyImmediate(_rig.gameObject);
         }
 
+        [Test]
+        public void DifferentStockAndSlideCanSetTheirOwnWristPoses()
+        {
+            _rig.TriggerSocket.localPosition += new Vector3(.009f, -.004f);
+            _rig.SupportSocket.localPosition += new Vector3(-.013f, .006f);
+            _rig.TriggerSocket.localRotation = Quaternion.Euler(0, 0, 7f);
+            _rig.SupportSocket.localRotation = Quaternion.Euler(0, 0, -6f);
+
+            foreach (float stroke in new[] { 0f, .5f, 1f, 0f })
+            {
+                _rig.SetCombatPose(-32f, true, 0, 0, stroke);
+                CheckStroke(stroke);
+                Assert.Less(Quaternion.Angle(_rig.TriggerSocket.rotation, _rig.NearArm.End.rotation), .1f);
+                Assert.Less(Quaternion.Angle(_rig.SupportSocket.rotation, _rig.FarArm.End.rotation), .1f);
+            }
+        }
+
         [TestCase(0f, 0f)]
         [TestCase(1f, 0f)]
         [TestCase(0f, 1f)]

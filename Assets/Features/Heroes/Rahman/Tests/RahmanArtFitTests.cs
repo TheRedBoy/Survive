@@ -105,12 +105,32 @@ namespace Survive.Tests.Rahman
             CheckLimb("Torso", "FarUpperArm", "FarForearm", "SupportHand", t);
             CheckLimb("Pelvis", "NearThigh", "NearShin", "NearBoot", t);
             CheckLimb("Pelvis", "FarThigh", "FarShin", "FarBoot", t);
-            AssertContact("TriggerHand", "PumpShotgunReceiver",
-                rig.NearArm.End.TransformPoint(new Vector3(51, 21) / 900f), t);
-            AssertContact("SupportHand", "PumpShotgunForend",
-                rig.FarArm.End.TransformPoint(new Vector3(55, 23) / 900f), t);
+            // Probe the wood underneath separate curled fingers, not just the palm edge.
+            AssertGrip("TriggerHand", "PumpShotgunReceiver", 30, 25, t);
+            AssertGrip("TriggerHand", "PumpShotgunReceiver", 79, 22, t);
+            AssertGrip("SupportHand", "PumpShotgunForend", 25, 28, t);
+            AssertGrip("SupportHand", "PumpShotgunForend", 41, 28, t);
+            AssertGrip("SupportHand", "PumpShotgunForend", 67, 25, t);
+            AssertWrist(rig.NearArm, 36f, t);
+            AssertWrist(rig.FarArm, 40f, t);
             Assert.That(IsOpaque(_renderers["PumpShotgunReceiver"], rig.Muzzle.position), Is.True,
                 $"Bore marker left the painted muzzle at {t:F3}.");
+        }
+
+        private void AssertGrip(string hand, string weapon, int x, int y, float t)
+        {
+            var fingers = _renderers[hand];
+            Vector3 point = fingers.transform.TransformPoint(new Vector3(x, y) / 900f);
+            Assert.IsTrue(IsOpaque(fingers, point) && IsOpaque(_renderers[weapon], point),
+                $"{hand} lost contact at ({x}, {y}) at {t:F3}.");
+        }
+
+        private static void AssertWrist(TwoBoneLimb arm, float paintedAngle, float t)
+        {
+            // The hand sprites include a short section of wrist at these angles.
+            Vector3 wristAxis = arm.End.TransformDirection(Quaternion.Euler(0, 0, paintedAngle) * Vector3.right);
+            float bend = Vector3.Angle(arm.End.position - arm.Lower.position, wristAxis);
+            Assert.Less(bend, 36f, $"{arm.End.name} bends sharply at {t:F3}.");
         }
 
         private void AssertLayerOrder(params string[] names)

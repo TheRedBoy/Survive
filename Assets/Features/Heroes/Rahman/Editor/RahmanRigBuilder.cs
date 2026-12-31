@@ -50,12 +50,12 @@ namespace Survive.Heroes.Editor
                 new TwoBoneLimb(farThigh, farShin, farBoot, root.transform)
                     .Solve(new Vector3(108, 94) / BodyPpu, Quaternion.identity);
 
-                Transform nearUpper = Skin(torso, "NearUpperArm", -19, 225, 14);
-                Transform nearFore = Skin(nearUpper, "NearForearm", -13, -137, 15, 105);
-                Transform triggerHand = Skin(nearFore, "TriggerHand", 40, -132, 16, -12);
+                Transform nearUpper = Skin(torso, "NearUpperArm", -24, 259, 14);
+                Transform nearFore = Skin(nearUpper, "NearForearm", -13, -119, 15, 105);
+                Transform triggerHand = Skin(nearFore, "TriggerHand", 40, -132, 16);
                 Transform farUpper = Skin(torso, "FarUpperArm", 95, 225, 7);
                 Transform farFore = Skin(farUpper, "FarForearm", -24, -124, 8, 90);
-                Transform supportHand = Skin(farFore, "SupportHand", 85, -140, 13, -10);
+                Transform supportHand = Skin(farFore, "SupportHand", 85, -156, 13);
 
                 var weapon = (GameObject)PrefabUtility.InstantiatePrefab(weaponPrefab, torso);
                 Transform mount = weapon.transform;
@@ -93,8 +93,8 @@ namespace Survive.Heroes.Editor
                 Draw(Point(slide, wood.name, 0, 0, ppu), wood, 12);
                 Point(mount, "Muzzle", 1156, 138, ppu);
                 // Wrist sockets are offset from the wood by the painted palm lengths.
-                Point(mount, "TriggerWristSocket", 201, 16, ppu);
-                Point(slide, "SupportWristSocket", -157, -62, ppu);
+                Point(mount, "TriggerWristSocket", 225, -5, ppu);
+                Point(slide, "SupportWristSocket", -148, -56, ppu);
                 return Save(root, WeaponFolder + "Shotgun.prefab");
             }
             finally

@@ -1,5 +1,10 @@
 # Survive project log
 
+## 2027-01-01 Rahman grip correction
+
+- Replaced the open palm and bent trigger hand with separate hand sprites extracted from the approved firing reference. Refitted the wrists, elbow, forearms and shotgun sockets. Each model now controls the position and rotation of both hands through its sockets. A skin with matching geometry can keep those sockets. Other models need placement within arm reach.
+- Added painted finger contact, wrist bend, edge and alternate socket pose regression checks. Cleared one white pixel at 1/255 alpha flagged on the first run. Reviewed enlarged idle, aim, recoil and pump poses and the upstairs scene in Logs/GripReview. Unity 2022.1.24f1 passed ./Logs/Step2.ps1 EditMode 319/319 and ./Logs/Step2.ps1 PlayMode "DefenderPostTests;Floor2Defender_SeparateActionsRestoreThePostAndBothDefendersFireInWaveTwo" 14/14, exit 0 without skips. Alternate geometry was simulated by moving and rotating the sockets. No second gun model or physical device was tested.
+
 ## 2027-01-01 Landscape-only launch
 
 - Fixed Unity's default orientation to Landscape Left and disabled both portrait options. The game requests landscape before the splash and keeps the same side throughout play, independent of the phone's auto-rotate preference.

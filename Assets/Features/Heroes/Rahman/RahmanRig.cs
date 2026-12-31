@@ -116,8 +116,8 @@ namespace Survive.Heroes
             _shotgun.position -= _shotgun.TransformVector(Vector3.right * (_kickDistance * kick));
             _forendSlide.localPosition = _slideRest + Vector3.left * (_slideDistance * pump);
 
-            _nearArm.Solve(_triggerSocket.position, _shotgun.rotation);
-            _farArm.Solve(_supportSocket.position, _shotgun.rotation);
+            _nearArm.Solve(_triggerSocket.position, _triggerSocket.rotation);
+            _farArm.Solve(_supportSocket.position, _supportSocket.rotation);
             _nearLeg.Solve(transform.TransformPoint(_nearFootPlant), transform.rotation);
             _farLeg.Solve(transform.TransformPoint(_farFootPlant), transform.rotation);
         }

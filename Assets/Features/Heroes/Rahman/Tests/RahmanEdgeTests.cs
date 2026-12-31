@@ -21,6 +21,7 @@ namespace Survive.Tests.Rahman
                 var pixels = atlas.GetPixels32();
                 var sprites = AssetDatabase.LoadAllAssetsAtPath(AtlasPath).OfType<Sprite>().ToArray();
                 Assert.That(sprites.Length, Is.EqualTo(15));
+                CheckGripSilhouettes(atlas, sprites);
                 foreach (var sprite in sprites)
                 {
                     Rect rect = sprite.rect;
@@ -59,6 +60,35 @@ namespace Survive.Tests.Rahman
             {
                 Object.DestroyImmediate(atlas);
             }
+        }
+
+        private static void CheckGripSilhouettes(Texture2D atlas, Sprite[] sprites)
+        {
+            float Alpha(string name, int x, int y)
+            {
+                var sprite = sprites.Single(s => s.name == name);
+                var origin = Vector2Int.RoundToInt(sprite.rect.position + sprite.pivot);
+                return atlas.GetPixel(origin.x + x, origin.y + y).a;
+            }
+
+            // The index finger reaches across the trigger guard with daylight underneath.
+            Assert.That(Alpha("TriggerHand", 83, 24), Is.EqualTo(1f));
+            Assert.That(Alpha("TriggerHand", 83, 10), Is.Zero);
+
+            // Fingers curl up around the slide and stop short of the old open palm.
+            Assert.That(Alpha("SupportHand", 32, 36), Is.EqualTo(1f));
+            Assert.That(Alpha("SupportHand", 68, 28), Is.EqualTo(1f));
+            Assert.That(Alpha("SupportHand", 84, 38), Is.Zero);
+
+            // Both wrists blend into solid skin at the rig's forearm endpoints.
+            Assert.That(Alpha("TriggerHand", 0, 0), Is.InRange(.4f, .95f));
+            Assert.That(Alpha("SupportHand", 0, 0), Is.InRange(.4f, .95f));
+            Assert.That(Alpha("NearForearm", 40, -132), Is.EqualTo(1f));
+            Assert.That(Alpha("FarForearm", 85, -156), Is.EqualTo(1f));
+
+            // Cover the new elbow joint without a second sleeve bulge below it.
+            Assert.That(Alpha("NearUpperArm", -13, -119), Is.EqualTo(1f));
+            Assert.That(Alpha("NearUpperArm", -13, -160), Is.Zero);
         }
     }
 }
