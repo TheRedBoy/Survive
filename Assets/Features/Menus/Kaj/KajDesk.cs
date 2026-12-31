@@ -29,6 +29,9 @@ namespace Survive.Menus
         public KajFraming Framing;
         public Camera World;
         public KajTheme Theme;
+        [Header("Status strip")]
+        public PanelPlate WalletPlate, WavePlate, StationPlate;
+        public RawImage WalletIcon, WaveIcon, StationIcon, Skyline;
         [Header("Layout")]
         public CanvasGroup Drawer;
         public RawImage Banner;
@@ -91,6 +94,14 @@ namespace Survive.Menus
             Finish(Preview, DayIcon.Watch);
             Coins.color = HealthBar.color = Theme.Gold;
             Phase.color = PowerBar.color = Theme.Mint;
+            WalletPlate.Style(Color.Lerp(Theme.Panel, Theme.Brass, .32f), Theme.Ink, Theme.Brass, Theme.Corner, Theme.Border);
+            WavePlate.Style(Theme.Tile, Theme.Ink, Theme.Rim, Theme.Corner, Theme.Border);
+            StationPlate.Style(Theme.Steel, Theme.Ink, Theme.Rim, Theme.Corner, Theme.Border);
+            Theme.SetIcon(WalletIcon, DayIcon.Coins);
+            Theme.SetIcon(WaveIcon, DayIcon.Watch);
+            Theme.SetIcon(StationIcon, DayIcon.Shelter);
+            Skyline.texture = Theme.Banners;
+            Skyline.uvRect = Theme.SkylineArt;
             RepairBar.color = Repair.Detail.color = Theme.Mint;
             SpotlightBar.color = Spotlight.Detail.color = Theme.Gold;
             Spotlight.Button.gameObject.SetActive(!Game.IsDesignPreview);
@@ -193,6 +204,7 @@ namespace Survive.Menus
             Drawer.alpha = wide ? 0 : 1;
             Drawer.blocksRaycasts = Drawer.interactable = !wide;
             Battle.SetActive(Fighting);
+            Skyline.enabled = !Fighting;
             Markers.SetActive(Game.CanPlay && (!wide || _moving != null));
             Return.Button.gameObject.SetActive(_preview && _moving == null);
             var posts = Game.Combat.Posts;
@@ -202,7 +214,7 @@ namespace Survive.Menus
             Framing.SetNight(Fighting);
             string status = Fighting ? "دفاع" : _preview ? "برد تیر" : _state == WaveState.Victory ? "پیروزی" :
                 _state == WaveState.Defeat ? "شکست" : "روز";
-            Phase.text = Fa(_saveFailed ? "خطا در ذخیره" : $"{status}    /    موج {Game.CurrentWave}");
+            Phase.text = Fa(_saveFailed ? "خطا در ذخیره" : $"{status}  /  موج {Game.CurrentWave}");
             Stats();
             if (!Game.CanPlay)
             {

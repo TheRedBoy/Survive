@@ -28,6 +28,7 @@ namespace Survive.Menus
         public Rect ClearanceArt, DefenseArt, ConstructionArt;
         public Texture2D TeamBanner;
         public Rect TeamArt = new Rect(0, 0, 1, 1);
+        public Rect SkylineArt;
         public Rect[] IconRegions;
         public DayIcon[] TabIcons;
         [System.Serializable]

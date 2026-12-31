@@ -141,7 +141,7 @@ namespace Survive.Menus.Tests
             Assert.IsTrue(desk.Rows[0].Coin.enabled);
             Assert.IsFalse(desk.Rows[1].Coin.enabled);
             Assert.IsFalse(desk.Rows[0].Emblem.raycastTarget || desk.Rows[0].Plate.raycastTarget);
-            yield return CaptureDay(desk);
+            yield return CaptureDay(desk, "LiveDay", combat: false);
 
             string SavedBlueprint()
             {
@@ -210,6 +210,7 @@ namespace Survive.Menus.Tests
             Assert.AreEqual(KajDesk.Fa("نورافکن"), desk.Spotlight.Label.text);
             Assert.AreEqual(KajDesk.Fa("تعمیر اضطراری"), desk.Repair.Label.text);
             Assert.AreEqual(KajDesk.Fa($"{desk.Game.SpotlightCost} برق"), desk.Spotlight.Detail.text);
+            yield return CaptureDay(desk, "NightHud", combat: true);
             Object.FindObjectOfType<FirstWaveCombat>().Barricade.TakeDamage(25);
             yield return null;
             Tap(desk.Repair);
@@ -219,10 +220,49 @@ namespace Survive.Menus.Tests
             yield return SceneManager.LoadSceneAsync("MainMenu");
         }
 
-        private static IEnumerator CaptureDay(KajDesk desk, string name = "LiveDay")
+        private static void AssertTopHud(KajDesk desk, bool combat, int width)
+        {
+            Canvas.ForceUpdateCanvases();
+            Assert.AreEqual(combat, desk.HealthBar.isActiveAndEnabled);
+            Assert.AreEqual(combat, desk.PowerBar.isActiveAndEnabled);
+            Assert.IsTrue(desk.Phase.isActiveAndEnabled && desk.Coins.isActiveAndEnabled);
+            Assert.AreEqual(combat, desk.Health.isActiveAndEnabled);
+            Assert.AreEqual(combat, desk.Power.isActiveAndEnabled);
+            Assert.AreEqual(!combat, desk.Skyline.isActiveAndEnabled);
+            if (combat)
+            {
+                AssertMeter(desk.PowerBar, desk.Game.CurrentPower, desk.Game.MaxPower);
+                AssertMeter(desk.HealthBar, desk.Game.CurrentHealth, desk.Game.MaxHealth);
+            }
+
+            var labels = new[] { desk.Phase, desk.Coins, desk.Health, desk.Power };
+            var spans = labels.Where(label => label.isActiveAndEnabled).Select(label =>
+            {
+                label.ForceMeshUpdate();
+                var bounds = label.textBounds;
+                Assert.Greater(bounds.size.x, 0f, label.name);
+                return (label.name, left: label.transform.TransformPoint(bounds.min).x,
+                    right: label.transform.TransformPoint(bounds.max).x);
+            }).OrderBy(span => span.left).ToArray();
+            for (int i = 1; i < spans.Length; i++)
+                Assert.LessOrEqual(spans[i - 1].right, spans[i].left,
+                    $"{spans[i - 1].name} overlaps {spans[i].name} at {width} × 720");
+        }
+
+        private static void AssertMeter(Image meter, int current, int maximum)
+        {
+            // Unity falls back to a full rectangle for a sprite-less filled Image.
+            Assert.IsNotNull(meter.sprite, meter.name);
+            Assert.AreEqual(Image.Type.Filled, meter.type);
+            Assert.AreEqual(Image.FillMethod.Horizontal, meter.fillMethod);
+            Assert.AreEqual((float)current / maximum, meter.fillAmount, .001f, meter.name);
+        }
+
+        private static IEnumerator CaptureDay(KajDesk desk, string name, bool? combat = null)
         {
             string directory = System.Environment.GetEnvironmentVariable("SURVIVE_CAPTURE_PATH");
-            if (string.IsNullOrEmpty(directory)) yield break;
+            bool capture = !string.IsNullOrEmpty(directory);
+            if (!capture && !combat.HasValue) yield break;
             var canvas = desk.GetComponent<Canvas>();
             var mode = canvas.renderMode;
             var originalCamera = canvas.worldCamera;
@@ -237,7 +277,8 @@ namespace Survive.Menus.Tests
                     desk.World.targetTexture = target;
                     yield return null;
                     yield return null;
-                    DesignPreviewUITests.Capture(desk, target, name, directory);
+                    if (combat.HasValue) AssertTopHud(desk, combat.Value, width);
+                    if (capture) DesignPreviewUITests.Capture(desk, target, name, directory);
                 }
                 finally
                 {

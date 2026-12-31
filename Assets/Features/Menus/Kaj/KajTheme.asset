@@ -26,6 +26,12 @@ MonoBehaviour:
   Banners: {fileID: 2800000, guid: e0c60f3497d64fcaa9361abe1110d1fb, type: 3}
   Icons: {fileID: 2800000, guid: 27db297d2a754cc295b78c5ab30f8b3f, type: 3}
   TeamBanner: {fileID: 2800000, guid: 2d6ae862fb2d4e3ca01ab637dca7ea99, type: 3}
+  SkylineArt:
+    serializedVersion: 2
+    x: 0.53
+    y: 0.485
+    width: 0.45
+    height: 0.177
   TeamArt:
     serializedVersion: 2
     x: 0

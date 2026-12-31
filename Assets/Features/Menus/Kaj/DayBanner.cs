@@ -6,10 +6,20 @@ namespace Survive.Menus
     // Keep the illustration bright on the left, fading into the title background.
     public sealed class DayBanner : RawImage
     {
+        [SerializeField] private bool _fadeBothEnds;
+
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
             var rect = GetPixelAdjustedRect();
+            if (_fadeBothEnds)
+            {
+                AddColumn(0, 0);
+                AddColumn(.18f, 1);
+                AddColumn(.72f, 1);
+                AddColumn(1, 0);
+                return;
+            }
             AddColumn(0, 1);
             AddColumn(.32f, 1);
             AddColumn(.51f, .27f);

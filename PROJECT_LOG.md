@@ -1,5 +1,10 @@
 # Survive project log
 
+## 2026-12-31 Day and Night top HUD
+
+- KajDesk.prefab groups the wallet, wave and shelter name on illustrated metal plates at the existing HUD height. DayBanner supports a two-sided fade for the Tehran skyline crop in KajTheme. Combat replaces the panorama with wider power and barricade meters on dark tracks. Reused the existing atlases. No camera, economy or combat changes.
+- Unity 2022.1.24f1 via Logs/Step2.ps1 passed DayBannerTests (2/2 EditMode) and RoomLifecycleSceneTests plus DesignPreviewUITests (12/12 PlayMode). Live-scene checks cover text overlap, meter visibility, filled sprites and values at 1280 × 720 and 1600 × 720. Reviewed Day and Night captures in Logs/TopHud, including partial power. No physical device run.
+
 ## 2026-12-31 Roster-independent management banners
 
 - Keep banners generic so deaths and roster changes never invalidate their artwork. Heroes now shows anonymous ID cards and a field radio. Defenses and balcony views retain the rifle and sandbags. KajTheme exposes the team texture and crop. KajDesk restores both atlas and crop when leaving Heroes.
