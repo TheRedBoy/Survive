@@ -8,6 +8,14 @@ namespace Survive.Tests
     public sealed class StartupSplashTests
     {
         [Test]
+        public void PlayerStartsInFixedLandscapeLeftWithPortraitDisabled()
+        {
+            Assert.That(PlayerSettings.defaultInterfaceOrientation, Is.EqualTo(UIOrientation.LandscapeLeft));
+            Assert.That(PlayerSettings.allowedAutorotateToPortrait, Is.False);
+            Assert.That(PlayerSettings.allowedAutorotateToPortraitUpsideDown, Is.False);
+        }
+
+        [Test]
         public void NativeSplashShowsUnityThenRedNinja()
         {
             var redNinja = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Branding/RedNinja.png");

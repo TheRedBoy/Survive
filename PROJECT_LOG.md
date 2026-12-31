@@ -1,5 +1,10 @@
 # Survive project log
 
+## 2027-01-01 Landscape-only launch
+
+- Fixed Unity's default orientation to Landscape Left and disabled both portrait options. The game requests landscape before the splash and keeps the same side throughout play, independent of the phone's auto-rotate preference.
+- Unity 2022.1.24f1 passed 2/2 startup tests via `./Logs/Step2.ps1 EditMode StartupSplashTests` (exit 0). Isolated Android Gradle export passed (exit 0). UnityPlayerActivity declares `android:screenOrientation="landscape"`. No physical device launch.
+
 ## 2027-01-01 Uncle Rahman and pump shotgun
 
 - Kaj now uses Rahman for defender-02 (shotgun). Synthetic recruits retain Hero02. The owner-supplied 15-part body and two-part wooden shotgun use separate atlases. Rebuild both prefabs from Tools/Survive/Rahman/Rebuild Rig Prefab. BuildWithShotgun accepts a compatible nested weapon with its own slide, sockets and muzzle. Arash and Rahman share the existing two-bone solver.
