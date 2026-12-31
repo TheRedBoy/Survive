@@ -30,6 +30,20 @@ namespace Survive.Enemies
             HasArrived = false;
         }
 
+        public void ApplyKnockback(float distance, float maxX)
+        {
+            if (!(distance > 0f))
+                return;
+
+            Vector3 position = transform.position;
+            float nextX = Mathf.Min(position.x + distance, maxX);
+            if (nextX <= position.x)
+                return;
+
+            transform.position = new Vector3(nextX, position.y, position.z);
+            HasArrived = false;
+        }
+
         private void Update()
         {
             if (HasArrived || (!_destination.HasValue && _stopPoint == null))

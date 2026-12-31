@@ -16,5 +16,8 @@ MonoBehaviour:
   _displayName: "آرش"
   _weaponRole: rifle
   _hireCost: 0
-  _signaturePassive:
-  _roomSpecialty:
+  _signaturePassive: steady-under-fire
+  _roomSpecialty: armory
+  _maxEndurance: 100
+  _transitSecondsPerFloor: 1.45
+  _defaultWeapon: {fileID: 11400000, guid: 63fd42707156463c8c59abcf645901c5, type: 2}

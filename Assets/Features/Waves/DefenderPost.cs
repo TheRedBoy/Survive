@@ -28,9 +28,12 @@ namespace Survive.Waves
         public string DefenderId { get; private set; }
         public bool Occupied => DefenderId != null && AimPivot != null;
         public StarterDefenderAttack Attack => _fighter?.Attack;
+        public WeaponAttack Weapon => _fighter?.Weapon;
         public int? ManualTargetId => _fighter?.ManualTargetId;
         public bool InTransit => _fighter?.InTransit == true;
         internal TacticalDefender Fighter => _fighter;
+
+        public float Range(float fallbackRange) => _fighter?.Weapon?.Profile.MaxRange ?? fallbackRange;
 
         public DefenderPost(Transform anchor, SpriteRenderer flash = null, string slotId = null)
         {
@@ -66,12 +69,17 @@ namespace Survive.Waves
             Hero.SetActive(true);
         }
 
-        internal void Begin(float attackInterval, int damage, Sprite[] frames, float duration)
+        internal void Begin(float attackInterval, int damage, Sprite[] frames, float duration) =>
+            Begin(WeaponProfile.Continuous(DefenderId ?? "fallback", damage, attackInterval,
+                    WeaponProfile.MinimumBarricadeReach),
+                TacticalDefender.DefaultTransitSecondsPerFloor, frames, duration);
+
+        internal void Begin(WeaponProfile weapon, float transitSecondsPerFloor, Sprite[] frames, float duration)
         {
             ClearFlash();
             _frames = frames;
             _duration = duration;
-            _fighter = Occupied ? new TacticalDefender(DefenderId, attackInterval, damage) : null;
+            _fighter = Occupied ? new TacticalDefender(DefenderId, weapon, transitSecondsPerFloor) : null;
             _idleRotation = _anchor.localRotation;
             _aiming = true;
             ResetAim();

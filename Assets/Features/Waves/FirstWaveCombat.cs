@@ -15,6 +15,11 @@ namespace Survive.Waves
         [SerializeField] private ZombieMovement _zombieTemplate;
         private DefenderPost[] _posts = Array.Empty<DefenderPost>();
         private ShelterState _shelter;
+        private ShelterDefinition _shelterDefinition;
+        private float _initialFallbackAttackInterval;
+        private int _initialFallbackDamage;
+        private float _initialFallbackRange;
+        private bool _hasInitialFallback;
         [SerializeField, Min(0)] private float _doorDistance = 5.1f;
         [SerializeField] private Transform[] _attackSlots = Array.Empty<Transform>();
         [SerializeField, Min(.01f)] private float _queueSpacing = .52f;
@@ -52,11 +57,20 @@ namespace Survive.Waves
         public IReadOnlyList<Transform> AttackSlots => _attackSlots;
         public Vector2 AimOffset => Vector2.up * (_bodySize.y * _aimHeight);
         public float Range => _defenderRange;
+        public float PostRange(int floor) => (uint)floor < _posts.Length ? _posts[floor].Range(_defenderRange) : _defenderRange;
         public BarricadeHealth Barricade => _barricade;
         public bool SpawningFinished => _spawned >= (_attemptEnemyCount ?? _enemyCount);
         public int LivingEnemyCount => _enemies.Count;
 
         public event Action<int> EnemyKilled;
+
+        private void Awake()
+        {
+            _initialFallbackAttackInterval = _defenderAttackInterval;
+            _initialFallbackDamage = _defenderDamage;
+            _initialFallbackRange = _defenderRange;
+            _hasInitialFallback = true;
+        }
 
         public bool CanSelect(int floor) => _running && (uint)floor < _posts.Length
             && _posts[floor].Occupied && !_posts[floor].InTransit;
@@ -91,7 +105,7 @@ namespace Survive.Waves
             if (!CanSelect(floor) || (uint)enemyIndex >= _enemies.Count) return false;
             RefreshHurtboxes();
             var post = _posts[floor];
-            return post.Fighter.TryLock(post.ShotOrigin.x, post.ShotOrigin.y, Range, _boxes[enemyIndex]);
+            return post.Fighter.TryLock(post.ShotOrigin.x, post.ShotOrigin.y, post.Range(_defenderRange), _boxes[enemyIndex]);
         }
 
         public bool ClearLock(int floor)
@@ -119,6 +133,7 @@ namespace Survive.Waves
         {
             if (_running) return;
             _shelter = shelter;
+            _shelterDefinition = catalog?.Shelter;
             if (_posts.Length == 0)
             {
                 var ready = new List<DefenderPost>(rooms.Length);
@@ -158,7 +173,12 @@ namespace Survive.Waves
             _attempt++;
             _queue = new BarricadeQueue(_attackSlots.Length);
             foreach (var post in _posts)
-                post.Begin(_defenderAttackInterval, _defenderDamage, _muzzleFlashFrames, _muzzleFlashDuration);
+            {
+                HeroDefinition hero = _shelterDefinition != null ? _shelterDefinition.FindHero(post.DefenderId) : null;
+                WeaponProfile profile = BuildPostWeapon(post.DefenderId, hero);
+                float transit = hero != null ? hero.TransitSecondsPerFloor : TacticalDefender.DefaultTransitSecondsPerFloor;
+                post.Begin(profile, transit, _muzzleFlashFrames, _muzzleFlashDuration);
+            }
             _attemptEnemyCount = waveNumber <= 1 ? _enemyCount : _waveTwoEnemyCount;
             _spawned = 0;
             _spawnCooldown = 0f;
@@ -252,10 +272,33 @@ namespace Survive.Waves
             }
         }
 
+        private WeaponProfile BuildPostWeapon(string defenderId, HeroDefinition hero)
+        {
+            if (hero == null || hero.DefaultWeapon == null)
+            {
+                return WeaponProfile.Continuous(
+                    defenderId ?? "fallback", _defenderDamage, _defenderAttackInterval, _defenderRange,
+                    _steepDegrees, _steepInterval);
+            }
+
+            WeaponProfile profile = hero.DefaultWeapon.CreateProfile();
+            if (_hasInitialFallback)
+            {
+                if (!Mathf.Approximately(_defenderAttackInterval, _initialFallbackAttackInterval))
+                    profile = profile.WithFireInterval(_defenderAttackInterval);
+                if (_defenderDamage != _initialFallbackDamage)
+                    profile = profile.WithDamage(_defenderDamage);
+                if (!Mathf.Approximately(_defenderRange, _initialFallbackRange))
+                    profile = profile.WithMaxRange(_defenderRange);
+            }
+
+            return profile;
+        }
+
         private int ResolveShot(DefenderPost post, out Vector2 aim, out ShotHit hit)
         {
             var origin = post.ShotOrigin;
-            int index = post.Fighter.Select(origin.x, origin.y, _defenderRange, _boxes);
+            int index = post.Fighter.Select(origin.x, origin.y, post.Range(_defenderRange), _boxes);
             aim = index < 0 ? default : new Vector2(_boxes[index].AimPoint.X, _boxes[index].AimPoint.Y);
             hit = index < 0 ? default : ShotResolver.Resolve(origin.x, origin.y, index, _boxes);
             return index;
@@ -268,20 +311,34 @@ namespace Survive.Waves
             if (index < 0)
             {
                 post.Track(null);
-                post.Attack.Tick(elapsed, null);
+                post.Weapon.Tick(elapsed, 0f, null);
                 return;
             }
 
             var target = _boxes[index];
             var receiver = _enemies[hit.HitReceiver];
-            int previous = receiver.Health;
-            post.Attack.Tick(elapsed, receiver.ApplyDamage,
-                TargetingRules.IntervalMultiplier(origin.x, origin.y, target, _steepDegrees, _steepInterval));
-            bool fired = previous != receiver.Health;
+            WeaponProfile profile = post.Weapon.Profile;
+            float distance = Vector2.Distance(origin, aim);
+            float steep = TargetingRules.IntervalMultiplier(
+                origin.x, origin.y, target, profile.SteepAngleDegrees, profile.SteepAngleIntervalMultiplier);
+            bool fired = post.Weapon.Tick(
+                elapsed,
+                distance,
+                damage =>
+                {
+                    receiver.ApplyDamage(damage);
+                    return receiver.Health;
+                },
+                steep);
             post.Track(aim, fired);
             if (!fired) return;
             post.PlayShot();
-            if (receiver.Health > 0) return;
+            if (receiver.Health > 0)
+            {
+                if (profile.Knockback > 0f)
+                    receiver.Movement.ApplyKnockback(profile.Knockback, _spawnX);
+                return;
+            }
 
             _enemies.RemoveAt(hit.HitReceiver);
             foreach (var other in _posts)

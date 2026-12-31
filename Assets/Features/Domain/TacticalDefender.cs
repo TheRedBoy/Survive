@@ -7,8 +7,13 @@ namespace Survive.Domain
     // Only the attempt owns these objects. Cooldown and target follow the defender between posts.
     public sealed class TacticalDefender
     {
+        public const float MinimumTransitSecondsPerFloor = 1.15f;
+        public const float DefaultTransitSecondsPerFloor = 1.5f;
+
         public string Id { get; }
         public StarterDefenderAttack Attack { get; }
+        public WeaponAttack Weapon { get; }
+        public float TransitSecondsPerFloor { get; }
         public int? ManualTargetId { get; private set; }
         public float TransitDuration { get; private set; }
         public float TransitRemaining { get; private set; }
@@ -17,7 +22,24 @@ namespace Survive.Domain
         public TacticalDefender(string id, float interval, int damage)
         {
             Id = id;
+            TransitSecondsPerFloor = DefaultTransitSecondsPerFloor;
             Attack = new StarterDefenderAttack(interval, damage);
+            Weapon = new WeaponAttack(WeaponProfile.Continuous(
+                id ?? "fallback", damage, interval, WeaponProfile.MinimumBarricadeReach));
+        }
+
+        public TacticalDefender(string id, WeaponProfile weapon,
+            float transitSecondsPerFloor = DefaultTransitSecondsPerFloor)
+        {
+            if (weapon == null)
+                throw new ArgumentNullException(nameof(weapon));
+            if (!(transitSecondsPerFloor >= MinimumTransitSecondsPerFloor) || float.IsInfinity(transitSecondsPerFloor))
+                throw new ArgumentOutOfRangeException(nameof(transitSecondsPerFloor));
+
+            Id = id;
+            TransitSecondsPerFloor = transitSecondsPerFloor;
+            Weapon = new WeaponAttack(weapon);
+            Attack = new StarterDefenderAttack(weapon.FireInterval, weapon.DamagePerShot);
         }
 
         public static bool CanMove(TacticalDefender from, TacticalDefender to, int floorDelta, bool usable) =>
@@ -26,9 +48,9 @@ namespace Survive.Domain
         public static bool TryMove(ref TacticalDefender from, ref TacticalDefender to, int floorDelta, bool usable)
         {
             if (!CanMove(from, to, floorDelta, usable)) return false;
-            float duration = 1.5f * Math.Abs(floorDelta);
-            from.TransitRemaining = from.TransitDuration = duration;
-            if (to != null) to.TransitRemaining = to.TransitDuration = duration;
+            int floors = Math.Abs(floorDelta);
+            from.TransitRemaining = from.TransitDuration = from.TransitSecondsPerFloor * floors;
+            if (to != null) to.TransitRemaining = to.TransitDuration = to.TransitSecondsPerFloor * floors;
             (from, to) = (to, from);
             return true;
         }

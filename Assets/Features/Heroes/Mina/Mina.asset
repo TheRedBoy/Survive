@@ -16,5 +16,8 @@ MonoBehaviour:
   _displayName: "مینا"
   _weaponRole: commander
   _hireCost: 0
-  _signaturePassive:
+  _signaturePassive: circuit-tuning
   _roomSpecialty: command
+  _maxEndurance: 80
+  _transitSecondsPerFloor: 1.5
+  _defaultWeapon: {fileID: 0}

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Survive.Shelter
@@ -15,12 +16,33 @@ namespace Survive.Shelter
 
         public string Id => _id;
         public int Chapter => _chapter;
+        public IReadOnlyList<HeroDefinition> Heroes => _heroes ?? Array.Empty<HeroDefinition>();
+
+        public HeroDefinition FindHero(string id)
+        {
+            if (string.IsNullOrEmpty(id) || _heroes == null)
+                return null;
+            foreach (var hero in _heroes)
+                if (hero != null && hero.Id == id)
+                    return hero;
+            return null;
+        }
 
         public ShelterRules CreateRules() => new ShelterRules(_id,
             Array.ConvertAll(_slots, slot => slot.CreateRules()),
             Array.ConvertAll(_blueprints, room => new BlueprintRules(room.Id, room.BuildCost, room.RetrofitCost,
                 room.UnlockedByDefault, room.DisplayName)),
-            Array.ConvertAll(_heroes, hero => new HeroRules(hero.Id, hero.HireCost, hero.DisplayName)), _upgradeIds);
+            Array.ConvertAll(_heroes, hero => new HeroRules(
+                hero.Id,
+                hero.HireCost,
+                hero.DisplayName,
+                hero.MaxEndurance,
+                hero.TransitSecondsPerFloor,
+                hero.WeaponRole,
+                hero.SignaturePassive,
+                hero.RoomSpecialty,
+                hero.DefaultWeapon != null ? hero.DefaultWeapon.CreateProfile() : null)),
+            _upgradeIds);
 
         [Serializable]
         private sealed class RoomSlotDefinition

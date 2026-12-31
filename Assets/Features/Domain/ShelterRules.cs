@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Survive.Domain;
 using Survive.Persistence;
 
 namespace Survive.Shelter
@@ -109,12 +110,33 @@ namespace Survive.Shelter
         public string Id { get; }
         public int HireCost { get; }
         public string DisplayName { get; }
+        public int MaxEndurance { get; }
+        public float TransitSecondsPerFloor { get; }
+        public string WeaponRole { get; }
+        public string SignaturePassive { get; }
+        public string RoomSpecialty { get; }
+        public WeaponProfile DefaultWeapon { get; }
 
-        public HeroRules(string id, int hireCost, string displayName = null)
+        public HeroRules(
+            string id,
+            int hireCost,
+            string displayName = null,
+            int maxEndurance = 100,
+            float transitSecondsPerFloor = TacticalDefender.DefaultTransitSecondsPerFloor,
+            string weaponRole = "",
+            string signaturePassive = "",
+            string roomSpecialty = "",
+            WeaponProfile defaultWeapon = null)
         {
             Id = id;
             HireCost = hireCost;
             DisplayName = string.IsNullOrWhiteSpace(displayName) ? id : displayName;
+            MaxEndurance = Math.Max(1, maxEndurance);
+            TransitSecondsPerFloor = Math.Max(TacticalDefender.MinimumTransitSecondsPerFloor, transitSecondsPerFloor);
+            WeaponRole = weaponRole ?? string.Empty;
+            SignaturePassive = signaturePassive ?? string.Empty;
+            RoomSpecialty = roomSpecialty ?? string.Empty;
+            DefaultWeapon = defaultWeapon;
         }
     }
 }

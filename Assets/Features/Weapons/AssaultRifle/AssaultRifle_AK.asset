@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ed5765c58cb4d14ba653c7b9b986aac, type: 3}
+  m_Name: AssaultRifle_AK
+  m_EditorClassIdentifier:
+  _id: ak-service
+  _displayName: "کلاشینکف سازمانی"
+  _weaponClass: rifle
+  _damagePerShot: 10
+  _burstCount: 3
+  _intraBurstInterval: 0.083
+  _fireInterval: 1.4
+  _magazineSize: 30
+  _reloadSeconds: 1.8
+  _optimalRange: 6.75
+  _maxRange: 6.75
+  _minFalloffMultiplier: 1
+  _knockback: 0
+  _steepAngleDegrees: 48
+  _steepAngleIntervalMultiplier: 1.25

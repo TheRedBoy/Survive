@@ -16,5 +16,8 @@ MonoBehaviour:
   _displayName: "عمو رحمان"
   _weaponRole: shotgun
   _hireCost: 50
-  _signaturePassive:
-  _roomSpecialty:
+  _signaturePassive: home-turf-grit
+  _roomSpecialty: workshop
+  _maxEndurance: 75
+  _transitSecondsPerFloor: 2
+  _defaultWeapon: {fileID: 11400000, guid: c8477939226245f8bfbcf9cd986c8afe, type: 2}

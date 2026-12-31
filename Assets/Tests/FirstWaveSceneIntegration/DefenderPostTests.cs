@@ -223,6 +223,11 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             yield return SceneManager.UnloadSceneAsync(_scene);
             yield return LoadScene();
 
+            // Rahman (36) + Arash (10) = 46 so both defenders fire and combine for the kill.
+            using var settings = new SerializedObject(_combat);
+            settings.FindProperty("_enemyHealth").intValue = 46;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+
             Assert.That(_combat.Posts.Single(p => p.SlotId == "front-1").DefenderId, Is.EqualTo("defender-02"));
             Assert.That(_combat.Posts.Single(p => p.SlotId == "front-2").DefenderId, Is.EqualTo("starter"));
             Assert.That(_wave.TryStartWave(), Is.True);
@@ -271,7 +276,8 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             var starter = _combat.Posts.Single(p => p.DefenderId == "starter");
             Assert.AreEqual("ArashDefenderPresentation", starter.Hero.GetType().Name);
             using var settings = new SerializedObject(_combat);
-            settings.FindProperty("_enemyHealth").intValue = 40;
+            // Arash (10) + Rahman (36) + 2 fallback recruits (10 + 10) = 66.
+            settings.FindProperty("_enemyHealth").intValue = 66;
             settings.ApplyModifiedPropertiesWithoutUndo();
             Assert.IsTrue(_wave.TryStartWave());
             yield return WaitFor(() => _combat.Posts.All(p => p.Flash.enabled));
@@ -337,6 +343,8 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             }
 
             using var settings = new SerializedObject(_combat);
+            // Keep all three Walkers alive through Arash's opening 3-round burst (30 dmg) during the 30s cooldown.
+            settings.FindProperty("_enemyHealth").intValue = 40;
             settings.FindProperty("_enemyCount").intValue = 3;
             settings.FindProperty("_spawnInterval").floatValue = .08f;
             settings.FindProperty("_spawnX").floatValue = 2.5f;
@@ -349,6 +357,46 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                 Assert.AreEqual(1, walkers.Count(w => Vector2.Distance(w.transform.position, slot.position) < .001f));
             var camera = _scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Camera>()).Single();
             yield return Capture(camera, "Barricade");
+        }
+
+        [UnityTest]
+        public IEnumerator ShotgunKnockbackPushesAttackerBackDelaysStrikeAndClampsToSpawnX()
+        {
+            SavePosts("defender-02", null);
+            yield return LoadScene();
+
+            var post = _combat.Posts.Single(p => p.SlotId == "front-1");
+            float slotX = _combat.AttackSlots[0].position.x;
+            float spawnX = slotX + 1.0f;
+            using (var settings = new SerializedObject(_combat))
+            {
+                settings.FindProperty("_spawnX").floatValue = spawnX;
+                settings.FindProperty("_waveTwoEnemyCount").intValue = 1;
+                settings.FindProperty("_enemyHealth").intValue = 100;
+                settings.FindProperty("_defenderEnabled").boolValue = false;
+                settings.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            Assert.IsTrue(_wave.TryStartWave());
+            yield return WaitFor(() =>
+                _combat.GetComponentsInChildren<Enemies.ZombieMovement>().Any(m => m.HasArrived));
+            var walker = _combat.GetComponentsInChildren<Enemies.ZombieMovement>().Single();
+            float arrivedX = walker.transform.position.x;
+
+            using (var settings = new SerializedObject(_combat))
+            {
+                settings.FindProperty("_defenderEnabled").boolValue = true;
+                settings.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            yield return WaitFor(() => post.Flash.enabled);
+            Assert.That(walker.transform.position.x - arrivedX, Is.EqualTo(0.45f).Within(0.02f));
+            Assert.That(walker.HasArrived, Is.False);
+
+            // Clamping check: knockback never pushes past _spawnX.
+            walker.ApplyKnockback(5f, spawnX);
+            Assert.That(walker.transform.position.x, Is.EqualTo(spawnX).Within(0.001f));
+            Assert.That(walker.HasArrived, Is.False);
         }
 
         [UnityTest]
