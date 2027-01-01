@@ -84,8 +84,10 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             var wave = ScriptableObject.CreateInstance<WaveDefinition>();
             var walker = authored.ForWave(1).Groups[0].Enemy;
             var variant = UnityEngine.Object.Instantiate(walker);
+            bool passThrough = GameplaySettings.ZombiePassThrough;
             try
             {
+                GameplaySettings.ZombiePassThrough = true;
                 WriteField(variant, "_id", "runner");
                 WriteField(variant, "_health", 7);
                 WriteField(variant, "_moveSpeed", 4f);
@@ -130,6 +132,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             }
             finally
             {
+                GameplaySettings.ZombiePassThrough = passThrough;
                 WriteField(_combat, "_campaign", authored);
                 UnityEngine.Object.Destroy(campaign);
                 UnityEngine.Object.Destroy(wave);

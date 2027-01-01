@@ -19,6 +19,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
     {
         private const string ScenePath = "Assets/Scenes/ShelterDefense.unity";
         private string _previousOverride;
+        private int? _previousPassThrough;
         private string _directory;
         private Scene _scene;
         private FirstWaveController _wave;
@@ -30,6 +31,9 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         [SetUp]
         public void SetUp()
         {
+            const string key = GameplaySettings.ZombiePassThroughKey;
+            _previousPassThrough = PlayerPrefs.HasKey(key) ? PlayerPrefs.GetInt(key) : (int?)null;
+            PlayerPrefs.DeleteKey(key);
             _previousOverride = FirstWaveController.SaveDirectoryOverride;
             _directory = Path.Combine(Application.temporaryCachePath, "SurvivePosts-" + Guid.NewGuid());
             FirstWaveController.SaveDirectoryOverride = _directory;
@@ -42,6 +46,10 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                 yield return SceneManager.UnloadSceneAsync(_scene);
 
             FirstWaveController.SaveDirectoryOverride = _previousOverride;
+            const string key = GameplaySettings.ZombiePassThroughKey;
+            if (_previousPassThrough.HasValue) PlayerPrefs.SetInt(key, _previousPassThrough.Value);
+            else PlayerPrefs.DeleteKey(key);
+            PlayerPrefs.Save();
             if (Directory.Exists(_directory))
                 Directory.Delete(_directory, true);
         }
@@ -397,6 +405,72 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             walker.ApplyKnockback(5f, spawnX);
             Assert.That(walker.transform.position.x, Is.EqualTo(spawnX).Within(0.001f));
             Assert.That(walker.HasArrived, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator PassThroughOffKeepsRunnerBehindSlowWalkerUntilTheBarricade()
+        {
+            GameplaySettings.ZombiePassThrough = false;
+            yield return LoadScene();
+            using var settings = new SerializedObject(_combat);
+            settings.FindProperty("_defenderEnabled").boolValue = false;
+            settings.FindProperty("_enemyCount").intValue = 2;
+            settings.FindProperty("_spawnInterval").floatValue = 0f;
+            float spawnX = _combat.AttackSlots.Max(a => a.position.x) + 4f;
+            settings.FindProperty("_spawnX").floatValue = spawnX;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            Assert.IsTrue(_wave.TryStartWave());
+            yield return WaitFor(() => _combat.LivingEnemyCount == 2);
+            var walkers = _combat.GetComponentsInChildren<Enemies.ZombieMovement>();
+            var speed = typeof(Enemies.ZombieMovement).GetProperty(nameof(Enemies.ZombieMovement.MoveSpeed));
+            speed.SetValue(walkers[0], 1.5f);
+            speed.SetValue(walkers[1], 8f);
+            yield return WaitFor(() => walkers[0].transform.position.x < spawnX - 1.5f);
+            Assert.IsFalse(walkers[0].HasArrived);
+            Assert.GreaterOrEqual(walkers[1].transform.position.x - walkers[0].transform.position.x, .739f);
+            yield return WaitFor(() => walkers.All(w => w.HasArrived));
+        }
+
+        [UnityTest]
+        public IEnumerator PassThroughOffReservesThreeSlotsAndPromotesTheFirstWaitingWalker()
+        {
+            Assert.IsTrue(GameplaySettings.ZombiePassThrough);
+            GameplaySettings.ZombiePassThrough = false;
+            Assert.AreEqual(0, PlayerPrefs.GetInt(GameplaySettings.ZombiePassThroughKey, -1));
+            yield return LoadScene();
+            using var settings = new SerializedObject(_combat);
+            float rear = _combat.AttackSlots.Max(a => a.position.x);
+            settings.FindProperty("_defenderEnabled").boolValue = false;
+            settings.FindProperty("_enemyCount").intValue = 5;
+            settings.FindProperty("_enemyHealth").intValue = 1;
+            settings.FindProperty("_spawnInterval").floatValue = 0f;
+            settings.FindProperty("_spawnX").floatValue = rear + 2f;
+            settings.FindProperty("_enemyAttackInterval").floatValue = 30f;
+            int damage = settings.FindProperty("_enemyDamage").intValue;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            Assert.IsTrue(_wave.TryStartWave());
+            GameplaySettings.ZombiePassThrough = true; // Applies on the next start.
+            yield return WaitFor(() => _combat.LivingEnemyCount == 5);
+            var walkers = _combat.GetComponentsInChildren<Enemies.ZombieMovement>();
+            yield return WaitFor(() => walkers.All(w => w.HasArrived));
+            yield return null;
+
+            var gate = _combat.Barricade;
+            Assert.AreEqual(3 * damage, gate.MaxHealth - gate.CurrentHealth);
+            Assert.That(walkers[3].transform.position.x, Is.EqualTo(rear + .74f).Within(.001f));
+            Assert.That(walkers[4].transform.position.x, Is.EqualTo(rear + 1.48f).Within(.001f));
+
+            settings.FindProperty("_defenderEnabled").boolValue = true;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            yield return WaitFor(() => _combat.LivingEnemyCount == 4);
+            settings.FindProperty("_defenderEnabled").boolValue = false;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            var vacancy = walkers.Take(3).Single(w => !w.enabled).transform.position;
+            yield return WaitFor(() => walkers[3].HasArrived && walkers[4].HasArrived);
+            yield return null;
+            Assert.That(Vector2.Distance(walkers[3].transform.position, vacancy), Is.LessThan(.001f));
+            Assert.That(walkers[4].transform.position.x, Is.EqualTo(rear + .74f).Within(.001f));
+            Assert.AreEqual(4 * damage, gate.MaxHealth - gate.CurrentHealth);
         }
 
         [UnityTest]

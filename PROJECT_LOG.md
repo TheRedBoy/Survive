@@ -1,5 +1,10 @@
 # Survive project log
 
+## 2027-01-01 Zombie pass-through setting
+
+- Main menu → تنظیمات → بازی → عبور زامبی‌ها از یکدیگر defaults on. PlayerPrefs saves the choice on the device. Combat reads it at night start and keeps it through the waves. Off keeps faster zombies behind the previous walker, reserves the three barricade positions and advances the queue after a kill.
+- Updated the menu builder and MainMenuView prefab. Unity 2022.1.24f1 isolated Logs/PassCheck ran `./Logs/PassCheck.ps1 EditMode D` (352/352) and `./Logs/PassCheck.ps1 PlayMode C` with the filter in crowdC-PlayMode.log (22/22), both exit 0. Covered preferences, both combat modes, promotion and menu layout at 960, 1280 and 1600 × 720. No device run. Excluded concurrent UV and tuning edits.
+
 ## 2027-01-01 Shared barricade attacks
 
 - Zombies can overtake one another. Each spawn heads straight to one of three shared positions and attacks independently on arrival. Deaths leave survivors in place. Removed BarricadeQueue and both scenes' queue spacing. Overlapping zombies keep separate health bars stacked above their position.

@@ -10,7 +10,15 @@ namespace Survive.Enemies
         public float MoveSpeed { get; internal set; } = 2f;
 
         private Vector2? _destination;
+        private ZombieMovement _predecessor;
+        private float _spacing;
         internal NightAbilities Abilities { get; set; }
+
+        internal void Follow(ZombieMovement predecessor, float spacing)
+        {
+            _predecessor = predecessor;
+            _spacing = spacing;
+        }
 
         public void MoveTo(Vector2 destination)
         {
@@ -54,7 +62,12 @@ namespace Survive.Enemies
             Vector3 position = transform.position;
             Vector2 destination = _destination ?? (Vector2)_stopPoint.position;
             float speed = MoveSpeed * (Abilities?.SpeedMultiplier(position.x) ?? 1f);
-            Vector2 nextPosition = Vector2.MoveTowards(position, destination, speed * Time.deltaTime);
+            float step = speed * Time.deltaTime;
+            // Release at the barricade so staggered anchors stay reachable. Knockback can
+            // temporarily close the gap, in which case the follower holds its position.
+            if (_predecessor != null && !_predecessor.HasArrived && destination.x < position.x)
+                step = Mathf.Clamp(position.x - _predecessor.transform.position.x - _spacing, 0f, step);
+            Vector2 nextPosition = Vector2.MoveTowards(position, destination, step);
             transform.position = new Vector3(nextPosition.x, nextPosition.y, position.z);
 
             if (nextPosition.Equals(destination))

@@ -24,6 +24,7 @@ namespace Survive.Waves
         private bool _hasInitialFallback;
         [SerializeField, Min(0)] private float _doorDistance = 5.1f;
         [SerializeField] private Transform[] _attackSlots = Array.Empty<Transform>();
+        [SerializeField, Min(.01f)] private float _queueSpacing = .74f;
         [SerializeField] private Vector2 _bodySize = new Vector2(.42f, 1.03f);
         [SerializeField, Range(0, 1)] private float _aimHeight = .81f;
         [SerializeField, Range(0, 90)] private float _steepDegrees = 48f;
@@ -51,6 +52,7 @@ namespace Survive.Waves
         private readonly List<GameObject> _dyingClones = new List<GameObject>();
         private readonly List<EnemyHurtbox> _boxes = new List<EnemyHurtbox>();
         private int[] _arrivalsBySlot = Array.Empty<int>();
+        private bool _passThrough;
         private int _attempt;
         private bool _running;
         private SpawnSchedule _schedule;
@@ -224,6 +226,7 @@ namespace Survive.Waves
             }
             _dyingClones.Clear();
             _attempt++;
+            _passThrough = GameplaySettings.ZombiePassThrough;
             if (_arrivalsBySlot.Length != _attackSlots.Length)
                 _arrivalsBySlot = new int[_attackSlots.Length];
             foreach (var post in _posts)
@@ -296,7 +299,7 @@ namespace Survive.Waves
             for (int i = 0; i < _enemies.Count; i++)
             {
                 Enemy enemy = _enemies[i];
-                bool arrived = enemy.Movement.HasArrived;
+                bool arrived = enemy.AttackSlot >= 0 && enemy.Movement.HasArrived;
                 int row = arrived ? _arrivalsBySlot[enemy.AttackSlot]++ : 0;
                 enemy.HealthBar?.UpdateVisuals(row);
                 if (!arrived) continue;
@@ -410,6 +413,7 @@ namespace Survive.Waves
             }
 
             _enemies.RemoveAt(hit.HitReceiver);
+            if (!_passThrough) CloseQueueGap(hit.HitReceiver, receiver.AttackSlot);
             foreach (var other in _posts)
                 if (other.ManualTargetId == receiver.Movement.GetInstanceID()) other.Fighter.ClearLock();
             ShowEnemyDeath(receiver);
@@ -437,14 +441,15 @@ namespace Survive.Waves
 
         private void Spawn(SpawnBatch spawn)
         {
-            // Anchors spread the crowd visually. Each can host any number of attackers.
-            int slot = _spawned % _attackSlots.Length;
+            int slot = _passThrough ? _spawned % _attackSlots.Length : FreeSlot();
             Vector3 position = _attackSlots[0].position;
             position.x = _spawnX;
             var movement = Instantiate(_zombieTemplate, position, Quaternion.identity, transform);
             movement.Abilities = Abilities;
             movement.MoveSpeed = spawn.MoveSpeed;
-            movement.MoveTo(_attackSlots[slot].position);
+            if (!_passThrough && _enemies.Count > 0)
+                movement.Follow(_enemies[_enemies.Count - 1].Movement, _queueSpacing);
+            movement.MoveTo(slot >= 0 ? _attackSlots[slot].position : WaitingPosition(_enemies.Count));
             movement.gameObject.SetActive(true);
             var bar = _healthBarSprite
                 ? new EnemyHealthBar(movement.transform, _healthBarSprite, spawn.Health)
@@ -453,11 +458,52 @@ namespace Survive.Waves
             _spawned++;
         }
 
+        // Living enemies stay in spawn order. The first N reserve the N anchors, even in transit.
+        private int FreeSlot()
+        {
+            if (_enemies.Count >= _attackSlots.Length) return -1;
+            for (int slot = 0; slot < _attackSlots.Length; slot++)
+            {
+                bool taken = false;
+                foreach (var enemy in _enemies)
+                    if (enemy.AttackSlot == slot) { taken = true; break; }
+                if (!taken) return slot;
+            }
+            return -1;
+        }
+
+        private Vector3 WaitingPosition(int index)
+        {
+            Vector3 rear = _attackSlots[0].position;
+            foreach (Transform anchor in _attackSlots)
+                rear.x = Mathf.Max(rear.x, anchor.position.x);
+            rear.x += (index - _attackSlots.Length + 1) * _queueSpacing;
+            return rear;
+        }
+
+        private void CloseQueueGap(int index, int freedSlot)
+        {
+            if (index < _enemies.Count)
+                _enemies[index].Movement.Follow(index > 0 ? _enemies[index - 1].Movement : null, _queueSpacing);
+
+            if (freedSlot >= 0 && _enemies.Count >= _attackSlots.Length)
+            {
+                Enemy promoted = _enemies[_attackSlots.Length - 1];
+                if (promoted.Presentation && promoted.Presentation.Visual)
+                    promoted.Presentation.Visual.sortingOrder += freedSlot - promoted.AttackSlot;
+                promoted.AttackSlot = freedSlot;
+                promoted.Movement.MoveTo(_attackSlots[freedSlot].position);
+            }
+
+            for (int i = Mathf.Max(index, _attackSlots.Length); i < _enemies.Count; i++)
+                _enemies[i].Movement.MoveTo(WaitingPosition(i));
+        }
+
         private sealed class Enemy
         {
             public readonly ZombieMovement Movement;
             public readonly WalkerPresentation Presentation;
-            public readonly int AttackSlot;
+            public int AttackSlot;
             public readonly Action<int> ApplyDamage;
             public readonly EnemyHealthBar HealthBar;
             public int KillCoins { get; }
