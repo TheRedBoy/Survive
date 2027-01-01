@@ -59,17 +59,6 @@ namespace Survive.Menus.Tests
                         view.Back();
                         Assert.IsTrue(panel.isActiveAndEnabled);
                     }
-                    panel.transform.Find("Controls/Tabs/Tab2").GetComponent<Button>().onClick.Invoke();
-                    yield return null;
-                    Capture(camera, target, Path.Combine(output.FullName, $"game-{width}.png"));
-                    var toggle = panel.GetComponentInChildren<Toggle>();
-                    Assert.AreEqual("ZombiePassThroughToggle", toggle.name);
-                    var row = ScreenBounds(toggle, camera, width);
-                    Assert.That(row.xMin, Is.GreaterThanOrEqualTo(0));
-                    Assert.That(row.xMax, Is.LessThanOrEqualTo(width));
-                    foreach (var text in panel.GetComponentsInChildren<TMPro.TMP_Text>())
-                        Assert.IsFalse(text.isTextOverflowing, text.text);
-                    panel.transform.Find("Controls/Tabs/Tab0").GetComponent<Button>().onClick.Invoke();
                 }
                 finally
                 {

@@ -1,5 +1,10 @@
 # Survive project log
 
+## 2027-01-01 Removed zombie pass-through from Settings
+
+- Restored the pre-toggle menu and builder. Combat still defaults to pass-through on and honors existing saved preferences. To bring back the option, reapply the menu-only changes from `git diff ca5726c 795e60a -- Assets/Features/Menus` and replace the absence test with the toggle tests from `795e60a`.
+- Unity 2022.1.24f1 in Logs/PassCheck passed `./Logs/PassCheck.ps1 PlayMode Hide` with the filter in crowdHide-PlayMode.log (16/16) and `./Logs/PassCheck.ps1 EditMode Hide` (354/354), both exit 0. Checked menu absence, mute, audio layout, queueing and ten attackers. No Android device run. Local Walker and Wave001 tuning excluded.
+
 ## 2027-01-01 UV Light gameplay and tuning
 
 - Survive → Game Planner → UV Light edits the shared campaign for all nights. Defaults are 10 HP per second per exposed zombie, 65% movement reduction, 4 seconds and 30 power per activation. The existing beam radius and cooldown stay in the scenes. Damage accumulates fractional HP per zombie, includes stationary attackers and uses normal kill rewards.

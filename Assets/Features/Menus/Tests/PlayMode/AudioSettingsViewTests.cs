@@ -2,7 +2,6 @@
 using System.Collections;
 using System.Linq;
 using NUnit.Framework;
-using Survive.Waves;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -46,52 +45,15 @@ namespace Survive.Menus.Tests
         }
 
         [Test]
-        public void GameTabPersistsPassThroughAndReturnsToAudio()
+        public void SettingsExcludePassThroughAndKeepMuteUsable()
         {
-            const string key = GameplaySettings.ZombiePassThroughKey;
-            bool hadPreference = PlayerPrefs.HasKey(key);
-            int previous = PlayerPrefs.GetInt(key);
-            try
-            {
-                PlayerPrefs.DeleteKey(key);
-                var audio = _panel.transform.Find("Controls/Tabs/Tab0").GetComponent<Button>();
-                var game = _panel.transform.Find("Controls/Tabs/Tab2").GetComponent<Button>();
-                Assert.IsTrue(audio.image.raycastTarget && game.image.raycastTarget);
-                var music = VolumeSlider(AudioChannel.Music);
-                music.value = 37;
-                Click("Tab2");
-                Assert.IsFalse(music.isActiveAndEnabled);
-                Assert.Greater(game.image.color.a, audio.image.color.a);
-                var toggle = _panel.GetComponentInChildren<Toggle>();
-                Assert.AreEqual("ZombiePassThroughToggle", toggle.name);
-                Assert.IsTrue(toggle.targetGraphic.raycastTarget && toggle.IsInteractable());
-                Assert.IsTrue(toggle.isOn);
-                Canvas.ForceUpdateCanvases();
-                foreach (var label in toggle.transform.parent.GetComponentsInChildren<TMP_Text>())
-                    Assert.IsFalse(label.isTextOverflowing, label.text);
-
-                toggle.isOn = false;
-                Assert.AreEqual(0, PlayerPrefs.GetInt(key, -1));
-                Click("SettingsBackButton");
-                Click("SettingsButton");
-                Assert.IsTrue(music.isActiveAndEnabled);
-                Assert.AreEqual(37, music.value);
-                toggle.SetIsOnWithoutNotify(true);
-                Click("Tab2");
-                Assert.IsFalse(toggle.isOn);
-                toggle.isOn = true;
-                Assert.AreEqual(1, PlayerPrefs.GetInt(key, -1));
-                Click("Tab0");
-                Assert.Greater(audio.image.color.a, game.image.color.a);
-                Assert.IsFalse(toggle.isActiveAndEnabled);
-                Assert.IsTrue(music.isActiveAndEnabled);
-            }
-            finally
-            {
-                if (hadPreference) PlayerPrefs.SetInt(key, previous);
-                else PlayerPrefs.DeleteKey(key);
-                PlayerPrefs.Save();
-            }
+            var toggles = _panel.GetComponentsInChildren<Toggle>(true);
+            Assert.IsFalse(toggles.Any(toggle => toggle.name == "ZombiePassThroughToggle"));
+            var mute = toggles.Single(toggle => toggle.name == "MuteToggle");
+            Assert.IsTrue(mute.isActiveAndEnabled && mute.IsInteractable());
+            bool expected = !_settings.Muted;
+            mute.isOn = expected;
+            Assert.AreEqual(expected, _settings.Muted);
         }
 
         [Test]
