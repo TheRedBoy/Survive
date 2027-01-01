@@ -1,5 +1,12 @@
 # Survive project log
 
+## 2027-01-01 Game Planner
+
+- Open Survive → Game Planner in Unity. The Editor-only UI Toolkit window edits draft copies, supports undo, save, revert and validation, and detects external edits before saving. Zombies have independent names, HP and speeds. All variants currently share the Walker presentation. The ETA assumes a clear 7.26-unit route.
+- Wave order in Assets/Features/Waves/Definitions/Campaign.asset determines campaign numbers. Both shelter scenes use it. Groups use absolute spawn times in seconds, count and interval. Zero interval spawns together. Ties follow row order. Combat freezes the schedule at launch. Preserved 40 HP, 2.3 units/s, 5 then 6 Walkers at 1.4 s, repeating the last authored wave. Single-group scene fixture overrides are Editor-only.
+- Test Wave enters ShelterDefense with temporary progress, 125 coins, the starter roster and normal night controls. Verified Survive → Game Planner → Waves → Wave 02 → Test Wave → Stop in an isolated Unity session (exit 0). Reviewed captures Logs/GamePlanner-Zombies.png and Logs/GamePlanner-Waves.png. No physical Android run.
+- Unity 2022.1.24f1 staged export under Logs/PlannerCheck passed -batchmode -runTests -testPlatform EditMode (338/338) and PlayMode (106/106), both exit 0. With concurrent weapon work, ./Logs/Step2.ps1 EditMode passed 341/341. ./Logs/Step2.ps1 PlayMode passed 107/109, then the shotgun audio and home plume checks passed 2/2 on focused rerun without changes. Weapon and audio edits excluded from this commit.
+
 ## 2027-01-01 Rahman collar, sleeve and firing expression
 
 - Raised the head 38 atlas pixels and moved it 5 pixels forward. Shaded sleeve folds now fill the vest opening. The grip, shotgun and IK targets are unchanged. A matching head sprite narrows the eyes and firms the mouth during aim and recoil. Idle restores the original expression.

@@ -1,0 +1,22 @@
+.spawn-section { justify-content: space-between; align-items: center; margin-top: 16px; }
+.spawn-header { margin-top: 12px; color: #98a7b9; padding-left: 6px; padding-right: 6px; }
+.spawn-panel { background-color: #20262e; padding: 6px; margin-top: 4px; border-radius: 5px; }
+.spawn-panel:hover { background-color: #28313c; }
+.spawn-number { width: 26px; -unity-text-align: middle-center; color: #55dcc0; }
+.spawn-enemy { flex-grow: 1; flex-basis: 0; min-width: 90px; margin: 0 3px; }
+.spawn-value { width: 57px; margin: 0 2px; -unity-text-align: middle-center; overflow: hidden; }
+.spawn-panel .unity-base-field__input { margin: 0; }
+.spawn-actions { width: 190px; justify-content: flex-end; }
+.spawn-actions Button { padding: 3px 6px; margin: 0 1px; min-width: 0; font-size: 11px; }
+.spawn-warning { color: #ffad86; margin-top: 6px; white-space: normal; }
+.spawn-metrics { margin-top: 12px; margin-bottom: 10px; }
+.spawn-metric { flex-grow: 1; flex-basis: 0; border-left-width: 2px; border-left-color: #397568; padding-left: 10px; }
+.spawn-total { color: #55dcc0; font-size: 19px; -unity-font-style: bold; }
+.spawn-lane { align-items: center; margin-top: 5px; }
+.spawn-name { width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.spawn-track { height: 9px; background-color: #131820; border-radius: 4px; flex-grow: 1; margin-right: 6px; }
+.spawn-range { position: absolute; min-width: 4px; height: 5px; top: 2px; background-color: #397568; border-radius: 4px; }
+.spawn-dot { position: absolute; top: -1px; margin-left: -5px; width: 11px; height: 11px; background-color: #55dcc0; border-radius: 6px; border-width: 1px; border-color: #203d3d; }
+.spawn-dot:hover { background-color: #ffffff; }
+.spawn-header .spawn-actions { -unity-text-align: middle-center; }
+.spawn-span { width: 122px; color: #b7c3d2; -unity-text-align: middle-right; }

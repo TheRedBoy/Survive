@@ -42,6 +42,13 @@ namespace Survive.Waves
         private const string Floor2Id = "front-2";
 #if UNITY_EDITOR
         public static string SaveDirectoryOverride { get; set; }
+        public const string PlannerWaveKey = "Survive.Planner.TestWave";
+
+        private void Start()
+        {
+            if (!_designPreview && _writer == null && _canPlay)
+                TryStartWave();
+        }
 #endif
         private RunProgression _progression;
         [SerializeField, Min(0.1f)] private float _checkpointSeconds = 3f;
@@ -137,7 +144,13 @@ namespace Survive.Waves
         private void Awake()
         {
             ShelterRules rules = _presentation.Shelter.CreateRules();
-            ProgressSnapshot saved = _designPreview ? CreatePreview(rules) : LoadCampaign(rules);
+            int previewWave = _designPreview ? _previewWave : 0;
+#if UNITY_EDITOR
+            // Planner sessions keep the full night HUD, but never open the campaign store.
+            if (!_designPreview)
+                previewWave = UnityEditor.SessionState.GetInt(PlannerWaveKey, 0);
+#endif
+            ProgressSnapshot saved = previewWave > 0 ? CreatePreview(rules, previewWave) : LoadCampaign(rules);
             // Legacy first-wave shortcuts are optional on other shelter layouts.
             _clearableRoom = _shell.Rooms.SingleOrDefault(room => room.SlotId == Floor2Id);
             _roomClearCost = rules.Slots.SingleOrDefault(slot => slot.Id == Floor2Id)?.ClearCost ?? 0;
@@ -157,10 +170,10 @@ namespace Survive.Waves
             _combat.EnemyKilled += CreditKill;
         }
 
-        private ProgressSnapshot CreatePreview(ShelterRules rules)
+        private ProgressSnapshot CreatePreview(ShelterRules rules, int wave)
         {
             var start = rules.CreateStartingSnapshot(_previewCoins);
-            return new ProgressSnapshot(start.WalletBalance, _previewWave, start.ShelterId, start.Slots,
+            return new ProgressSnapshot(start.WalletBalance, wave, start.ShelterId, start.Slots,
                 start.HeroIds, start.BlueprintIds, start.UpgradeIds, start.UnknownRoomIds);
         }
 
@@ -242,7 +255,7 @@ namespace Survive.Waves
 
         public bool TryStartWave()
         {
-            if (!_canPlay || !_progression.TryStartAttempt())
+            if (!_canPlay || _combat.WaveValidationError(CurrentWave) != null || !_progression.TryStartAttempt())
             {
                 return false;
             }

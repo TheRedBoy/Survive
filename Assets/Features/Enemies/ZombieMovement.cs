@@ -7,7 +7,7 @@ namespace Survive.Enemies
     public sealed class ZombieMovement : MonoBehaviour
     {
         [SerializeField] private Transform _stopPoint;
-        [SerializeField, Min(0.01f)] private float _moveSpeed = 2f;
+        public float MoveSpeed { get; internal set; } = 2f;
 
         private Vector2? _destination;
         internal NightAbilities Abilities { get; set; }
@@ -53,7 +53,7 @@ namespace Survive.Enemies
 
             Vector3 position = transform.position;
             Vector2 destination = _destination ?? (Vector2)_stopPoint.position;
-            float speed = _moveSpeed * (Abilities?.SpeedMultiplier(position.x) ?? 1f);
+            float speed = MoveSpeed * (Abilities?.SpeedMultiplier(position.x) ?? 1f);
             Vector2 nextPosition = Vector2.MoveTowards(position, destination, speed * Time.deltaTime);
             transform.position = new Vector3(nextPosition.x, nextPosition.y, position.z);
 

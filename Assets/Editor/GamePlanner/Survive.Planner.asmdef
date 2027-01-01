@@ -1,0 +1,5 @@
+{
+    "name": "Survive.Planner",
+    "references": ["Survive.Gameplay", "Survive.Domain"],
+    "includePlatforms": ["Editor"]
+}

@@ -18,6 +18,8 @@ namespace Survive.Tests.WaveEnemyCounts
             _root = new GameObject("Wave enemy count test");
             _combat = _root.AddComponent<Waves.FirstWaveCombat>();
             _settings = new SerializedObject(_combat);
+            _settings.FindProperty("_campaign").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Waves.WaveCampaign>(
+                "Assets/Features/Waves/Definitions/Campaign.asset");
             _settings.FindProperty("_barricade").objectReferenceValue = _root.AddComponent<Shelter.BarricadeHealth>();
             var slots = _settings.FindProperty("_attackSlots");
             slots.arraySize = 1;

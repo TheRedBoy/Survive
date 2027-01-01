@@ -74,6 +74,52 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             }
         }
 
+        [UnityTest]
+        public IEnumerator MixedGroupsFreezeHealthSpeedAndCountAtStart()
+        {
+            var authored = ReadField<WaveCampaign>(_combat, "_campaign");
+            Assert.That(authored.ValidationError(), Is.Null);
+            Assert.That(authored.ForWave(999), Is.SameAs(authored.ForWave(2)));
+            var campaign = ScriptableObject.CreateInstance<WaveCampaign>();
+            var wave = ScriptableObject.CreateInstance<WaveDefinition>();
+            var walker = authored.ForWave(1).Groups[0].Enemy;
+            var variant = UnityEngine.Object.Instantiate(walker);
+            try
+            {
+                WriteField(variant, "_id", "runner");
+                WriteField(variant, "_health", 7);
+                WriteField(variant, "_moveSpeed", 4f);
+                var pair = new SpawnGroup();
+                WriteField(pair, "_enemy", variant);
+                WriteField(pair, "_count", 2);
+                WriteField(pair, "_interval", 0f);
+                var single = new SpawnGroup();
+                WriteField(single, "_enemy", walker);
+                WriteField(wave, "_groups", new[] { pair, single });
+                WriteField(campaign, "_waves", new[] { wave });
+                WriteField(_combat, "_campaign", campaign);
+                WriteField(_combat, "_defenderEnabled", false);
+                Assert.That(_wave.TryStartWave(), Is.True);
+                WriteField(variant, "_health", 99);
+                WriteField(variant, "_moveSpeed", 1f);
+                WriteField(pair, "_count", 1);
+                yield return WaitFor(() => Enemies.Count > 0, "Spawn the opening groups.");
+                Assert.That(_combat.SpawningFinished, Is.True);
+                Assert.That(Enemies.Count, Is.EqualTo(3));
+                Assert.That(Health(Enemies[0]), Is.EqualTo(7));
+                Assert.That(Movement(Enemies[1]).MoveSpeed, Is.EqualTo(4f));
+                Assert.That(Health(Enemies[2]), Is.EqualTo(40));
+                Assert.That(Movement(Enemies[2]).MoveSpeed, Is.EqualTo(2.3f));
+            }
+            finally
+            {
+                WriteField(_combat, "_campaign", authored);
+                UnityEngine.Object.Destroy(campaign);
+                UnityEngine.Object.Destroy(wave);
+                UnityEngine.Object.Destroy(variant);
+            }
+        }
+
         private void PrepareFastKill(int count)
         {
             WriteField(_combat, "_enemyCount", count);

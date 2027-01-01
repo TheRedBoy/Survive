@@ -22,6 +22,8 @@ namespace Survive.Tests.FirstWaveCombatRestart
             _rewards.Clear();
             _root = new GameObject("Combat restart test");
             _combat = Child("Combat").AddComponent<Waves.FirstWaveCombat>();
+            SetField(_combat, "_campaign", UnityEditor.AssetDatabase.LoadAssetAtPath<Waves.WaveCampaign>(
+                "Assets/Features/Waves/Definitions/Campaign.asset"));
             _barricade = Child("Barricade").AddComponent<Shelter.BarricadeHealth>();
             _aim = Child("Aim").transform;
             _aim.localRotation = Quaternion.Euler(0, 0, 25);

@@ -3560,10 +3560,7 @@ MonoBehaviour:
   _defenderAttackInterval: 0.45
   _defenderDamage: 10
   _spawnX: 8.3
-  _enemyCount: 5
-  _waveTwoEnemyCount: 6
-  _spawnInterval: 1.4
-  _enemyHealth: 40
+  _campaign: {fileID: 11400000, guid: ac0283e884444893aade4b6803907dcc, type: 2}
   _enemyKillCoins: 20
   _enemyAttackInterval: 0.85
   _enemyDamage: 4
@@ -3593,7 +3590,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _stopPoint: {fileID: 0}
-  _moveSpeed: 2.3
 --- !u!114 &9005
 MonoBehaviour:
   m_ObjectHideFlags: 0

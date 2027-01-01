@@ -1,0 +1,7 @@
+{
+    "name": "Survive.Planner.Tests",
+    "references": ["Survive.Planner", "Survive.Gameplay", "Survive.Domain"],
+    "includePlatforms": ["Editor"],
+    "optionalUnityReferences": ["TestAssemblies"],
+    "autoReferenced": false
+}

@@ -57,6 +57,31 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             _scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<T>()).Single();
 
         [UnityTest]
+        public IEnumerator PlannerStartsSelectedWaveWithoutReadingOrWritingCampaign()
+        {
+            var store = new ProgressStore(_directory);
+            store.Save(ShelterRules.Kaj().CreateStartingSnapshot(777));
+            byte[] original = File.ReadAllBytes(store.SavePath);
+            const string path = "Assets/Scenes/ShelterDefense.unity";
+            SessionState.SetInt(FirstWaveController.PlannerWaveKey, 2);
+            try
+            {
+                yield return EditorSceneManager.LoadSceneAsyncInPlayMode(path,
+                    new LoadSceneParameters(LoadSceneMode.Additive));
+                _scene = SceneManager.GetSceneByPath(path);
+                yield return null;
+                var wave = Find<FirstWaveController>();
+                Assert.AreEqual(2, wave.CurrentWave);
+                Assert.AreEqual(WaveState.Active, wave.State);
+                Assert.AreEqual(125, wave.Balance);
+                Assert.IsFalse(wave.IsDesignPreview, "Planner must retain the full night HUD.");
+                yield return SceneManager.UnloadSceneAsync(_scene);
+                CollectionAssert.AreEqual(original, File.ReadAllBytes(store.SavePath));
+            }
+            finally { SessionState.EraseInt(FirstWaveController.PlannerWaveKey); }
+        }
+
+        [UnityTest]
         public IEnumerator MovingAndHiringDefenders_WinsWaveWithoutTouchingCampaign()
         {
             var store = new ProgressStore(_directory);

@@ -1,0 +1,372 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using Survive.Enemies;
+using Survive.Waves;
+using UnityEditor;
+using UnityEditor.UIElements;
+using UnityEngine;
+using UnityEngine.UIElements;
+using Object = UnityEngine.Object;
+
+[assembly: InternalsVisibleTo("Survive.Planner.Tests")]
+
+namespace Survive.Editor.Planner
+{
+    internal sealed partial class GamePlannerWindow : EditorWindow
+    {
+        private const string Root = "Assets/Editor/GamePlanner/";
+        [SerializeField] private PlannerDraft _draft = new();
+        [SerializeField] private bool _waves;
+        [SerializeField] private WaveDefinition _wave;
+        [SerializeField] private EnemyDefinition _enemy;
+        private WaveCampaign _campaign => _draft.Campaign;
+        private List<EnemyDefinition> _enemies => _draft.Enemies;
+        private int Index => _campaign.Waves.ToList().IndexOf(_wave);
+        private ScrollView _list;
+        private ToolbarSearchField _search;
+        private Label _status;
+        private Button _save, _test, _revert;
+        private float _scroll;
+
+        [MenuItem("Survive/Game Planner")]
+        internal static void Open()
+        {
+            bool firstOpen = !HasOpenInstances<GamePlannerWindow>();
+            var window = GetWindow<GamePlannerWindow>("Game Planner");
+            window.minSize = new Vector2(940, 510);
+            if (firstOpen && !window.docked)
+            {
+                var area = EditorGUIUtility.GetMainWindowPosition();
+                var size = new Vector2(Mathf.Clamp(area.width - 80, 940, 1100), Mathf.Clamp(area.height - 100, 510, 720));
+                window.position = new Rect(area.center - size / 2, size);
+            }
+            window.Show();
+        }
+
+        private void OnEnable()
+        {
+            Undo.undoRedoPerformed += AfterUndo;
+            EditorApplication.playModeStateChanged += PlayChanged;
+            saveChangesMessage = "Save your zombie and wave edits to the project?";
+        }
+
+        private void OnDisable()
+        {
+            Undo.undoRedoPerformed -= AfterUndo;
+            EditorApplication.playModeStateChanged -= PlayChanged;
+        }
+
+        private void OnDestroy() => _draft.Dispose();
+
+        private void PlayChanged(PlayModeStateChange state)
+        {
+            if (state == PlayModeStateChange.EnteredPlayMode || state == PlayModeStateChange.EnteredEditMode)
+                Refresh();
+        }
+
+        public void CreateGUI()
+        {
+            var root = rootVisualElement;
+            root.AddToClassList("planner");
+            foreach (string file in new[] { "Planner", "WaveDesigner", "ZombieDesigner" })
+            {
+                var sheet = AssetDatabase.LoadAssetAtPath<StyleSheet>(Root + file + ".uss");
+                if (sheet && !root.styleSheets.Contains(sheet)) root.styleSheets.Add(sheet);
+            }
+            if (!_campaign) _draft.Load();
+            Refresh();
+        }
+
+        private static VisualElement Box(string css)
+        {
+            var element = new VisualElement();
+            element.AddToClassList(css);
+            return element;
+        }
+
+        private static Label Text(string text, string css)
+        {
+            var label = new Label(text);
+            label.AddToClassList(css);
+            return label;
+        }
+
+        private static Button Button(string text, Action click, string css = "btn")
+        {
+            var button = new Button(click) { text = text };
+            button.AddToClassList("planner-button");
+            button.AddToClassList(css);
+            return button;
+        }
+
+        private void AfterUndo()
+        {
+            if (!_campaign) return;
+            hasUnsavedChanges = _draft.IsModified();
+            Refresh();
+        }
+
+        private void Edit(Object asset, string label, Action<SerializedObject> change)
+        {
+            using var data = new SerializedObject(asset);
+            change(data);
+            Undo.SetCurrentGroupName(label);
+            if (!data.ApplyModifiedProperties()) return;
+            hasUnsavedChanges = true;
+            UpdateStatus();
+            Populate();
+        }
+
+        private void Refresh()
+        {
+            var root = rootVisualElement;
+            root.Clear();
+            if (!_campaign)
+            {
+                root.Add(Text("Missing " + PlannerDraft.Path, "caption"));
+                root.Add(Button("Reload", CreateGUI));
+                return;
+            }
+            if (!_enemy) _enemy = _enemies.FirstOrDefault();
+            if (!_wave || Index < 0) _wave = _campaign.ForWave(1);
+
+            var header = Box("row");
+            header.AddToClassList("planner-bar");
+            root.Add(header);
+            header.Add(Text("S U R V I V E", "brand"));
+            header.Add(Text("Game Planner", "planner-name"));
+            _status = Text("", "planner-status");
+            header.Add(_status);
+            header.Add(_revert = Button("Reload", Revert));
+            header.Add(_save = Button("Save", SaveChanges));
+            header.Add(_test = Button($"Test Wave {Index + 1:00}", TestWave, "primary"));
+            _test.tooltip = "Start the selected wave with temporary progress. Stop Play Mode to return.";
+
+            var split = Box("row");
+            split.AddToClassList("planner-split");
+            root.Add(split);
+            var side = Box("planner-side");
+            split.Add(side);
+            side.Add(Text("DESIGN", "caption"));
+            AddTab("Zombies", false);
+            AddTab("Waves", true);
+            side.Add(Text(_waves ? "CAMPAIGN" : "ZOMBIE TYPES", "caption"));
+            _search = new ToolbarSearchField { tooltip = _waves ? "Find a wave by number" : "Find a zombie by name" };
+            _search.RegisterValueChangedCallback(_ => Populate());
+            side.Add(_search);
+            side.Add(_list = new ScrollView());
+            side.Add(Button(_waves ? "+  New wave" : "+  New zombie", () =>
+            {
+                if (_waves) AddWave(false);
+                else AddZombie();
+            }));
+
+            var scroll = new ScrollView(ScrollViewMode.VerticalAndHorizontal);
+            scroll.style.flexGrow = 1;
+            scroll.style.flexBasis = 0;
+            split.Add(scroll);
+            var body = Box("planner-body");
+            scroll.Add(body);
+            scroll.contentViewport.RegisterCallback<GeometryChangedEvent>(evt =>
+            {
+                scroll.horizontalScrollerVisibility = evt.newRect.width < 680
+                    ? ScrollerVisibility.Auto : ScrollerVisibility.Hidden;
+                body.style.width = Mathf.Max(680, evt.newRect.width - 1);
+            });
+            scroll.verticalScroller.valueChanged += y => _scroll = y;
+            float offset = _scroll;
+            scroll.schedule.Execute(() => scroll.verticalScroller.value = offset);
+            body.Add(Text(_waves ? "WAVE DESIGNER" : "ZOMBIE DESIGNER", "eyebrow"));
+            if (_waves)
+            {
+                if (_wave) WaveActions(body);
+                DrawWave(body);
+            }
+            else if (_enemy) DrawZombie(body);
+            else body.Add(Text("Create a zombie to get started.", "muted"));
+            Populate();
+            UpdateStatus();
+            split.SetEnabled(!EditorApplication.isPlayingOrWillChangePlaymode);
+
+            void AddTab(string label, bool waves)
+            {
+                var tab = Button(label, () => { _waves = waves; _scroll = 0; Refresh(); }, "planner-tab");
+                tab.EnableInClassList("selected", waves == _waves);
+                side.Add(tab);
+            }
+        }
+
+        private void Populate()
+        {
+            _list.Clear();
+            if (_waves)
+            {
+                for (int i = 0; i < _campaign.Waves.Count; i++)
+                {
+                    var wave = _campaign.Waves[i];
+                    string info = wave ? wave.Groups.Sum(g => (long)g.Count) + " total" : "Missing";
+                    Item($"Wave {i + 1:00}", info, wave == _wave, () => SelectWave(wave));
+                }
+            }
+            else foreach (var enemy in _enemies)
+                Item(enemy.DisplayName, $"{enemy.Health} HP", enemy == _enemy, () =>
+                {
+                    _enemy = enemy;
+                    _scroll = 0;
+                    Refresh();
+                });
+            if (_list.childCount == 0) _list.Add(Text("No matches", "muted"));
+
+            void Item(string name, string info, bool selected, Action action)
+            {
+                if ((name ?? "").IndexOf(_search.value ?? "", StringComparison.OrdinalIgnoreCase) < 0) return;
+                var item = Button("", action, "planner-item");
+                item.tooltip = name;
+                item.Add(Text(name, "item-name"));
+                item.Add(Text(info, "item-info"));
+                item.EnableInClassList("selected", selected);
+                _list.Add(item);
+                if (selected) item.schedule.Execute(() => _list.ScrollTo(item));
+            }
+        }
+
+        private void UpdateStatus()
+        {
+            string error = _draft.Error();
+            bool playing = EditorApplication.isPlayingOrWillChangePlaymode;
+            _status.text = playing ? "Play Mode" : error ?? (hasUnsavedChanges ? "Unsaved changes" : "All changes saved");
+            _status.tooltip = _status.text;
+            _status.EnableInClassList("warning", error != null || hasUnsavedChanges);
+            _save.SetEnabled(!playing && error == null && hasUnsavedChanges);
+            _test.SetEnabled(!playing && error == null && _wave);
+            _revert.text = hasUnsavedChanges ? "Revert" : "Reload";
+            _revert.SetEnabled(!playing);
+        }
+
+        private void SelectWave(WaveDefinition wave)
+        {
+            _waves = true;
+            _wave = wave;
+            _scroll = 0;
+            Refresh();
+        }
+
+        private void WaveActions(VisualElement body)
+        {
+            var line = Box("row");
+            line.AddToClassList("wave-actions");
+            body.Add(line);
+            line.Add(Text($"Wave {Index + 1:00}", "wave-name"));
+            AddAction(Button("Earlier", () => Move(-1)), Index > 0);
+            AddAction(Button("Later", () => Move(1)), Index + 1 < _campaign.Waves.Count);
+            line.Add(Button("Duplicate", () => AddWave(true)));
+            AddAction(Button("Remove", RemoveWave), _campaign.Waves.Count > 1);
+
+            void AddAction(Button action, bool enabled) { action.SetEnabled(enabled); line.Add(action); }
+
+            void Move(int step)
+            {
+                Edit(_campaign, "Move wave", data => data.FindProperty("_waves").MoveArrayElement(Index, Index + step));
+                Refresh();
+            }
+        }
+
+        private void RemoveWave()
+        {
+            int index = Index;
+            if (!EditorUtility.DisplayDialog("Remove wave?", $"Remove Wave {index + 1:00} from this campaign? Later waves move up. Existing asset files are kept.", "Remove", "Cancel")) return;
+            Edit(_campaign, "Remove wave", data =>
+            {
+                var waves = data.FindProperty("_waves");
+                waves.GetArrayElementAtIndex(index).objectReferenceValue = null;
+                waves.DeleteArrayElementAtIndex(index);
+            });
+            SelectWave(_campaign.ForWave(index + 1));
+        }
+
+        private void AddWave(bool duplicate)
+        {
+            var wave = _draft.Add<WaveDefinition>(duplicate ? _wave : null);
+            if (!duplicate)
+            {
+                using var settings = new SerializedObject(wave);
+                AppendGroup(settings, _enemies.FirstOrDefault());
+                settings.ApplyModifiedPropertiesWithoutUndo();
+            }
+            Edit(_campaign, "Add wave", data =>
+            {
+                var waves = data.FindProperty("_waves");
+                int last = waves.arraySize++;
+                waves.GetArrayElementAtIndex(last).objectReferenceValue = wave;
+                if (duplicate && Index + 1 < last) waves.MoveArrayElement(last, Index + 1);
+            });
+            SelectWave(wave);
+        }
+
+        private void AddZombie()
+        {
+            Undo.RegisterCompleteObjectUndo(this, "Add zombie");
+            _enemy = _draft.Add<EnemyDefinition>();
+            int i = _enemies.Count;
+            while (_enemies.Any(e => e.DisplayName == $"Zombie {i:00}")) i++;
+            using var settings = new SerializedObject(_enemy);
+            settings.FindProperty("_id").stringValue = Guid.NewGuid().ToString("N");
+            settings.FindProperty("_displayName").stringValue = $"Zombie {i:00}";
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            hasUnsavedChanges = true;
+            _scroll = 0;
+            Refresh();
+        }
+
+        private void Revert()
+        {
+            if (!hasUnsavedChanges || EditorUtility.DisplayDialog("Revert all edits?", "Discard unsaved zombie and wave changes?", "Revert", "Cancel"))
+                DiscardChanges();
+        }
+
+        public override void DiscardChanges()
+        {
+            Undo.ClearUndo(this);
+            int number = Index + 1;
+            string id = _enemy ? _enemy.Id : null;
+            _draft.Dispose();
+            _draft.Load();
+            _wave = _campaign ? _campaign.ForWave(number) : null;
+            _enemy = _enemies.Find(e => e.Id == id);
+            base.DiscardChanges();
+            Refresh();
+        }
+
+        public override void SaveChanges()
+        {
+            if (_draft.Error() != null) return;
+            if (ExternalChanges()) return;
+            _draft.Save();
+            Undo.ClearUndo(this);
+            base.SaveChanges();
+            UpdateStatus();
+        }
+
+        private void TestWave()
+        {
+            if (ExternalChanges()) return;
+            if (hasUnsavedChanges)
+            {
+                if (!EditorUtility.DisplayDialog("Save before testing?", "Save all planner changes and start a temporary run?", "Save and test", "Cancel")) return;
+                SaveChanges();
+                if (hasUnsavedChanges) return;
+            }
+            PlannerPreview.Launch(Index + 1);
+        }
+
+        private bool ExternalChanges()
+        {
+            if (!_draft.HasExternalChanges()) return false;
+            EditorUtility.DisplayDialog("Project assets changed",
+                "Another edit changed the campaign or zombie assets. Copy any draft values you want to keep, then use Revert or Reload to refresh the planner.", "OK");
+            return true;
+        }
+    }
+}

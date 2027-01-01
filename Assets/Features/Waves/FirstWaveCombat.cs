@@ -34,10 +34,14 @@ namespace Survive.Waves
         [SerializeField, Min(0.01f)] private float _defenderAttackInterval = 0.45f;
         [SerializeField, Min(1)] private int _defenderDamage = 10;
         [SerializeField] private float _spawnX = 8.3f;
-        [SerializeField, Min(1)] private int _enemyCount = 5;
-        [SerializeField, Min(1)] private int _waveTwoEnemyCount = 6;
-        [SerializeField, Min(0.01f)] private float _spawnInterval = 1.4f;
-        [SerializeField, Min(1)] private int _enemyHealth = 40;
+        [SerializeField] private WaveCampaign _campaign;
+#if UNITY_EDITOR
+        // Existing scene fixtures tune a single group without modifying the shared campaign.
+        [SerializeField, HideInInspector] private int _enemyCount;
+        [SerializeField, HideInInspector] private int _waveTwoEnemyCount;
+        [SerializeField, HideInInspector] private float _spawnInterval = -1f;
+        [SerializeField, HideInInspector] private int _enemyHealth;
+#endif
         [SerializeField, Min(0)] private int _enemyKillCoins = 20;
         [SerializeField, Min(0.01f)] private float _enemyAttackInterval = .85f;
         [SerializeField, Min(1)] private int _enemyDamage = 4;
@@ -48,9 +52,9 @@ namespace Survive.Waves
         private BarricadeQueue _queue;
         private int _attempt;
         private bool _running;
-        private int? _attemptEnemyCount;
+        private SpawnSchedule _schedule;
         private int _spawned;
-        private float _spawnCooldown;
+        private double _waveElapsed;
 
         public IReadOnlyList<DefenderPost> Posts => _posts;
         public NightAbilities Abilities { get; set; }
@@ -59,7 +63,7 @@ namespace Survive.Waves
         public float Range => _defenderRange;
         public float PostRange(int floor) => (uint)floor < _posts.Length ? _posts[floor].Range(_defenderRange) : _defenderRange;
         public BarricadeHealth Barricade => _barricade;
-        public bool SpawningFinished => _spawned >= (_attemptEnemyCount ?? _enemyCount);
+        public bool SpawningFinished => _schedule != null && _spawned >= _schedule.Total;
         public int LivingEnemyCount => _enemies.Count;
 
         public event Action<int> EnemyKilled;
@@ -155,6 +159,37 @@ namespace Survive.Waves
             BeginWave(1);
         }
 
+        public string WaveValidationError(int waveNumber)
+        {
+            if (!_campaign) return "Missing wave campaign.";
+            var wave = _campaign.ForWave(waveNumber);
+            return wave ? wave.ValidationError() : $"Missing wave {waveNumber}.";
+        }
+
+        private SpawnSchedule CreateSchedule(int waveNumber)
+        {
+            var groups = _campaign.ForWave(waveNumber).Groups;
+            var batches = new SpawnBatch[groups.Count];
+            for (int i = 0; i < groups.Count; i++)
+            {
+                var group = groups[i];
+                int count = group.Count;
+                float interval = group.Interval;
+                int health = group.Enemy.Health;
+#if UNITY_EDITOR
+                if (groups.Count == 1)
+                {
+                    int countOverride = waveNumber <= 1 ? _enemyCount : _waveTwoEnemyCount;
+                    if (countOverride > 0) count = countOverride;
+                    if (_spawnInterval >= 0) interval = _spawnInterval;
+                    if (_enemyHealth > 0) health = _enemyHealth;
+                }
+#endif
+                batches[i] = new SpawnBatch(count, group.Start, interval, health, group.Enemy.MoveSpeed);
+            }
+            return new SpawnSchedule(batches);
+        }
+
         public void BeginWave(int waveNumber)
         {
             if (_running)
@@ -162,6 +197,9 @@ namespace Survive.Waves
                 return;
             }
 
+            string error = WaveValidationError(waveNumber);
+            if (error != null) throw new InvalidOperationException(error);
+            _schedule = CreateSchedule(waveNumber);
             foreach (GameObject clone in _dyingClones)
             {
                 if (clone != null)
@@ -179,9 +217,8 @@ namespace Survive.Waves
                 float transit = hero != null ? hero.TransitSecondsPerFloor : TacticalDefender.DefaultTransitSecondsPerFloor;
                 post.Begin(profile, transit, _muzzleFlashFrames, _muzzleFlashDuration);
             }
-            _attemptEnemyCount = waveNumber <= 1 ? _enemyCount : _waveTwoEnemyCount;
             _spawned = 0;
-            _spawnCooldown = 0f;
+            _waveElapsed = 0;
             _barricade.RestoreFullHealth();
             _running = true;
         }
@@ -221,12 +258,11 @@ namespace Survive.Waves
                 return;
             }
 
-            _spawnCooldown -= elapsed;
-            if (!SpawningFinished && _spawnCooldown <= 0f)
-            {
-                Spawn();
-                _spawnCooldown += _spawnInterval;
-            }
+            _waveElapsed += elapsed;
+            int previousCount = _spawned;
+            while (_schedule.TryTakeDue(_waveElapsed, out var spawn))
+                Spawn(spawn);
+            if (_spawned != previousCount) UpdateDestinations();
 
             // A kill callback can stop combat and start another attempt in this same frame.
             int attempt = _attempt;
@@ -370,16 +406,16 @@ namespace Survive.Waves
             Destroy(clone, enemy.Presentation.DeathDuration);
         }
 
-        private void Spawn()
+        private void Spawn(SpawnBatch spawn)
         {
             Vector3 position = _attackSlots[0].position;
             position.x = _spawnX;
             var movement = Instantiate(_zombieTemplate, position, Quaternion.identity, transform);
             movement.Abilities = Abilities;
+            movement.MoveSpeed = spawn.MoveSpeed;
             movement.gameObject.SetActive(true);
-            _enemies.Add(new Enemy(movement, _enemyHealth, _enemyKillCoins));
+            _enemies.Add(new Enemy(movement, spawn.Health, _enemyKillCoins));
             _queue.Add();
-            UpdateDestinations();
             _spawned++;
         }
 

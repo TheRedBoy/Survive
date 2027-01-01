@@ -1,0 +1,39 @@
+.planner { background-color: #15191f; color: #e4ecf7; font-size: 13px; }
+.planner Label { margin: 0; padding: 0; }
+.row { flex-direction: row; align-items: center; }
+.planner-bar { background-color: #1b2028; height: 64px; padding: 0 18px; border-bottom-width: 1px; border-bottom-color: #303844; }
+.brand { color: #55dcc0; -unity-font-style: bold; font-size: 12px; }
+.planner .planner-name { font-size: 17px; -unity-font-style: bold; border-left-width: 1px; border-left-color: #38414e; margin-left: 18px; padding-left: 18px; }
+.planner .planner-status { color: #85d9c8; flex-grow: 1; flex-basis: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; -unity-text-align: middle-right; margin: 0 14px; font-size: 12px; }
+.planner .warning { color: #ffc27d; }
+.planner-split { flex-grow: 1; flex-basis: 0; align-items: stretch; }
+.planner-side { width: 202px; background-color: #1b2028; padding: 4px 12px 16px; border-right-width: 1px; border-right-color: #303844; }
+.planner-side .caption { margin: 20px 8px 10px; font-size: 11px; }
+.planner-side ToolbarSearchField { width: auto; height: 24px; margin: 0 3px 10px; }
+.planner-side ScrollView { flex-grow: 1; margin-bottom: 12px; }
+.planner-body { padding: 22px; min-width: 680px; }
+.planner .eyebrow { font-size: 11px; color: #55dcc0; -unity-font-style: bold; margin-bottom: 12px; }
+.card { background-color: #20262e; border-width: 1px; border-color: #303944; border-radius: 10px; padding: 18px; }
+.title { font-size: 17px; color: #ecf2fa; -unity-font-style: bold; }
+.muted { font-size: 12px; color: #98a7b9; }
+.caption { color: #adbbcc; font-size: 12px; -unity-font-style: bold; }
+.planner-button { background-image: none; background-color: #2b3440; color: #e4ecf7; border-width: 0; border-radius: 6px; height: 31px; padding: 0 12px; margin: 0 3px; font-size: 12px; }
+.planner-button:hover { background-color: #3a485a; color: white; }
+.planner-button:focus { border-width: 1px; border-color: #76c6bb; }
+.planner-button:active { background-color: #355a57; }
+.planner .primary { background-color: #55dcc0; color: #102621; -unity-font-style: bold; padding: 0 16px; }
+.planner .primary:hover { background-color: #88ecd5; color: #0c3029; }
+.planner .planner-tab, .planner .planner-item { background-color: rgba(0,0,0,0); margin: 2px 0; -unity-text-align: middle-left; height: 35px; }
+.planner .planner-tab { font-size: 14px; -unity-font-style: bold; }
+.planner .planner-item { flex-direction: row; align-items: center; justify-content: space-between; }
+.item-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item-info { font-size: 11px; color: #99adbf; flex-shrink: 0; }
+.planner .selected { color: #70ebd1; background-color: #203d3d; border-left-width: 2px; border-left-color: #55dcc0; }
+.planner-body .unity-base-field__input { background-color: #141a21; color: #f0f5fb; border-color: #3b4655; border-radius: 4px; padding: 3px 6px; min-height: 26px; }
+.planner-body .unity-base-field__input:focus { border-color: #55dcc0; }
+.wave-actions { margin-bottom: 16px; }
+.wave-name { font-size: 23px; -unity-font-style: bold; flex-grow: 1; }
+.planner .spawn-actions Button { padding: 0 5px; margin: 0 1px; height: 26px; font-size: 11px; }
+.planner .zombie-wave { height: 38px; margin-top: 10px; }
+.planner .zombie-timing { margin-top: 16px; }
+.planner .card > .muted { margin-top: 6px; }
