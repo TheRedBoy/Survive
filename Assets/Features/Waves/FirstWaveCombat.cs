@@ -53,6 +53,9 @@ namespace Survive.Waves
         private readonly List<EnemyHurtbox> _boxes = new List<EnemyHurtbox>();
         private int[] _arrivalsBySlot = Array.Empty<int>();
         private bool _passThrough;
+        private bool _showHealthBars;
+        private bool _showDamageNumbers;
+        private DamageNumbers _numbers;
         private int _attempt;
         private bool _running;
         private SpawnSchedule _schedule;
@@ -226,6 +229,9 @@ namespace Survive.Waves
             }
             _dyingClones.Clear();
             _attempt++;
+            _numbers?.Clear();
+            _showHealthBars = GameplaySettings.ShowHealthBars;
+            _showDamageNumbers = GameplaySettings.ShowDamageNumbers;
             _passThrough = GameplaySettings.ZombiePassThrough;
             if (_arrivalsBySlot.Length != _attackSlots.Length)
                 _arrivalsBySlot = new int[_attackSlots.Length];
@@ -268,8 +274,11 @@ namespace Survive.Waves
             Destroy(clone);
         }
 
+        private void OnDestroy() => _numbers?.Dispose();
+
         private void LateUpdate()
         {
+            _numbers?.Animate();
             float elapsed = Time.deltaTime;
             foreach (var post in _posts)
                 post.UpdateFlash(elapsed);
@@ -395,7 +404,7 @@ namespace Survive.Waves
                 distance,
                 damage =>
                 {
-                    receiver.ApplyDamage(damage);
+                    ApplyDamage(receiver, damage, false);
                     return receiver.Health;
                 },
                 steep);
@@ -432,11 +441,23 @@ namespace Survive.Waves
                 int points = (int)Math.Min(enemy.Health, enemy.SpotlightRemainder + 1e-6);
                 if (points == 0) continue;
                 enemy.SpotlightRemainder -= points;
-                enemy.ApplyDamage(points);
+                ApplyDamage(enemy, points, true);
                 if (enemy.Health > 0) continue;
                 KillEnemy(i);
                 if (!_running || attempt != _attempt) return;
             }
+        }
+
+        private void ApplyDamage(Enemy enemy, int amount, bool spotlight)
+        {
+            int lost = Mathf.Min(amount, enemy.Health);
+            enemy.TakeDamage(lost);
+            if (!_showDamageNumbers || lost <= 0) return;
+
+            _numbers ??= new DamageNumbers(gameObject.scene);
+            var target = enemy.Movement.transform;
+            Vector3 origin = enemy.HealthBar?.Position ?? target.position + Vector3.up * _bodySize.y;
+            _numbers.Show(origin, lost, spotlight ? target.GetInstanceID() : 0);
         }
 
         private void KillEnemy(int index)
@@ -479,7 +500,7 @@ namespace Survive.Waves
                 movement.Follow(_enemies[_enemies.Count - 1].Movement, _queueSpacing);
             movement.MoveTo(slot >= 0 ? _attackSlots[slot].position : WaitingPosition(_enemies.Count));
             movement.gameObject.SetActive(true);
-            var bar = _healthBarSprite
+            var bar = _showHealthBars && _healthBarSprite
                 ? new EnemyHealthBar(movement.transform, _healthBarSprite, spawn.Health)
                 : null;
             _enemies.Add(new Enemy(movement, spawn.Health, _enemyKillCoins, bar, slot));
@@ -532,7 +553,6 @@ namespace Survive.Waves
             public readonly ZombieMovement Movement;
             public readonly WalkerPresentation Presentation;
             public int AttackSlot;
-            public readonly Action<int> ApplyDamage;
             public readonly EnemyHealthBar HealthBar;
             public int KillCoins { get; }
             public int Health { get; private set; }
@@ -549,10 +569,9 @@ namespace Survive.Waves
                 Health = health;
                 HealthBar = healthBar;
                 KillCoins = killCoins;
-                ApplyDamage = TakeDamage;
             }
 
-            private void TakeDamage(int amount)
+            public void TakeDamage(int amount)
             {
                 Health -= amount;
                 HealthBar?.SetHealth(Health);

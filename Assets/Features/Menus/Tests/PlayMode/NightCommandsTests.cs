@@ -6,6 +6,7 @@ using Survive.Enemies;
 using Survive.Heroes;
 using Survive.Persistence;
 using Survive.Waves;
+using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -20,12 +21,16 @@ namespace Survive.Menus.Tests
         private KajDesk _desk;
         private FirstWaveController _game;
         private NightCommands _commands;
+        private int? _previousBars;
+        private int? _previousNumbers;
         private FirstWaveCombat Combat => _game.Combat;
         private Vector2 Defender => Combat.Posts[0].ShotOrigin;
 
         [UnitySetUp]
         public IEnumerator Open()
         {
+            _previousBars = ReadSetting(GameplaySettings.HealthBarsKey);
+            _previousNumbers = ReadSetting(GameplaySettings.DamageNumbersKey);
             _save = new IsolatedShelterSave();
             _save.Store.Save(new ProgressSnapshot(120, 1, new[] { "floor-2" }));
             yield return SceneManager.LoadSceneAsync("ShelterDefense");
@@ -44,8 +49,20 @@ namespace Survive.Menus.Tests
         public IEnumerator Close()
         {
             Time.timeScale = 1;
+            RestoreSetting(GameplaySettings.HealthBarsKey, _previousBars);
+            RestoreSetting(GameplaySettings.DamageNumbersKey, _previousNumbers);
+            PlayerPrefs.Save();
             yield return SceneManager.LoadSceneAsync("MainMenu");
             _save.Dispose();
+        }
+
+        private static int? ReadSetting(string key) =>
+            PlayerPrefs.HasKey(key) ? PlayerPrefs.GetInt(key) : (int?)null;
+
+        private static void RestoreSetting(string key, int? previous)
+        {
+            if (previous.HasValue) PlayerPrefs.SetInt(key, previous.Value);
+            else PlayerPrefs.DeleteKey(key);
         }
 
         private void StartWave(int count, float spawn, int health)
@@ -81,6 +98,8 @@ namespace Survive.Menus.Tests
         [UnityTest]
         public IEnumerator WalkerHealthUsesSpawnHealthAndHidesOnTheLethalShot()
         {
+            GameplaySettings.ShowHealthBars = true;
+            GameplaySettings.ShowDamageNumbers = false;
             using var config = new SerializedObject(Combat);
             config.FindProperty("_defenderEnabled").boolValue = false;
             config.FindProperty("_defenderDamage").intValue = 10;
@@ -123,6 +142,64 @@ namespace Survive.Menus.Tests
                 yield return null;
             }
             Assert.IsTrue(hiddenAtKill);
+            Assert.IsNull(GameObject.Find("Damage number"));
+        }
+
+        [UnityTest]
+        public IEnumerator DamageWithoutBarsShowsLethalLossThenFadesInGameTime()
+        {
+            GameplaySettings.ShowHealthBars = false;
+            GameplaySettings.ShowDamageNumbers = true;
+            StartWave(1, 4, 3);
+            GameplaySettings.ShowHealthBars = true;
+            GameplaySettings.ShowDamageNumbers = false;
+            float deadline = Time.time + 8;
+            while (!GameObject.Find("Damage number"))
+            {
+                Assert.Less(Time.time, deadline);
+                yield return null;
+            }
+
+            var walker = Combat.GetComponentInChildren<ZombieMovement>();
+            Assert.IsNotNull(walker);
+            Assert.IsNull(walker.transform.Find("Health bar"));
+            Assert.AreEqual(0, Combat.LivingEnemyCount);
+            var hit = GameObject.Find("Damage number").GetComponent<TextMeshPro>();
+            Assert.AreEqual("3", hit.text);
+            Time.timeScale = 0;
+            yield return null;
+            Vector3 start = hit.transform.position;
+            yield return null;
+            Assert.AreEqual(start, hit.transform.position);
+            Time.timeScale = 1;
+            yield return new WaitForSeconds(.15f);
+            Assert.Greater(hit.transform.position.y, start.y);
+            yield return new WaitForSeconds(.7f);
+            Assert.IsFalse(hit.gameObject.activeSelf);
+        }
+
+        [UnityTest]
+        public IEnumerator SpotlightCombinesTicksPerWalkerAndRetryClearsNumbers()
+        {
+            GameplaySettings.ShowDamageNumbers = true;
+            using var config = new SerializedObject(Combat);
+            config.FindProperty("_defenderEnabled").boolValue = false;
+            config.ApplyModifiedPropertiesWithoutUndo();
+            StartWave(2, 4, 100);
+            yield return new WaitForSeconds(.4f);
+            Assert.IsTrue(Combat.Abilities.TrySpotlight(4, 1, 1, 2, 5, 0, 10));
+            Combat.ApplySpotlightDamage(.1f);
+            Combat.ApplySpotlightDamage(.2f);
+            var pool = GameObject.Find("Damage numbers");
+            var hits = pool.GetComponentsInChildren<TextMeshPro>();
+            Assert.AreEqual(2, hits.Length);
+            foreach (var hit in hits) Assert.AreEqual("3", hit.text);
+            Assert.AreNotEqual(hits[0].transform.position, hits[1].transform.position);
+            Combat.Barricade.TakeDamage(int.MaxValue);
+            yield return null;
+            yield return null;
+            StartWave(1, 4, 100);
+            Assert.IsEmpty(pool.GetComponentsInChildren<TextMeshPro>());
         }
 
         [UnityTest]

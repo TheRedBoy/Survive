@@ -2,6 +2,7 @@
   "name": "Survive.Gameplay",
   "references": [
     "Survive.Persistence",
-    "Survive.Domain"
+    "Survive.Domain",
+    "Unity.TextMeshPro"
   ]
 }

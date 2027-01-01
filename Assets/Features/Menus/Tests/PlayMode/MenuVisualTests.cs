@@ -59,6 +59,25 @@ namespace Survive.Menus.Tests
                         view.Back();
                         Assert.IsTrue(panel.isActiveAndEnabled);
                     }
+                    panel.transform.Find("Controls/Tabs/Tab2").GetComponent<Button>().onClick.Invoke();
+                    yield return null;
+                    Capture(camera, target, Path.Combine(output.FullName, $"game-{width}.png"));
+                    var toggles = panel.GetComponentsInChildren<Toggle>();
+                    CollectionAssert.AreEquivalent(new[] { "HealthBarsToggle", "DamageNumbersToggle" },
+                        toggles.Select(toggle => toggle.name));
+                    foreach (var toggle in toggles)
+                    {
+                        var row = ScreenBounds(toggle, camera, width);
+                        Assert.That(row.xMin, Is.GreaterThanOrEqualTo(0));
+                        Assert.That(row.xMax, Is.LessThanOrEqualTo(width));
+                        Assert.That(row.yMin, Is.GreaterThanOrEqualTo(0));
+                        Assert.That(row.yMax, Is.LessThanOrEqualTo(Height));
+                    }
+                    Assert.IsFalse(ScreenBounds(toggles[0], camera, width)
+                        .Overlaps(ScreenBounds(toggles[1], camera, width)));
+                    foreach (var text in panel.GetComponentsInChildren<TMPro.TMP_Text>())
+                        Assert.IsFalse(text.isTextOverflowing, text.text);
+                    panel.transform.Find("Controls/Tabs/Tab0").GetComponent<Button>().onClick.Invoke();
                 }
                 finally
                 {

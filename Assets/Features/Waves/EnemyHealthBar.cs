@@ -26,6 +26,8 @@ namespace Survive.Waves
         private float _drainAt;
         private bool _draining;
 
+        public Vector3 Position => _root.position;
+
         public EnemyHealthBar(Transform enemy, Sprite square, int maximum)
         {
             _maximum = maximum;

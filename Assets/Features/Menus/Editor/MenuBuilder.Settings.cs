@@ -55,20 +55,11 @@ namespace Survive.Menus
             }
 
             Paint(At("Rule", audio, 1080, 2, 0, -259), rule);
-            var toggle = At("MuteToggle", audio, 438, 98, 333, -319);
-            var hit = Paint(toggle, Color.clear, true);
-            Label(At("Caption", toggle, 300, 90, 57, 0), "قطع همه صداها", 50, theme)
-                .alignment = TextAlignmentOptions.Right;
-            Paint(At("Border", toggle, 52, 52, -162, 0), theme.Ink);
-            Paint(At("Box", toggle, 44, 44, -162, 0), Backdrop);
-            var mark = Paint(At("Mark", toggle, 32, 32, -162, 0), new Color32(233, 74, 48, 255));
-            var mute = toggle.gameObject.AddComponent<Toggle>();
-            mute.targetGraphic = hit;
-            mute.graphic = mark;
-            mute.toggleTransition = Toggle.ToggleTransition.None;
-            mute.isOn = false;
+            var mute = SettingsToggle(At("MuteToggle", audio, 438, 98, 333, -319),
+                "قطع همه صداها", theme, false);
 
             var reset = PanelButton(theme, audio, "ResetButton", "بازنشانی صدا", -366, -319, false);
+            AddGameplaySettings(controls, theme);
             var back = PanelButton(theme, controls, "SettingsBackButton", "بازگشت", 368, -439, true);
             UnityEventTools.AddPersistentListener(back.onClick, view.Back);
 
@@ -77,6 +68,48 @@ namespace Survive.Menus
             panel.gameObject.AddComponent<AudioSettingsView>().Configure(settings, sliders, values, mute,
                 reset, confirmation, confirm, cancel, group);
             return panel.gameObject;
+        }
+
+        public static void AddGameplaySettings(RectTransform controls, MenuTheme theme)
+        {
+            var audioTab = (RectTransform)controls.Find("Tabs/Tab0");
+            var gameTab = (RectTransform)controls.Find("Tabs/Tab2");
+            var audioBrush = audioTab.GetComponent<Image>();
+            audioBrush.raycastTarget = true;
+            var gameBrush = Paint(gameTab, Color.clear, true);
+            gameBrush.material = theme.Brush;
+            gameTab.GetComponentInChildren<TMP_Text>(true).color = theme.Ink;
+            var audioButton = audioTab.gameObject.AddComponent<Button>();
+            audioButton.targetGraphic = audioBrush;
+            var gameButton = gameTab.gameObject.AddComponent<Button>();
+            gameButton.targetGraphic = gameBrush;
+
+            var game = Stretch("Game", controls);
+            var healthBars = SettingsToggle(At("HealthBarsToggle", game, 1080, 98, 0, 201),
+                "نمایش نوار سلامت زامبی‌ها", theme, true);
+            var damageNumbers = SettingsToggle(At("DamageNumbersToggle", game, 1080, 98, 0, 101),
+                "نمایش عدد آسیب واردشده به زامبی‌ها", theme, true);
+            game.gameObject.SetActive(false);
+            controls.gameObject.AddComponent<CombatDisplaySettingsView>().Configure(audioButton, gameButton,
+                controls.Find("Audio").gameObject, game.gameObject, healthBars, damageNumbers, theme.Primary);
+        }
+
+        private static Toggle SettingsToggle(RectTransform row, string caption, MenuTheme theme, bool isOn)
+        {
+            int width = (int)row.sizeDelta.x;
+            int center = 57 - width / 2;
+            var hit = Paint(row, Color.clear, true);
+            Label(At("Caption", row, width - 138, 90, 57, 0), caption, 50, theme)
+                .alignment = TextAlignmentOptions.Right;
+            Paint(At("Border", row, 52, 52, center, 0), theme.Ink);
+            Paint(At("Box", row, 44, 44, center, 0), Backdrop);
+            var mark = Paint(At("Mark", row, 32, 32, center, 0), new Color32(233, 74, 48, 255));
+            var toggle = row.gameObject.AddComponent<Toggle>();
+            toggle.targetGraphic = hit;
+            toggle.graphic = mark;
+            toggle.toggleTransition = Toggle.ToggleTransition.None;
+            toggle.isOn = isOn;
+            return toggle;
         }
 
         private static GameObject CreateConfirmation(Transform parent, MenuTheme theme, string name,

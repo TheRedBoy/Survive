@@ -20,6 +20,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         private const string ScenePath = "Assets/Scenes/ShelterDefense.unity";
         private string _previousOverride;
         private int? _previousPassThrough;
+        private int? _previousHealthBars;
         private string _directory;
         private Scene _scene;
         private FirstWaveController _wave;
@@ -34,6 +35,8 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             const string key = GameplaySettings.ZombiePassThroughKey;
             _previousPassThrough = PlayerPrefs.HasKey(key) ? PlayerPrefs.GetInt(key) : (int?)null;
             PlayerPrefs.DeleteKey(key);
+            const string bars = GameplaySettings.HealthBarsKey;
+            _previousHealthBars = PlayerPrefs.HasKey(bars) ? PlayerPrefs.GetInt(bars) : (int?)null;
             _previousOverride = FirstWaveController.SaveDirectoryOverride;
             _directory = Path.Combine(Application.temporaryCachePath, "SurvivePosts-" + Guid.NewGuid());
             FirstWaveController.SaveDirectoryOverride = _directory;
@@ -49,6 +52,8 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             const string key = GameplaySettings.ZombiePassThroughKey;
             if (_previousPassThrough.HasValue) PlayerPrefs.SetInt(key, _previousPassThrough.Value);
             else PlayerPrefs.DeleteKey(key);
+            if (_previousHealthBars.HasValue) PlayerPrefs.SetInt(GameplaySettings.HealthBarsKey, _previousHealthBars.Value);
+            else PlayerPrefs.DeleteKey(GameplaySettings.HealthBarsKey);
             PlayerPrefs.Save();
             if (Directory.Exists(_directory))
                 Directory.Delete(_directory, true);
@@ -476,6 +481,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         [UnityTest]
         public IEnumerator TenWalkersShareThreeAnchorsAndEachDamageTheBarricade()
         {
+            GameplaySettings.ShowHealthBars = true;
             yield return LoadScene();
             using var settings = new SerializedObject(_combat);
             settings.FindProperty("_defenderEnabled").boolValue = false;

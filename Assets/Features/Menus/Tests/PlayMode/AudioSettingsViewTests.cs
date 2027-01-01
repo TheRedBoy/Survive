@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Linq;
 using NUnit.Framework;
+using Survive.Waves;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -41,6 +42,67 @@ namespace Survive.Menus.Tests
             finally
             {
                 _preferences.Restore();
+            }
+        }
+
+        [Test]
+        public void GameTabPersistsCombatDisplaysIndependentlyAndReturnsToAudio()
+        {
+            var keys = new[] { GameplaySettings.HealthBarsKey, GameplaySettings.DamageNumbersKey };
+            var previous = keys.ToDictionary(key => key,
+                key => PlayerPrefs.HasKey(key) ? (int?)PlayerPrefs.GetInt(key) : null);
+            try
+            {
+                foreach (var key in keys) PlayerPrefs.DeleteKey(key);
+                var audio = _panel.transform.Find("Controls/Tabs/Tab0").GetComponent<Button>();
+                var game = _panel.transform.Find("Controls/Tabs/Tab2").GetComponent<Button>();
+                Assert.IsTrue(audio.image.raycastTarget && game.image.raycastTarget);
+                var music = VolumeSlider(AudioChannel.Music);
+                music.value = 37;
+                Click("Tab2");
+                Assert.IsFalse(music.isActiveAndEnabled);
+                Assert.Greater(game.image.color.a, audio.image.color.a);
+                var toggles = _panel.GetComponentsInChildren<Toggle>();
+                var bars = toggles.Single(t => t.name == "HealthBarsToggle");
+                var numbers = toggles.Single(t => t.name == "DamageNumbersToggle");
+                foreach (var toggle in toggles)
+                {
+                    Assert.IsTrue(toggle.targetGraphic.raycastTarget && toggle.IsInteractable());
+                    Assert.IsTrue(toggle.isOn);
+                }
+
+                bars.isOn = false;
+                Assert.AreEqual(0, PlayerPrefs.GetInt(GameplaySettings.HealthBarsKey, -1));
+                Assert.IsTrue(GameplaySettings.ShowDamageNumbers);
+                numbers.isOn = false;
+                Assert.AreEqual(0, PlayerPrefs.GetInt(GameplaySettings.DamageNumbersKey, -1));
+                Assert.IsFalse(GameplaySettings.ShowHealthBars);
+                Click("SettingsBackButton");
+                Click("SettingsButton");
+                Assert.IsTrue(music.isActiveAndEnabled);
+                Assert.AreEqual(37, music.value);
+                bars.SetIsOnWithoutNotify(true);
+                numbers.SetIsOnWithoutNotify(true);
+                Click("Tab2");
+                Assert.IsFalse(bars.isOn);
+                Assert.IsFalse(numbers.isOn);
+                bars.isOn = true;
+                Assert.IsFalse(GameplaySettings.ShowDamageNumbers);
+                numbers.isOn = true;
+                foreach (var key in keys) Assert.AreEqual(1, PlayerPrefs.GetInt(key, -1));
+                Click("Tab0");
+                Assert.Greater(audio.image.color.a, game.image.color.a);
+                Assert.IsFalse(bars.isActiveAndEnabled || numbers.isActiveAndEnabled);
+                Assert.IsTrue(music.isActiveAndEnabled);
+            }
+            finally
+            {
+                foreach (var pair in previous)
+                {
+                    if (pair.Value.HasValue) PlayerPrefs.SetInt(pair.Key, pair.Value.Value);
+                    else PlayerPrefs.DeleteKey(pair.Key);
+                }
+                PlayerPrefs.Save();
             }
         }
 

@@ -1,5 +1,11 @@
 # Survive project log
 
+## 2027-01-02 Floating damage and combat display settings
+
+- Main menu → تنظیمات → بازی independently saves zombie health bars and damage numbers on this device. Both default on and combat reads them at night start. The pass-through option stays hidden.
+- Weapon hits display actual HP lost, including lethal hits. Nearby shots fan out, rise and fade over 0.68 seconds of game time. UV ticks combine per zombie for 0.34 seconds. Reuses up to 12 world-space TextMeshPro labels with the existing font.
+- Unity 2022.1.24f1 isolated runner `./Logs/Step2.ps1 PlayMode 'AudioSettingsViewTests;AudioControlsFitLandscapeScreens;NightCommandsTests;TenWalkersShareThreeAnchorsAndEachDamageTheBarricade;FirstWaveCombatRestartTests;SpotlightDamage'` passed 21/21 (hitsFinal, exit 0). Reviewed burst and barricade captures in Logs/DamageNumbers and Game settings at 960, 1280 and 1600 × 720. No Android device run. Excluded concurrent planner, scene and tuning edits.
+
 ## 2027-01-01 Removed zombie pass-through from Settings
 
 - Restored the pre-toggle menu and builder. Combat still defaults to pass-through on and honors existing saved preferences. To bring back the option, reapply the menu-only changes from `git diff ca5726c 795e60a -- Assets/Features/Menus` and replace the absence test with the toggle tests from `795e60a`.
