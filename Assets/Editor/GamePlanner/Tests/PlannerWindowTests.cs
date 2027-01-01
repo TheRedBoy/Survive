@@ -95,28 +95,45 @@ namespace Survive.Editor.Planner.Tests
                 Assert.IsNull(root.Q(className: "planner-item"));
                 var source = AssetDatabase.LoadAssetAtPath<WaveCampaign>(PlannerDraft.Path);
                 int cost = source.UvPowerCost;
+                float radius = source.UvRadius;
+                float cooldown = source.UvCooldown;
                 root.Q<IntegerField>("_uvPowerCost").value = cost + 1;
                 root.Q<IntegerField>("_uvDamagePerSecond").value = 18;
                 root.Q<FloatField>("_uvDuration").value = 2.5f;
-                var slow = root.Q<FloatField>("_uvSlowPercent");
-                slow.value = 101;
-                Assert.IsTrue(window.hasUnsavedChanges);
-                Assert.That(root.Q<Label>(className: "planner-status").text, Does.Contain("UV Light"));
-                Assert.IsFalse(Find("Save").enabledSelf);
-                Assert.IsFalse(root.Q<Button>(className: "primary").enabledSelf);
-                slow.value = 47.5f;
-                Assert.IsTrue(Find("Save").enabledSelf);
-                Assert.IsTrue(root.Q<Button>(className: "primary").enabledSelf);
+                CheckValidation("_uvSlowPercent", 101, 47.5f);
+                CheckValidation("_uvRadius", .09f, .1f);
+                CheckValidation("_uvCooldown", -.1f, 0f);
+                root.Q<FloatField>("_uvRadius").value = radius + .5f;
+                root.Q<FloatField>("_uvCooldown").value = cooldown + 1.5f;
                 Press("Waves");
                 Press("UV Light");
                 Assert.AreEqual(18, root.Q<IntegerField>("_uvDamagePerSecond").value);
                 Assert.AreEqual(47.5f, root.Q<FloatField>("_uvSlowPercent").value);
                 Assert.AreEqual(2.5f, root.Q<FloatField>("_uvDuration").value);
+                Assert.AreEqual(radius + .5f, root.Q<FloatField>("_uvRadius").value);
+                Assert.AreEqual(cooldown + 1.5f, root.Q<FloatField>("_uvCooldown").value);
                 Assert.AreEqual(cost + 1, root.Q<IntegerField>("_uvPowerCost").value);
                 Assert.AreEqual(cost, source.UvPowerCost);
+                Assert.AreEqual(radius, source.UvRadius);
+                Assert.AreEqual(cooldown, source.UvCooldown);
                 window.DiscardChanges();
                 Assert.AreEqual(cost, root.Q<IntegerField>("_uvPowerCost").value);
+                Assert.AreEqual(radius, root.Q<FloatField>("_uvRadius").value);
+                Assert.AreEqual(cooldown, root.Q<FloatField>("_uvCooldown").value);
                 Assert.IsFalse(window.hasUnsavedChanges);
+
+                void CheckValidation(string name, float invalid, float valid)
+                {
+                    var field = root.Q<FloatField>(name);
+                    field.value = invalid;
+                    Assert.IsTrue(window.hasUnsavedChanges);
+                    Assert.That(root.Q<Label>(className: "planner-status").text, Does.Contain("UV Light"));
+                    Assert.IsFalse(Find("Save").enabledSelf, name);
+                    Assert.IsFalse(root.Q<Button>(className: "primary").enabledSelf, name);
+                    field.value = valid;
+                    Assert.IsTrue(Find("Save").enabledSelf, name);
+                    Assert.IsTrue(root.Q<Button>(className: "primary").enabledSelf, name);
+                }
             }
             finally
             {

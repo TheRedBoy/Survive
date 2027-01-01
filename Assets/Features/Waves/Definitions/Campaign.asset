@@ -19,4 +19,6 @@ MonoBehaviour:
   _uvDamagePerSecond: 10
   _uvSlowPercent: 65
   _uvDuration: 4
+  _uvRadius: 2.2
+  _uvCooldown: 10
   _uvPowerCost: 30

@@ -219,11 +219,13 @@ namespace Survive.Editor.Planner
             card.AddToClassList("uv-settings");
             body.Add(card);
             card.Add(Text("UV Light", "title"));
-            card.Add(Text("Spend generator power to damage and slow zombies. A 100% reduction stops movement.", "muted"));
+            card.Add(Text("DPS applies to each zombie in range. A 100% slow stops movement. Cooldown starts on activation.", "muted"));
             var campaign = _campaign;
             AddInteger("Damage per second (HP)", "_uvDamagePerSecond", campaign.UvDamagePerSecond);
             AddNumber("Movement speed reduction (%)", "_uvSlowPercent", campaign.UvSlowPercent);
+            AddNumber("Beam radius (world units)", "_uvRadius", campaign.UvRadius);
             AddNumber("Duration (seconds)", "_uvDuration", campaign.UvDuration);
+            AddNumber("Cooldown (seconds)", "_uvCooldown", campaign.UvCooldown);
             AddInteger("Power per activation", "_uvPowerCost", campaign.UvPowerCost);
 
             void AddInteger(string label, string property, int value)

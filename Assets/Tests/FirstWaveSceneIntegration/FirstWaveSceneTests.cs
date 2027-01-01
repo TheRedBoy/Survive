@@ -194,23 +194,40 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                 WriteField(campaign, "_uvDuration", .5f);
                 WriteField(campaign, "_uvDamagePerSecond", 12);
                 WriteField(campaign, "_uvSlowPercent", 75f);
+                WriteField(campaign, "_uvRadius", 1.25f);
+                WriteField(campaign, "_uvCooldown", 2.5f);
                 WriteField(_combat, "_campaign", campaign);
                 WriteField(_combat, "_defenderEnabled", false);
+                WriteField(_combat, "_enemyCount", 2);
+                WriteField(_combat, "_spawnInterval", 0f);
                 WriteField(_combat, "_enemyHealth", 20);
                 Assert.IsTrue(_wave.TryStartWave());
-                yield return WaitFor(() => Enemies.Count > 0, "Opening zombie did not spawn.");
+                yield return WaitFor(() => Enemies.Count == 2, "Opening zombies did not spawn.");
                 var target = Enemies[0];
+                var outside = Enemies[1];
                 float x = Movement(target).transform.position.x;
+                // Hold the second walker outside the configured radius but inside the old 2.2-unit radius.
+                Movement(outside).enabled = false;
+                Movement(outside).transform.position = Movement(target).transform.position + Vector3.right * 1.5f;
                 int power = _wave.CurrentPower;
                 Assert.AreEqual(7, _wave.SpotlightCost);
+                Assert.AreEqual(1.25f, _wave.SpotlightRadius);
+                Assert.AreEqual(2.5f, _wave.SpotlightCooldown);
                 Assert.IsTrue(_wave.TrySpotlight(x));
+                Assert.AreEqual(_wave.SpotlightRadius, _wave.Abilities.Radius);
+                Assert.AreEqual(_wave.SpotlightCooldown, _wave.SpotlightRemaining);
                 Assert.IsFalse(_wave.TrySpotlight(x));
                 Assert.AreEqual(power - 7, _wave.CurrentPower);
                 Assert.AreEqual(.5f, _wave.Abilities.ActiveRemaining);
                 Assert.AreEqual(.25f, _wave.Abilities.SpeedMultiplier(x));
+                Assert.AreEqual(1f, _wave.Abilities.SpeedMultiplier(x + 1.5f));
                 yield return WaitFor(() => _wave.Abilities.ActiveRemaining == 0, "UV did not expire.");
                 Assert.AreEqual(1f, _wave.Abilities.SpeedMultiplier(x));
                 Assert.AreEqual(14, Health(target));
+                Assert.AreEqual(20, Health(outside));
+                Assert.IsFalse(_wave.CanSpotlight);
+                yield return WaitFor(() => _wave.CanSpotlight, "UV did not recharge.");
+                Assert.IsTrue(_wave.TrySpotlight(x));
             }
             finally
             {

@@ -29,8 +29,6 @@ namespace Survive.Waves
         [SerializeField, Min(1), Tooltip("Generator power per emergency repair")] private int _repairCost = 20;
         [SerializeField, Min(1)] private int _repairAmount = 25;
         [SerializeField, Min(0)] private float _repairCooldown = 12f;
-        [SerializeField, Min(0)] private float _spotlightCooldown = 10f;
-        [SerializeField, Min(.1f)] private float _spotlightRadius = 2.2f;
         [SerializeField, Min(1)] private int _barbedWireCost = 100;
         [SerializeField, Min(1)] private int _barbedWireHealthBonus = 25;
         [SerializeField] private BarricadePresentation _barricadeVisual;
@@ -69,8 +67,8 @@ namespace Survive.Waves
         public float RepairCooldown => _repairCooldown;
         public float RepairRemaining => Abilities.RepairRemaining;
         public int SpotlightCost => _combat.Campaign.UvPowerCost;
-        public float SpotlightRadius => _spotlightRadius;
-        public float SpotlightCooldown => _spotlightCooldown;
+        public float SpotlightRadius => _combat.Campaign.UvRadius;
+        public float SpotlightCooldown => _combat.Campaign.UvCooldown;
         public float SpotlightRemaining => Abilities.SpotlightRemaining;
         public bool CanSpotlight => _canPlay && State == WaveState.Active && SpotlightRemaining <= 0
             && Abilities.ActiveRemaining <= 0 && CurrentPower >= SpotlightCost;
@@ -337,8 +335,8 @@ namespace Survive.Waves
         {
             if (!CanSpotlight) return false;
             var campaign = _combat.Campaign;
-            if (!Abilities.TrySpotlight(x, campaign.UvPowerCost, campaign.UvDuration, _spotlightCooldown,
-                    _spotlightRadius, campaign.UvSlowPercent / 100f, campaign.UvDamagePerSecond)) return false;
+            if (!Abilities.TrySpotlight(x, campaign.UvPowerCost, campaign.UvDuration, campaign.UvCooldown,
+                    campaign.UvRadius, campaign.UvSlowPercent / 100f, campaign.UvDamagePerSecond)) return false;
             if (_shell) _shell.SignalCommand();
             return true;
         }

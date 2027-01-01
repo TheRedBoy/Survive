@@ -1,5 +1,10 @@
 # Survive project log
 
+## 2027-01-02 UV radius and cooldown
+
+- Game Planner → UV Light now stores beam radius (2.2 world units) and cooldown (10 seconds from activation) in Campaign.asset alongside per-zombie DPS, slow, duration and power. Both scenes use the campaign for aiming, active range and the cooldown display. The range test confirms 12 DPS for 0.5 seconds removes 6 HP inside a 1.25-unit radius and none at 1.5 units, then allows reactivation after cooldown.
+- Unity 2022.1.24f1 in Logs/PlannerCheck passed `./Logs/UvTest.ps1 EditMode Radius` (354/354), `./Logs/UvTest.ps1 PlayMode Radius` (19/19) and `./Logs/CrowdCheck.ps1 PlayMode RadiusMerged` (4/4 after 94a3864, including floating damage), all exit 0. Filters in the corresponding crowd logs. Reviewed Survive → Game Planner via UvCheck.Run and UvReview4.png. Walker and Wave001 tuning excluded. No physical Android run.
+
 ## 2027-01-02 Floating damage and combat display settings
 
 - Main menu → تنظیمات → بازی independently saves zombie health bars and damage numbers on this device. Both default on and combat reads them at night start. The pass-through option stays hidden.
