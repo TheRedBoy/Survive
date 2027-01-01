@@ -400,7 +400,45 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         }
 
         [UnityTest]
-        public IEnumerator LivePostAndCommanderRespondToThreeAttackers()
+        public IEnumerator TenWalkersShareThreeAnchorsAndEachDamageTheBarricade()
+        {
+            yield return LoadScene();
+            using var settings = new SerializedObject(_combat);
+            settings.FindProperty("_defenderEnabled").boolValue = false;
+            settings.FindProperty("_enemyCount").intValue = 10;
+            settings.FindProperty("_spawnInterval").floatValue = 0f;
+            settings.FindProperty("_spawnX").floatValue = _combat.AttackSlots.Max(a => a.position.x) + 1f;
+            // Count only the first strike, even if the anchors are reached on different frames.
+            settings.FindProperty("_enemyAttackInterval").floatValue = 30f;
+            int damage = settings.FindProperty("_enemyDamage").intValue;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            Assert.IsTrue(_wave.TryStartWave());
+            yield return WaitFor(() => _combat.LivingEnemyCount == 10);
+            var walkers = _combat.GetComponentsInChildren<Enemies.ZombieMovement>();
+            yield return WaitFor(() => walkers.All(w => w.HasArrived));
+            yield return null; // Combat applies strikes in LateUpdate after movement.
+
+            var gate = _combat.Barricade;
+            Assert.AreEqual(10 * damage, gate.MaxHealth - gate.CurrentHealth);
+            CollectionAssert.AreEqual(new[] { 4, 3, 3 }, _combat.AttackSlots.Select(anchor =>
+                walkers.Count(w => Vector2.Distance(w.transform.position, anchor.position) < .001f)));
+
+            var bars = walkers.Select(w => w.transform.Find("Health bar")).ToArray();
+            Assert.AreEqual(10, bars.Count(bar => bar.gameObject.activeInHierarchy));
+            var tracks = bars.Select(bar => bar.Find("Track").GetComponent<SpriteRenderer>().bounds)
+                .OrderBy(bounds => bounds.min.y).ToArray();
+            for (int i = 1; i < tracks.Length; i++)
+                Assert.Greater(tracks[i].min.y, tracks[i - 1].max.y);
+
+            var highest = bars.OrderByDescending(bar => bar.localPosition.y).First();
+            float baseHeight = bars.Min(bar => bar.localPosition.y);
+            highest.parent.GetComponent<Enemies.ZombieMovement>().ApplyKnockback(1f, highest.position.x + 2f);
+            yield return null;
+            Assert.That(highest.localPosition.y, Is.EqualTo(baseHeight).Within(.001f));
+        }
+
+        [UnityTest]
+        public IEnumerator LivePostAndCommanderRespondToFourAttackers()
         {
             yield return VerifyLane(false);
         }
@@ -434,9 +472,10 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             yield return WaitFor(() => _combat.GetComponentsInChildren<Enemies.ZombieMovement>()
                 .Count(m => m.HasArrived) == 4 && post.Flash.enabled);
             var walkers = _combat.GetComponentsInChildren<Enemies.ZombieMovement>();
+            var positions = walkers.ToDictionary(w => w, w => w.transform.position);
             foreach (var target in _combat.AttackSlots)
             {
-                Assert.AreEqual(1, walkers.Count(w => Vector2.Distance(w.transform.position, target.position) < .001f));
+                Assert.IsTrue(walkers.Any(w => Vector2.Distance(w.transform.position, target.position) < .001f));
                 var aim = (Vector2)target.position + _combat.AimOffset;
                 Assert.That(Vector2.Distance(post.ShotOrigin, aim), Is.LessThanOrEqualTo(_combat.Range),
                     $"The occupied post must reach the {target.name} attacker.");
@@ -449,8 +488,11 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             yield return WaitFor(() => _combat.LivingEnemyCount == 3);
             yield return new WaitForSeconds(.35f);
             yield return Capture(camera, upper ? "UpperDeath" : "Death");
-            yield return WaitFor(() => _combat.AttackSlots.All(slot =>
-                walkers.Any(w => w && w.enabled && Vector2.Distance(w.transform.position, slot.position) < .001f)));
+            foreach (var survivor in walkers.Where(w => w && w.enabled))
+            {
+                Assert.IsTrue(survivor.HasArrived);
+                Assert.AreEqual(positions[survivor], survivor.transform.position);
+            }
         }
 
         private static IEnumerator Capture(Camera camera, string label)

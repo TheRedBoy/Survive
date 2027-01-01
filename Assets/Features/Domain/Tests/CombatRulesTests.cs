@@ -147,32 +147,12 @@ namespace Survive.Domain.Tests
         }
 
         [Test]
-        public void QueueFillsFreedSlotsInOrderWithoutShufflingSurvivingAttackers()
+        public void AttackersSharingAnAnchorRemainIndividuallyHittable()
         {
-            var queue = new BarricadeQueue(3);
-            for (int i = 0; i < 6; i++) queue.Add();
-            Assert.AreEqual(0, queue.SlotIndex(0));
-            Assert.AreEqual(1, queue.SlotIndex(1));
-            Assert.AreEqual(2, queue.SlotIndex(2));
-            Assert.AreEqual(-1, queue.QueueIndex(2));
-            Assert.AreEqual(-1, queue.SlotIndex(3));
-            Assert.AreEqual(0, queue.QueueIndex(3));
-            Assert.AreEqual(2, queue.QueueIndex(5));
-            queue.RemoveAt(1);
-            Assert.AreEqual(0, queue.SlotIndex(0));
-            Assert.AreEqual(2, queue.SlotIndex(1));
-            Assert.AreEqual(1, queue.SlotIndex(2));
-            Assert.AreEqual(0, queue.QueueIndex(3));
-            queue.RemoveAt(3);
-            Assert.AreEqual(0, queue.QueueIndex(3));
-            queue.RemoveAt(0);
-            Assert.AreEqual(0, queue.SlotIndex(2));
-            queue.RemoveAt(1);
-            queue.Add();
-            Assert.AreEqual(1, queue.SlotIndex(2));
-            queue.Clear();
-            queue.Add();
-            Assert.AreEqual(0, queue.SlotIndex(0));
+            var bodies = new[] { Walker(3, 0), Walker(3.25f, 1), Walker(3.5f, 2), Walker(3, 0) };
+            Assert.AreEqual(0, TargetingRules.Select(0, .81f, 8, bodies));
+            Assert.AreEqual(0, ShotResolver.Resolve(0, .81f, 0, bodies).HitReceiver);
+            Assert.AreEqual(3, ShotResolver.Resolve(0, .81f, 3, bodies).HitReceiver);
         }
     }
 }

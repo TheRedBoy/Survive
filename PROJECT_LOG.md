@@ -1,5 +1,10 @@
 # Survive project log
 
+## 2027-01-01 Shared barricade attacks
+
+- Zombies can overtake one another. Each spawn heads straight to one of three shared positions and attacks independently on arrival. Deaths leave survivors in place. Removed BarricadeQueue and both scenes' queue spacing. Overlapping zombies keep separate health bars stacked above their position.
+- Unity 2022.1.24f1 in Logs/PlannerCheck passed `./Logs/CrowdCheck.ps1 EditMode 2` (352/352) and `./Logs/CrowdCheck.ps1 PlayMode 2` with the filter recorded in crowd2-PlayMode.log (13/13), both exit 0. ShelterDefense verified ten attackers dealing 40 first-round damage, separated meters, knockback, overtaking, targeting, victory and retry. Local Walker and Wave001 edits excluded. No physical Android run.
+
 ## 2027-01-01 Zombie health bars
 
 - FirstWaveCombat attaches a slim red meter above each live zombie using the existing ShelterBlockoutSquare sprite. It scales to spawn HP, briefly shows lost health in amber and disappears on lethal damage. The position matches the shared Walker art.

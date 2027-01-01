@@ -10,6 +10,8 @@ namespace Survive.Waves
         private const float Width = .39f;
         private const float Height = .07f;
         private const float Border = .013f;
+        // Each layer spans the three barricade anchors, from -.08 to +.12.
+        private const float LayerSpacing = .20f + Height + Border;
         private const float InnerWidth = Width - 2 * Border;
         private const float HoldSeconds = .1f;
         private const float DrainSeconds = .16f;
@@ -18,6 +20,7 @@ namespace Survive.Waves
         private readonly Transform _root;
         private readonly Transform _fill;
         private readonly SpriteRenderer _trail;
+        private int _row = -1;
         private float _remaining = 1f;
         private float _trailStart;
         private float _drainAt;
@@ -28,7 +31,7 @@ namespace Survive.Waves
             _maximum = maximum;
             _root = new GameObject("Health bar").transform;
             _root.SetParent(enemy, false);
-            _root.localPosition = new Vector3(HeadOffsetX, HeightAboveFeet, 0f);
+            SetRow(0);
             var track = Layer("Track", new Color32(33, 22, 30, 255), 52);
             track.transform.localScale = new Vector3(Width, Height, 1);
             _trail = Layer("Damage", new Color32(255, 190, 113, 255), 53);
@@ -63,8 +66,16 @@ namespace Survive.Waves
             _drainAt = Time.time + HoldSeconds;
         }
 
-        public void UpdateTrail()
+        private void SetRow(int row)
         {
+            if (_row == row) return;
+            _row = row;
+            _root.localPosition = new Vector3(HeadOffsetX, HeightAboveFeet + row * LayerSpacing, 0f);
+        }
+
+        public void UpdateVisuals(int row)
+        {
+            SetRow(row);
             if (!_draining || Time.time <= _drainAt) return;
             float progress = (Time.time - _drainAt) / DrainSeconds;
             if (progress >= 1f)

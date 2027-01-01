@@ -99,7 +99,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                 WriteField(tougher, "_enemy", variant);
                 WriteField(tougher, "_healthOverride", 60);
                 WriteField(tougher, "_speedOverride", 1.5f);
-                WriteField(wave, "_groups", new[] { pair, single, tougher });
+                WriteField(wave, "_groups", new[] { tougher, single, pair });
                 WriteField(campaign, "_waves", new[] { wave });
                 WriteField(_combat, "_campaign", campaign);
                 WriteField(_combat, "_defenderEnabled", false);
@@ -113,12 +113,20 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                 Assert.That(_combat.SpawningFinished, Is.True);
                 Assert.That(Enemies.Count, Is.EqualTo(4));
                 Assert.Throws<InvalidOperationException>(() => _combat.ContinueWave(1));
-                Assert.That(Health(Enemies[0]), Is.EqualTo(7));
-                Assert.That(Movement(Enemies[1]).MoveSpeed, Is.EqualTo(4f));
-                Assert.That(Health(Enemies[2]), Is.EqualTo(walker.Health));
-                Assert.That(Movement(Enemies[2]).MoveSpeed, Is.EqualTo(walker.MoveSpeed));
-                Assert.That(Health(Enemies[3]), Is.EqualTo(60));
-                Assert.That(Movement(Enemies[3]).MoveSpeed, Is.EqualTo(1.5f));
+                Assert.That(Health(Enemies[0]), Is.EqualTo(60));
+                Assert.That(Movement(Enemies[0]).MoveSpeed, Is.EqualTo(1.5f));
+                Assert.That(Health(Enemies[1]), Is.EqualTo(walker.Health));
+                Assert.That(Movement(Enemies[1]).MoveSpeed, Is.EqualTo(walker.MoveSpeed));
+                Assert.That(Health(Enemies[2]), Is.EqualTo(7));
+                Assert.That(Movement(Enemies[3]).MoveSpeed, Is.EqualTo(4f));
+
+                // The fourth spawn shares the first one's anchor and can strike ahead of it.
+                yield return WaitFor(() => Movement(Enemies[3]).HasArrived, "The runner should pass the slow enemy.");
+                yield return null;
+                Assert.IsFalse(Movement(Enemies[0]).HasArrived);
+                Assert.That(Vector2.Distance(Movement(Enemies[3]).transform.position,
+                    _combat.AttackSlots[0].position), Is.LessThan(.001f));
+                Assert.Less(BarricadeHealth, Barricade.MaxHealth);
             }
             finally
             {

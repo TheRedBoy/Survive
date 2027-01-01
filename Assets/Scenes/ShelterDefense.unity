@@ -3546,7 +3546,6 @@ MonoBehaviour:
   - {fileID: 622291429}
   - {fileID: 1634938075}
   - {fileID: 643988567}
-  _queueSpacing: 0.74
   _bodySize: {x: 0.42, y: 1.03}
   _aimHeight: 0.81
   _steepDegrees: 48
