@@ -1,5 +1,13 @@
 # Survive project log
 
+## 2027-01-01 Weapon audio, burst sync and Row-6 shotgun muzzle fire
+
+- Imported 12 mastered mono weapon SFX WAVs under `Assets/Features/Weapons/AssaultRifle/Audio/` (`arash_ak_shot_01`, `arash_ak_shot_02_burst3`, `arash_ak_shot_03`, `arash_ak_shot_tail`, `arash_ak_mag_click`, `arash_ak_bolt_rack`) and `Assets/Features/Weapons/PumpShotgun/Audio/` (`rahman_shotgun_fire_01..02`, `rahman_shotgun_pump_01..02`, `rahman_shotgun_shell_load_01..02`) configured as mono `DecompressOnLoad` PCM with `m_Normalize: 0` to preserve mastered relative foley headroom.
+- Sliced three `192x112` `360 PPU` Row-6 shotgun muzzle-fire sprites (`BrightFlash.png`, `Ember.png`, `Smoke.png`, bore-left pivot `(0.0625, 0.5)`, transparent borders) into `Assets/Features/Weapons/PumpShotgun/MuzzleFire/`.
+- Added `WeaponPresentation` and extended `ShelterPresentationCatalog` (`KajPresentation.asset`) with `Menu.mixer`'s `"SFX"` `AudioMixerGroup` plus weapon presentations for `ak-service` and `pump-classic` while keeping `WeaponDefinition`, `HeroDefinition`, and `MainMenu.unity` pure-data isolated.
+- Updated `DefenderPost` and `FirstWaveCombat` to create per-post 2D fire and foley `AudioSource`s routed to `Menu.mixer` `"SFX"`, play `arash_ak_shot_02_burst3` once across 3-round bursts synced to `0 / 83 / 166 ms` visual flash pulses, switch automatically to single-shot finishers (`arash_ak_shot_01/03`) on low-HP lethal hits, trigger `rahman_shotgun_pump_01/02` at `+0.38s` synced with `RahmanRig.PumpStart`, play reload start/finish cues on magazine depletion, carry weapon flash/audio across mid-wave stairwell swaps, and cancel unfired burst or scheduled foley on stairwell entry.
+- Added `WeaponPresentationTests` (EditMode) and `WeaponAudioSceneTests` (PlayMode). Verified zero duplicate GUIDs across `Assets/**/*.meta`. Unity `2022.1.24f1` isolated runner (`Logs/BarricadeAppearancePlayMode-12fbbc`, stage `weaponAudioFinal`): **EditMode `341/341`** (exit `0`, `phase15-weaponAudioFinal-EditMode.xml`) and **PlayMode `109/109`** (exit `0`, `phase15-weaponAudioFinal-PlayMode.xml`) — **`450/450` total, zero skips**. Concurrent `GamePlanner` / enemy-variant edits were left untouched and excluded from commit. Physical Android device audio latency remains unverified.
+
 ## 2027-01-01 Game Planner
 
 - Open Survive → Game Planner in Unity. The Editor-only UI Toolkit window edits draft copies, supports undo, save, revert and validation, and detects external edits before saving. Zombies have independent names, HP and speeds. All variants currently share the Walker presentation. The ETA assumes a clear 7.26-unit route.

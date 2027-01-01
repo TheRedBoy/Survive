@@ -11,10 +11,11 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f5b8db37e6fb44f6847cbee2e1e4e653, type: 3}
   m_Name: KajPresentation
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   _shelter: {fileID: 11400000, guid: 7ae43706adcab897661bebd30c953d84, type: 2}
   _shell: {fileID: 2971499810112760943, guid: 2ce764566adeb7348b9a17bca82b2964, type: 3}
   _fallbackDefender: {fileID: 1000, guid: 1216d776632e44e6930fc2bff42a8806, type: 3}
+  _sfxMixerGroup: {fileID: -5538006713187806654, guid: f2d6cf81d86a00a4ab07123b2dea3d54, type: 2}
   _heroes:
   - Definition: {fileID: 11400000, guid: a6bd460f6b06a2ee01cc6be6e75d44ab, type: 2}
     Prefab: {fileID: 0}
@@ -32,3 +33,42 @@ MonoBehaviour:
   - Definition: {fileID: 11400000, guid: 2074365aacd1ae4d1fd352c2f9463363, type: 2}
     Interior: {fileID: 0}
     Icon: {fileID: 0}
+  _weapons:
+  - _weapon: {fileID: 11400000, guid: 63fd42707156463c8c59abcf645901c5, type: 2}
+    _muzzleFlashFrames:
+    - {fileID: 21300000, guid: 9d2ec6f99b78420694974dd5dc976575, type: 3}
+    - {fileID: 21300000, guid: 19bc54f714da4b2da08f501cbc4c884d, type: 3}
+    - {fileID: 21300000, guid: fca8cb2326284734a7c43e33c4ba7e03, type: 3}
+    _muzzleFlashDuration: 0.165
+    _singleShotClips:
+    - {fileID: 8300000, guid: 681177a3f07432e49b2cc9dcf382d36c, type: 3}
+    - {fileID: 8300000, guid: d1b652d1cadb54244863d5a0cf39a013, type: 3}
+    _burstClip: {fileID: 8300000, guid: c5d9c7b779cf9144f8e1f108731c5490, type: 3}
+    _actionClips: []
+    _actionDelaySeconds: 0
+    _reloadStartClips:
+    - {fileID: 8300000, guid: 0c953c076f520f84c859cc885d37183b, type: 3}
+    _reloadFinishClips:
+    - {fileID: 8300000, guid: 8c6e503c5ced4ae41ae0069b7f4ea259, type: 3}
+    _pitchRange: {x: 0.97, y: 1.03}
+  - _weapon: {fileID: 11400000, guid: c8477939226245f8bfbcf9cd986c8afe, type: 2}
+    _muzzleFlashFrames:
+    - {fileID: 21300000, guid: c3b1bd609d7bc094188aabf5631825d8, type: 3}
+    - {fileID: 21300000, guid: f2f916860e5810e4890a029d05c1f857, type: 3}
+    - {fileID: 21300000, guid: 86b6571a57dd9834aae0e84447622b5d, type: 3}
+    _muzzleFlashDuration: 0.18
+    _singleShotClips:
+    - {fileID: 8300000, guid: 8748d8b182bbaf7479a6bba291b9c42f, type: 3}
+    - {fileID: 8300000, guid: 9bf2bb7d623aa5244a82e2e1b29c4d03, type: 3}
+    _burstClip: {fileID: 0}
+    _actionClips:
+    - {fileID: 8300000, guid: 7a13d992dda358540af9bf6396caf98f, type: 3}
+    - {fileID: 8300000, guid: 317de00089bc5804880ebc54db120ad2, type: 3}
+    _actionDelaySeconds: 0.38
+    _reloadStartClips:
+    - {fileID: 8300000, guid: e8756652a67ac0b4fa6fe2587bed4b45, type: 3}
+    - {fileID: 8300000, guid: 7725fb1ff2b531c4bbe60754ec1f079e, type: 3}
+    _reloadFinishClips:
+    - {fileID: 8300000, guid: 7a13d992dda358540af9bf6396caf98f, type: 3}
+    - {fileID: 8300000, guid: 317de00089bc5804880ebc54db120ad2, type: 3}
+    _pitchRange: {x: 0.96, y: 1.02}

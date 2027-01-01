@@ -16,6 +16,7 @@ namespace Survive.Waves
         private DefenderPost[] _posts = Array.Empty<DefenderPost>();
         private ShelterState _shelter;
         private ShelterDefinition _shelterDefinition;
+        private ShelterPresentationCatalog _catalog;
         private float _initialFallbackAttackInterval;
         private int _initialFallbackDamage;
         private float _initialFallbackRange;
@@ -137,6 +138,7 @@ namespace Survive.Waves
         {
             if (_running) return;
             _shelter = shelter;
+            _catalog = catalog;
             _shelterDefinition = catalog?.Shelter;
             if (_posts.Length == 0)
             {
@@ -149,6 +151,7 @@ namespace Survive.Waves
 
             foreach (var post in _posts)
             {
+                post.ConfigureAudio(catalog?.SfxMixerGroup);
                 string id = shelter.GetSlot(post.SlotId).DefenderId;
                 post.Assign(id, id == null ? null : catalog.DefenderPrefab(id));
             }
@@ -214,8 +217,10 @@ namespace Survive.Waves
             {
                 HeroDefinition hero = _shelterDefinition != null ? _shelterDefinition.FindHero(post.DefenderId) : null;
                 WeaponProfile profile = BuildPostWeapon(post.DefenderId, hero);
+                WeaponPresentation presentation = _catalog?.FindWeaponPresentation(profile.Id, profile.WeaponClass);
                 float transit = hero != null ? hero.TransitSecondsPerFloor : TacticalDefender.DefaultTransitSecondsPerFloor;
-                post.Begin(profile, transit, _muzzleFlashFrames, _muzzleFlashDuration);
+                post.ConfigureAudio(_catalog?.SfxMixerGroup);
+                post.Begin(profile, transit, _muzzleFlashFrames, _muzzleFlashDuration, presentation);
             }
             _spawned = 0;
             _waveElapsed = 0;
@@ -346,6 +351,8 @@ namespace Survive.Waves
             int index = ResolveShot(post, out var aim, out var hit);
             if (index < 0)
             {
+                if (post.Weapon.BurstRemaining > 0)
+                    post.CancelUnfiredBurstAudio();
                 post.Track(null);
                 post.Weapon.Tick(elapsed, 0f, null);
                 return;
@@ -357,6 +364,14 @@ namespace Survive.Waves
             float distance = Vector2.Distance(origin, aim);
             float steep = TargetingRules.IntervalMultiplier(
                 origin.x, origin.y, target, profile.SteepAngleDegrees, profile.SteepAngleIntervalMultiplier);
+
+            bool wasInBurst = post.Weapon.BurstRemaining > 0;
+            bool wasReloading = post.Weapon.IsReloading;
+            int effectiveDamage = profile.EffectiveDamage(distance);
+            int roundsToKill = Mathf.Max(1, (receiver.Health + effectiveDamage - 1) / effectiveDamage);
+            int roundsAvailable = profile.MagazineSize > 0 ? post.Weapon.AmmoRemaining : profile.BurstCount;
+            int plannedBurstRounds = Mathf.Clamp(Mathf.Min(roundsToKill, roundsAvailable), 1, profile.BurstCount);
+
             bool fired = post.Weapon.Tick(
                 elapsed,
                 distance,
@@ -368,7 +383,10 @@ namespace Survive.Waves
                 steep);
             post.Track(aim, fired);
             if (!fired) return;
-            post.PlayShot();
+
+            bool burstContinuing = post.Weapon.BurstRemaining > 0;
+            bool startedReload = !wasReloading && post.Weapon.IsReloading;
+            post.PlayShot(wasInBurst, plannedBurstRounds, burstContinuing, startedReload, profile.ReloadSeconds);
             if (receiver.Health > 0)
             {
                 if (profile.Knockback > 0f)

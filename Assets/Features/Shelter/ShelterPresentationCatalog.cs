@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Audio;
 
 namespace Survive.Shelter
 {
@@ -9,11 +10,14 @@ namespace Survive.Shelter
         [SerializeField] private ShelterDefinition _shelter;
         [SerializeField] private GameObject _shell;
         [SerializeField] private GameObject _fallbackDefender;
+        [SerializeField] private AudioMixerGroup _sfxMixerGroup;
         [SerializeField] private HeroEntry[] _heroes = Array.Empty<HeroEntry>();
         [SerializeField] private RoomEntry[] _rooms = Array.Empty<RoomEntry>();
+        [SerializeField] private WeaponPresentation[] _weapons = Array.Empty<WeaponPresentation>();
 
         public ShelterDefinition Shelter => _shelter;
         public GameObject Shell => _shell;
+        public AudioMixerGroup SfxMixerGroup => _sfxMixerGroup;
 
         public GameObject DefenderPrefab(string heroId) => HeroPrefab(heroId) ?? _fallbackDefender;
 
@@ -27,6 +31,25 @@ namespace Survive.Shelter
 
         public GameObject RoomInterior(string blueprintId) => FindRoom(blueprintId)?.Interior;
         public Sprite RoomIcon(string blueprintId) => FindRoom(blueprintId)?.Icon;
+
+        public WeaponPresentation FindWeaponPresentation(string weaponId, string weaponClass = null)
+        {
+            if (!string.IsNullOrEmpty(weaponId))
+            {
+                foreach (var entry in _weapons)
+                    if (entry?.Weapon != null && entry.Weapon.Id == weaponId)
+                        return entry;
+            }
+
+            if (!string.IsNullOrEmpty(weaponClass))
+            {
+                foreach (var entry in _weapons)
+                    if (entry?.Weapon != null && entry.Weapon.WeaponClass == weaponClass)
+                        return entry;
+            }
+
+            return null;
+        }
 
         private RoomEntry FindRoom(string blueprintId)
         {
