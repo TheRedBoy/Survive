@@ -89,6 +89,9 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             {
                 GameplaySettings.ZombiePassThrough = true;
                 WriteField(variant, "_id", "runner");
+                var runner = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Features/Enemies/Runner/Frames/Runner.png");
+                Assert.IsNotNull(runner);
+                WriteField(variant, "_model", runner);
                 WriteField(variant, "_health", 7);
                 WriteField(variant, "_moveSpeed", 4f);
                 var pair = new SpawnGroup();
@@ -107,6 +110,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                 WriteField(_combat, "_defenderEnabled", false);
                 Assert.That(_wave.TryStartWave(), Is.True);
                 WriteField(variant, "_health", 99);
+                WriteField(variant, "_model", null);
                 WriteField(variant, "_moveSpeed", 1f);
                 WriteField(pair, "_count", 1);
                 WriteField(tougher, "_healthOverride", 0);
@@ -121,10 +125,15 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                 Assert.That(Movement(Enemies[1]).MoveSpeed, Is.EqualTo(walker.MoveSpeed));
                 Assert.That(Health(Enemies[2]), Is.EqualTo(7));
                 Assert.That(Movement(Enemies[3]).MoveSpeed, Is.EqualTo(4f));
+                Sprite Model(int index) => Movement(Enemies[index]).GetComponent<Survive.Enemies.WalkerPresentation>().Visual.sprite;
+                Assert.AreSame(runner, Model(0));
+                Assert.AreNotSame(runner, Model(1));
+                Assert.AreSame(runner, Model(2));
 
                 // The fourth spawn shares the first one's anchor and can strike ahead of it.
                 yield return WaitFor(() => Movement(Enemies[3]).HasArrived, "The runner should pass the slow enemy.");
                 yield return null;
+                Assert.AreSame(runner, Model(3));
                 Assert.IsFalse(Movement(Enemies[0]).HasArrived);
                 Assert.That(Vector2.Distance(Movement(Enemies[3]).transform.position,
                     _combat.AttackSlots[0].position), Is.LessThan(.001f));

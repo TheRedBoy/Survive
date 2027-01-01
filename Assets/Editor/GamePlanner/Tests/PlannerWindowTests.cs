@@ -197,12 +197,25 @@ namespace Survive.Editor.Planner.Tests
                 window.DiscardChanges();
                 Assert.That(root.Q<IntegerField>().value, Is.EqualTo(initial));
                 Assert.IsFalse(window.hasUnsavedChanges);
+                var roster = root.Query<Button>(className: "planner-item").ToList().Select(b => b.tooltip).ToArray();
+                Assert.That(roster, Does.Contain("Infected Dog"));
+                foreach (var name in roster)
+                {
+                    var item = root.Query<Button>(className: "planner-item").ToList().Single(b => b.tooltip == name);
+                    using var click = NavigationSubmitEvent.GetPooled();
+                    click.target = item;
+                    item.SendEvent(click);
+                    Assert.AreEqual(name, root.Q(className: "zombie-details").Q<TextField>().value);
+                    var model = root.Q<Image>(className: "zombie-image").sprite;
+                    Assert.IsNotNull(model);
+                    if (name == "Infected Dog") Assert.AreEqual("InfectedDog", model.name);
+                }
                 var waves = root.Query<Button>().ToList().Single(b => b.text == "Waves");
                 using var submit = NavigationSubmitEvent.GetPooled();
                 submit.target = waves;
                 waves.SendEvent(submit);
                 Assert.IsNotNull(root.Q(className: "spawn-track"));
-                Assert.IsNotNull(root.Q<DropdownField>());
+                CollectionAssert.IsSubsetOf(roster, root.Q<DropdownField>().choices);
                 Assert.IsTrue(root.Query<Button>().ToList().Any(b => b.text == "Test Wave 01"));
             }
             finally

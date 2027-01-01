@@ -59,6 +59,7 @@ namespace Survive.Waves
         private int _attempt;
         private bool _running;
         private SpawnSchedule _schedule;
+        private Sprite[] _groupModels;
         private int _spawned;
         private double _waveElapsed;
 
@@ -182,9 +183,11 @@ namespace Survive.Waves
             if (error != null) throw new InvalidOperationException(error);
             var groups = _campaign.ForWave(waveNumber).Groups;
             var batches = new SpawnBatch[groups.Count];
+            _groupModels = new Sprite[groups.Count];
             for (int i = 0; i < groups.Count; i++)
             {
                 var group = groups[i];
+                _groupModels[i] = group.Enemy.Model;
                 int count = group.Count;
                 float interval = group.Interval;
                 int health = group.Health;
@@ -289,8 +292,8 @@ namespace Survive.Waves
             }
 
             _waveElapsed += elapsed;
-            while (_schedule.TryTakeDue(_waveElapsed, out var spawn))
-                Spawn(spawn);
+            while (_schedule.TryTakeDue(_waveElapsed, out var spawn, out int groupIndex))
+                Spawn(spawn, _groupModels[groupIndex]);
 
             // A kill callback can stop combat and start another attempt in this same frame.
             int attempt = _attempt;
@@ -488,7 +491,7 @@ namespace Survive.Waves
             Destroy(clone, enemy.Presentation.DeathDuration);
         }
 
-        private void Spawn(SpawnBatch spawn)
+        private void Spawn(SpawnBatch spawn, Sprite model)
         {
             int slot = _passThrough ? _spawned % _attackSlots.Length : FreeSlot();
             Vector3 position = _attackSlots[0].position;
@@ -503,7 +506,10 @@ namespace Survive.Waves
             var bar = _showHealthBars && _healthBarSprite
                 ? new EnemyHealthBar(movement.transform, _healthBarSprite, spawn.Health)
                 : null;
-            _enemies.Add(new Enemy(movement, spawn.Health, _enemyKillCoins, bar, slot));
+            var enemy = new Enemy(movement, spawn.Health, _enemyKillCoins, bar, slot);
+            if (model && enemy.Presentation)
+                enemy.Presentation.UseModel(model);
+            _enemies.Add(enemy);
             _spawned++;
         }
 

@@ -1,5 +1,17 @@
 # Survive project log
 
+## 2027-01-02 First zombie sheet in Game Planner
+
+- Imported nine sprites from ZombieSheet01 only. Survive → Game Planner → Zombies and Waves now show all ten choices. Walker retains its animation. Each other model uses procedural motion, melee strikes and death. Combat snapshots the sprite per spawn group. No wave changes or special abilities.
+- Preserved Runner, Brute and Spitter tuning. New editable defaults use Brute for Armored, Runner for Infected Dog, Spitter for Screamer, Crawler and Exploder, and EnemyDefinition defaults for Variant. Reviewed Logs/roster1.png.
+- Unity 2022.1.24f1 isolated Logs/RosterCheck passed 27/27 Edit Mode and 10/10 Play Mode, exit 0. Included panel selection, dropdown, mixed spawns and Walker combat. No Android device run. Excluded local Walker and Wave001 tuning. Commands from repo root follow.
+
+```powershell
+./Tests/Art/Test-ZombieRoster.ps1 # 9/9
+./Logs/RosterTest.ps1 EditMode Sheet1 'Survive.Editor.Planner.Tests;SpawnScheduleTests;ChapterAnimationTests'
+./Logs/RosterTest.ps1 PlayMode Sheet1 'MixedGroupsFreezeHealthSpeedAndCountAtStart;SuppliedFightArt_ShowsStrikeAfterArrivalAndKeepsDeathVisualOutOfCombat;WalkerPresentationTests;FirstWaveCombatRestartTests'
+```
+
 ## 2027-01-02 Linked Kaj barricade upgrades
 
 - Both Kaj scenes follow BarricadeTier01 through 05. Purchases cost 100, 150, 200 and 250 coins and each adds 25 max HP. Existing wire saves resume at level 2. A missing Next link leaves the button visible and disabled. [Adding a level](Docs/Design/Kaj-Preview.md#what-to-edit) needs no code. KajPresentation maps nodes to optional replacement sprites and cable anchors.

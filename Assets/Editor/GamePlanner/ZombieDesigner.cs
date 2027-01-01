@@ -27,13 +27,13 @@ namespace Survive.Editor.Planner
             profile.Add(portrait);
             var image = new Image
             {
-                image = AssetDatabase.LoadAssetAtPath<Texture2D>(
+                sprite = enemy.Model ? enemy.Model : AssetDatabase.LoadAssetAtPath<Sprite>(
                     "Assets/Features/Enemies/Walker/Frames/walker_walk_01.png"),
                 scaleMode = ScaleMode.ScaleToFit
             };
             image.AddToClassList("zombie-image");
             portrait.Add(image);
-            portrait.Add(Text("Walker model", "muted"));
+            portrait.Add(Text(enemy.Model ? enemy.Model.name : "Walker model", "muted"));
 
             var details = Box("zombie-details");
             profile.Add(details);

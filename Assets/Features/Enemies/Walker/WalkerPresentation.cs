@@ -68,6 +68,18 @@ namespace Survive.Enemies
             ShowFrame(_restSprite);
         }
 
+        // Single-pose enemies use the procedural walk, strike and death on this clone.
+        public void UseModel(Sprite model)
+        {
+            if (!model || !_visual)
+                return;
+
+            _animationSet = null;
+            _restSprite = _fallbackSprite = model;
+            _visual.flipX = true;
+            ShowFrame(model);
+        }
+
         public void PlayStrike()
         {
             if (_visualTransform == null || _dying || !_movement.HasArrived)

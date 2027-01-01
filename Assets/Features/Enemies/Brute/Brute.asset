@@ -16,3 +16,4 @@ MonoBehaviour:
   _displayName: Brute
   _health: 150
   _moveSpeed: 1.2
+  _model: {fileID: 21300000, guid: 030a46031437e831023a4aeaf5bc8d51, type: 3}

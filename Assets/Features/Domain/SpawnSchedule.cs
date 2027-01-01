@@ -44,7 +44,11 @@ namespace Survive.Waves
         }
 
         public bool TryTakeDue(double elapsed, out SpawnBatch spawn)
+            => TryTakeDue(elapsed, out spawn, out _);
+
+        public bool TryTakeDue(double elapsed, out SpawnBatch spawn, out int groupIndex)
         {
+            groupIndex = _next;
             spawn = default;
             if (_next < 0 || elapsed < _due) return false;
             spawn = _groups[_next];

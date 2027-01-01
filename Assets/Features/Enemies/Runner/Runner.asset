@@ -16,3 +16,4 @@ MonoBehaviour:
   _displayName: Runner
   _health: 25
   _moveSpeed: 4.5
+  _model: {fileID: 21300000, guid: c4cec15876d7ddf17ba99d60e1ce7fcb, type: 3}
