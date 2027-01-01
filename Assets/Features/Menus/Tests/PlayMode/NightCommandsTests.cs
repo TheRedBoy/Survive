@@ -79,6 +79,53 @@ namespace Survive.Menus.Tests
         }
 
         [UnityTest]
+        public IEnumerator WalkerHealthUsesSpawnHealthAndHidesOnTheLethalShot()
+        {
+            using var config = new SerializedObject(Combat);
+            config.FindProperty("_defenderEnabled").boolValue = false;
+            config.FindProperty("_defenderDamage").intValue = 10;
+            config.ApplyModifiedPropertiesWithoutUndo();
+            StartWave(1, 4, 37);
+            yield return null;
+
+            var walker = Combat.GetComponentInChildren<ZombieMovement>();
+            var bar = walker.transform.Find("Health bar");
+            Assert.IsTrue(bar.gameObject.activeInHierarchy);
+            var fill = bar.Find("Fill").GetComponent<SpriteRenderer>();
+            var trail = bar.Find("Damage").GetComponent<SpriteRenderer>();
+            var full = fill.bounds;
+            Assert.That(full.size.x, Is.InRange(.33f, .4f));
+            Assert.Greater(full.min.y, walker.transform.position.y + 1.11f);
+            Assert.IsFalse(trail.enabled);
+
+            config.Update();
+            config.FindProperty("_defenderEnabled").boolValue = true;
+            config.ApplyModifiedPropertiesWithoutUndo();
+            float deadline = Time.time + 8;
+            while (!trail.enabled)
+            {
+                Assert.Less(Time.time, deadline);
+                yield return null;
+            }
+            Assert.Greater(trail.bounds.size.x, fill.bounds.size.x);
+            while (trail.enabled || Combat.Posts[0].Weapon.BurstRemaining > 0)
+            {
+                Assert.Less(Time.time, deadline);
+                yield return null;
+            }
+            Assert.AreEqual(7f / 37, fill.bounds.size.x / full.size.x, .001f);
+            Assert.AreEqual(bar.position.x - full.extents.x, fill.bounds.min.x, .001f);
+            bool hiddenAtKill = false;
+            Combat.EnemyKilled += _ => hiddenAtKill = !bar.gameObject.activeInHierarchy;
+            while (Combat.LivingEnemyCount > 0)
+            {
+                Assert.Less(Time.time, deadline);
+                yield return null;
+            }
+            Assert.IsTrue(hiddenAtKill);
+        }
+
+        [UnityTest]
         public IEnumerator ClearAndBlockedShotsUseTheSameImpactAsCombat()
         {
             StartWave(4, 4.5f, 500);

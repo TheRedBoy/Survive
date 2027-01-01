@@ -3540,6 +3540,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _barricade: {fileID: 9003}
   _zombieTemplate: {fileID: 9004}
+  _healthBarSprite: {fileID: 21300000, guid: d6fb2bbbd75805246a218cb462e81e95, type: 3}
   _doorDistance: 5.1
   _attackSlots:
   - {fileID: 622291429}

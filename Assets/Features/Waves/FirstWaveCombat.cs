@@ -13,6 +13,7 @@ namespace Survive.Waves
     {
         [SerializeField] private BarricadeHealth _barricade;
         [SerializeField] private ZombieMovement _zombieTemplate;
+        [SerializeField] private Sprite _healthBarSprite;
         private DefenderPost[] _posts = Array.Empty<DefenderPost>();
         private ShelterState _shelter;
         private ShelterDefinition _shelterDefinition;
@@ -296,6 +297,7 @@ namespace Survive.Waves
             for (int i = 0; i < _enemies.Count; i++)
             {
                 Enemy enemy = _enemies[i];
+                enemy.HealthBar?.UpdateTrail();
                 if (!enemy.Movement.HasArrived || _queue.SlotIndex(i) < 0) continue;
                 enemy.AttackCooldown -= elapsed;
                 if (enemy.AttackCooldown > 0f) continue;
@@ -444,7 +446,10 @@ namespace Survive.Waves
             movement.Abilities = Abilities;
             movement.MoveSpeed = spawn.MoveSpeed;
             movement.gameObject.SetActive(true);
-            _enemies.Add(new Enemy(movement, spawn.Health, _enemyKillCoins));
+            var bar = _healthBarSprite
+                ? new EnemyHealthBar(movement.transform, _healthBarSprite, spawn.Health)
+                : null;
+            _enemies.Add(new Enemy(movement, spawn.Health, _enemyKillCoins, bar));
             _queue.Add();
             _spawned++;
         }
@@ -474,17 +479,19 @@ namespace Survive.Waves
             public readonly SpriteRenderer Visual;
             public readonly int BaseOrder;
             public readonly Action<int> ApplyDamage;
+            public readonly EnemyHealthBar HealthBar;
             public int KillCoins { get; }
             public int Health { get; private set; }
             public float AttackCooldown;
 
-            public Enemy(ZombieMovement movement, int health, int killCoins)
+            public Enemy(ZombieMovement movement, int health, int killCoins, EnemyHealthBar healthBar)
             {
                 Movement = movement;
                 Presentation = movement.GetComponent<WalkerPresentation>();
                 Visual = Presentation ? Presentation.Visual : null;
                 BaseOrder = Visual ? Visual.sortingOrder : 0;
                 Health = health;
+                HealthBar = healthBar;
                 KillCoins = killCoins;
                 ApplyDamage = TakeDamage;
             }
@@ -492,6 +499,7 @@ namespace Survive.Waves
             private void TakeDamage(int amount)
             {
                 Health -= amount;
+                HealthBar?.SetHealth(Health);
             }
         }
     }

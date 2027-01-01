@@ -1,5 +1,10 @@
 # Survive project log
 
+## 2027-01-01 Zombie health bars
+
+- FirstWaveCombat attaches a slim red meter above each live zombie using the existing ShelterBlockoutSquare sprite. It scales to spawn HP, briefly shows lost health in amber and disappears on lethal damage. The position matches the shared Walker art.
+- Unity 2022.1.24f1 isolated runner `./Logs/Step2.ps1 PlayMode 'WalkerHealthUsesSpawnHealthAndHidesOnTheLethalShot;FirstWaveCombatRestartTests;MixedGroupsFreezeHealthSpeedAndCountAtStart;SuppliedFightArt_ShowsStrikeAfterArrivalAndKeepsDeathVisualOutOfCombat;ClearAndBlockedShotsUseTheSameImpactAsCombat'` passed 8/8 (healthFinal, exit 0). Reviewed seven zombies approaching and attacking at 1280×720 and 1600×720 in Logs/HealthBars. Shortened bars to keep them distinct. No physical Android run. Local Walker and Wave001 edits excluded.
+
 ## 2027-01-01 Multi-wave nights and spawn timeline
 
 - Game Planner → Waves now groups ordered wave tabs under nights. Add or duplicate waves within the selected night. New nights start with one wave. Test Wave isolates a wave and Test night plays the full sequence with temporary progress. The saved progress number and shelter unlock thresholds now refer to nights. Existing content remains two single-wave nights.
