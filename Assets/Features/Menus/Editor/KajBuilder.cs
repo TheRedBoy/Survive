@@ -103,7 +103,7 @@ namespace Survive.Menus.Editor
             importer.alphaIsTransparency = true;
             importer.filterMode = FilterMode.Bilinear;
             importer.maxTextureSize = 2048;
-            importer.spritePixelsToUnits = 75f;
+            importer.spritePixelsPerUnit = 75f;
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
             settings.spriteAlignment = (int)SpriteAlignment.Custom;

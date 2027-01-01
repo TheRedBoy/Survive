@@ -1,5 +1,10 @@
 # Survive project log
 
+## 2027-01-02 Kaj backdrop import warnings
+
+- Replaced the obsolete texture importer property in KajBuilder and ShelterBackdropTests with spritePixelsPerUnit. Day and night backdrops use 75 pixels per unit.
+- Unity 2022.1.24f1 in Logs/RosterCheck passed 5/5 Edit Mode tests with exit 0 and no CS0618 warnings. Ran `./Logs/RosterTest.ps1 EditMode BackdropPpu ShelterBackdropTests`.
+
 ## 2027-01-02 First zombie sheet in Game Planner
 
 - Imported nine sprites from ZombieSheet01 only. Survive → Game Planner → Zombies and Waves now show all ten choices. Walker retains its animation. Each other model uses procedural motion, melee strikes and death. Combat snapshots the sprite per spawn group. No wave changes or special abilities.

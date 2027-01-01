@@ -22,7 +22,7 @@ namespace Survive.Shelter.Tests
             Assert.That(importer.spriteImportMode, Is.EqualTo(SpriteImportMode.Single), path);
             Assert.That(importer.mipmapEnabled, Is.False, path);
             Assert.That(importer.isReadable, Is.False, path);
-            Assert.That(importer.spritePixelsToUnits, Is.EqualTo(75f).Within(0.01f), path);
+            Assert.That(importer.spritePixelsPerUnit, Is.EqualTo(75f).Within(0.01f), path);
 
             var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
             Assert.That(sprite, Is.Not.Null, path);
