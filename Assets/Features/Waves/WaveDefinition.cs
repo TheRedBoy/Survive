@@ -9,12 +9,18 @@ namespace Survive.Waves
     public sealed class SpawnGroup
     {
         [SerializeField] private EnemyDefinition _enemy;
+        [SerializeField, Min(0), Tooltip("Zero uses the enemy's default health.")]
+        private int _healthOverride;
+        [SerializeField, Min(0), Tooltip("World units per second. Zero uses the enemy's default speed.")]
+        private float _speedOverride;
         [SerializeField, Min(1)] private int _count = 1;
         [SerializeField, Min(0), Tooltip("Seconds after the wave begins.")] private float _start;
         [SerializeField, Min(0), Tooltip("Seconds between spawns. Zero spawns the group together.")]
         private float _interval = 1.4f;
 
         public EnemyDefinition Enemy => _enemy;
+        public int Health => _healthOverride == 0 ? Enemy.Health : _healthOverride;
+        public float MoveSpeed => _speedOverride == 0 ? Enemy.MoveSpeed : _speedOverride;
         public int Count => _count;
         public float Start => _start;
         public float Interval => _interval;
@@ -23,6 +29,9 @@ namespace Survive.Waves
         public string ValidationError()
         {
             if (!_enemy) return "Select an enemy.";
+            if (_healthOverride < 0) return "Health override must be nonnegative.";
+            if (_speedOverride < 0 || float.IsNaN(_speedOverride) || float.IsInfinity(_speedOverride))
+                return "Speed override must be finite and nonnegative.";
             if (_count <= 0) return "Count must be positive.";
             if (_start < 0 || _interval < 0 || float.IsNaN(End) || float.IsInfinity(End))
                 return "Spawn times must be finite and nonnegative.";

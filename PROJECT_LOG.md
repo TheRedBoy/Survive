@@ -1,5 +1,12 @@
 # Survive project log
 
+## 2027-01-01 Multi-wave nights and spawn timeline
+
+- Game Planner → Waves now groups ordered wave tabs under nights. Add or duplicate waves within the selected night. New nights start with one wave. Test Wave isolates a wave and Test night plays the full sequence with temporary progress. The saved progress number and shelter unlock thresholds now refer to nights. Existing content remains two single-wave nights.
+- Select a timeline block to edit enemy, count, start, interval and optional health and speed. Zero in either stat inherits the type default. Runner (25 HP, 4.5 u/s), Brute (150, 1.2) and Spitter (55, 1.8) are editable stat presets sharing Walker presentation and melee attacks. Reviewed the requested 17-enemy example in Logs/NightTimeline.png without changing live spawns.
+- Waves continue after three seconds when all enemies are dead. Barricade damage, generator, abilities and posts carry through. Kill rewards persist. Clear bonus, unlocks and management follow the last wave. Retry starts the night again.
+- Unity 2022.1.24f1 isolated Logs/PlannerCheck -batchmode -runTests -testPlatform EditMode passed 349/349. PlayMode passed 108/109 before correcting the intermission test's ability cost to fit its starting charge. Focused PlayMode rerun passed 4/4 including the corrected test. Unity menu → Test night reached Wave 2 automatically and restored Edit Mode (nightUI2.log, exit 0). Rechecked against fb492f4 with Unity -runTests in Logs/PlannerCheck. All 352 Edit Mode tests and 8 focused Play Mode tests passed (nightMerged, exit 0). Local Walker and Wave001 edits are excluded. No physical device run.
+
 ## 2027-01-01 Weapon audio, burst sync and Row-6 shotgun muzzle fire
 
 - Imported 12 mastered mono weapon SFX WAVs under `Assets/Features/Weapons/AssaultRifle/Audio/` (`arash_ak_shot_01`, `arash_ak_shot_02_burst3`, `arash_ak_shot_03`, `arash_ak_shot_tail`, `arash_ak_mag_click`, `arash_ak_bolt_rack`) and `Assets/Features/Weapons/PumpShotgun/Audio/` (`rahman_shotgun_fire_01..02`, `rahman_shotgun_pump_01..02`, `rahman_shotgun_shell_load_01..02`) configured as mono `DecompressOnLoad` PCM with `m_Normalize: 0` to preserve mastered relative foley headroom.

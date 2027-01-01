@@ -74,6 +74,44 @@ namespace Survive.Editor.Planner.Tests
         }
 
         [Test]
+        public void AddAndDuplicateStayInSelectedNightAndNewNightStartsWithOneWave()
+        {
+            var window = ScriptableObject.CreateInstance<GamePlannerWindow>();
+            try
+            {
+                window.ShowUtility();
+                var root = window.rootVisualElement;
+                if (root.childCount == 0) window.CreateGUI();
+                Press("Waves");
+                int nights = root.Query(className: "planner-item").ToList().Count;
+                int waves = root.Query(className: "wave-tab").ToList().Count;
+                Press("+ New wave");
+                Assert.AreEqual(waves + 1, root.Query(className: "wave-tab").ToList().Count);
+                Press("Duplicate");
+                Assert.AreEqual(waves + 2, root.Query(className: "wave-tab").ToList().Count);
+                Assert.IsTrue(root.Q<Button>(className: "night-test").enabledSelf);
+                Press("+  New night");
+                Assert.AreEqual(nights + 1, root.Query(className: "planner-item").ToList().Count);
+                Assert.AreEqual(1, root.Query(className: "wave-tab").ToList().Count);
+                window.DiscardChanges();
+                Assert.AreEqual(nights, root.Query(className: "planner-item").ToList().Count);
+
+                void Press(string title)
+                {
+                    var button = root.Query<Button>().ToList().Single(b => b.text == title);
+                    using var submit = NavigationSubmitEvent.GetPooled();
+                    submit.target = button;
+                    button.SendEvent(submit);
+                }
+            }
+            finally
+            {
+                if (window.hasUnsavedChanges) window.DiscardChanges();
+                window.Close();
+            }
+        }
+
+        [Test]
         public void WindowEditsZombieThenPreviewsDraftWaveAndReverts()
         {
             var window = ScriptableObject.CreateInstance<GamePlannerWindow>();

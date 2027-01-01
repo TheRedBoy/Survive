@@ -51,7 +51,7 @@ namespace Survive.Editor.Planner
             if (!campaign) return;
             foreach (var enemy in AssetDatabase.FindAssets("t:EnemyDefinition", new[] { enemyFolder })
                          .Select(id => AssetDatabase.LoadAssetAtPath<EnemyDefinition>(AssetDatabase.GUIDToAssetPath(id)))
-                         .Where(e => e).OrderBy(e => e.DisplayName))
+                         .Where(e => e).OrderByDescending(e => e.Id == "walker").ThenBy(e => e.DisplayName))
                 Copy(enemy);
             foreach (var wave in campaign.Waves.Where(w => w).Distinct())
             {

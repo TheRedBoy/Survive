@@ -64,6 +64,8 @@ namespace Survive.Waves
         public float Range => _defenderRange;
         public float PostRange(int floor) => (uint)floor < _posts.Length ? _posts[floor].Range(_defenderRange) : _defenderRange;
         public BarricadeHealth Barricade => _barricade;
+        public WaveCampaign Campaign => _campaign;
+        public bool ContinueAfterClear { get; set; }
         public bool SpawningFinished => _schedule != null && _spawned >= _schedule.Total;
         public int LivingEnemyCount => _enemies.Count;
 
@@ -171,6 +173,8 @@ namespace Survive.Waves
 
         private SpawnSchedule CreateSchedule(int waveNumber)
         {
+            string error = WaveValidationError(waveNumber);
+            if (error != null) throw new InvalidOperationException(error);
             var groups = _campaign.ForWave(waveNumber).Groups;
             var batches = new SpawnBatch[groups.Count];
             for (int i = 0; i < groups.Count; i++)
@@ -178,7 +182,7 @@ namespace Survive.Waves
                 var group = groups[i];
                 int count = group.Count;
                 float interval = group.Interval;
-                int health = group.Enemy.Health;
+                int health = group.Health;
 #if UNITY_EDITOR
                 if (groups.Count == 1)
                 {
@@ -188,9 +192,19 @@ namespace Survive.Waves
                     if (_enemyHealth > 0) health = _enemyHealth;
                 }
 #endif
-                batches[i] = new SpawnBatch(count, group.Start, interval, health, group.Enemy.MoveSpeed);
+                batches[i] = new SpawnBatch(count, group.Start, interval, health, group.MoveSpeed);
             }
             return new SpawnSchedule(batches);
+        }
+
+        public void ContinueWave(int waveNumber)
+        {
+            if (!_running || !SpawningFinished || LivingEnemyCount != 0)
+                throw new InvalidOperationException("Only a cleared wave in an active night can continue.");
+
+            _schedule = CreateSchedule(waveNumber);
+            _spawned = 0;
+            _waveElapsed = 0;
         }
 
         public void BeginWave(int waveNumber)
@@ -200,8 +214,6 @@ namespace Survive.Waves
                 return;
             }
 
-            string error = WaveValidationError(waveNumber);
-            if (error != null) throw new InvalidOperationException(error);
             _schedule = CreateSchedule(waveNumber);
             foreach (GameObject clone in _dyingClones)
             {
@@ -399,7 +411,7 @@ namespace Survive.Waves
                 if (other.ManualTargetId == receiver.Movement.GetInstanceID()) other.Fighter.ClearLock();
             _queue.RemoveAt(hit.HitReceiver);
             ShowEnemyDeath(receiver);
-            if (SpawningFinished && _enemies.Count == 0)
+            if (!ContinueAfterClear && SpawningFinished && _enemies.Count == 0)
                 Stop();
             else
             {

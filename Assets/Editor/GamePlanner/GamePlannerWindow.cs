@@ -24,10 +24,11 @@ namespace Survive.Editor.Planner
         private WaveCampaign _campaign => _draft.Campaign;
         private List<EnemyDefinition> _enemies => _draft.Enemies;
         private int Index => _campaign.Waves.ToList().IndexOf(_wave);
+        private (int Night, int Wave, int Count) Selection => _campaign.Position(Index + 1);
         private ScrollView _list;
         private ToolbarSearchField _search;
         private Label _status;
-        private Button _save, _test, _revert;
+        private Button _save, _test, _revert, _nightTest;
         private float _scroll;
 
         [MenuItem("Survive/Game Planner")]
@@ -141,8 +142,8 @@ namespace Survive.Editor.Planner
             header.Add(_status);
             header.Add(_revert = Button("Reload", Revert));
             header.Add(_save = Button("Save", SaveChanges));
-            header.Add(_test = Button($"Test Wave {Index + 1:00}", TestWave, "primary"));
-            _test.tooltip = "Start the selected wave with temporary progress. Stop Play Mode to return.";
+            header.Add(_test = Button($"Test Wave {Selection.Wave:00}", () => TestWave(false), "primary"));
+            _test.tooltip = $"Start only Night {Selection.Night}, Wave {Selection.Wave} with temporary progress.";
 
             var split = Box("row");
             split.AddToClassList("planner-split");
@@ -152,14 +153,14 @@ namespace Survive.Editor.Planner
             side.Add(Text("DESIGN", "caption"));
             AddTab("Zombies", false);
             AddTab("Waves", true);
-            side.Add(Text(_waves ? "CAMPAIGN" : "ZOMBIE TYPES", "caption"));
-            _search = new ToolbarSearchField { tooltip = _waves ? "Find a wave by number" : "Find a zombie by name" };
+            side.Add(Text(_waves ? "NIGHTS" : "ZOMBIE TYPES", "caption"));
+            _search = new ToolbarSearchField { tooltip = _waves ? "Find a night by number" : "Find a zombie by name" };
             _search.RegisterValueChangedCallback(_ => Populate());
             side.Add(_search);
             side.Add(_list = new ScrollView());
-            side.Add(Button(_waves ? "+  New wave" : "+  New zombie", () =>
+            side.Add(Button(_waves ? "+  New night" : "+  New zombie", () =>
             {
-                if (_waves) AddWave(false);
+                if (_waves) AddWave(false, true);
                 else AddZombie();
             }));
 
@@ -178,7 +179,9 @@ namespace Survive.Editor.Planner
             scroll.verticalScroller.valueChanged += y => _scroll = y;
             float offset = _scroll;
             scroll.schedule.Execute(() => scroll.verticalScroller.value = offset);
-            body.Add(Text(_waves ? "WAVE DESIGNER" : "ZOMBIE DESIGNER", "eyebrow"));
+            _nightTest = null;
+            string total = Selection.Count == 1 ? "1 WAVE" : $"{Selection.Count} WAVES";
+            body.Add(Text(_waves ? $"NIGHT {Selection.Night:00}    /    {total}" : "ZOMBIE DESIGNER", "eyebrow"));
             if (_waves)
             {
                 if (_wave) WaveActions(body);
@@ -203,11 +206,13 @@ namespace Survive.Editor.Planner
             _list.Clear();
             if (_waves)
             {
-                for (int i = 0; i < _campaign.Waves.Count; i++)
+                int current = Selection.Night;
+                for (int i = 1; i <= _campaign.NightCount; i++)
                 {
-                    var wave = _campaign.Waves[i];
-                    string info = wave ? wave.Groups.Sum(g => (long)g.Count) + " total" : "Missing";
-                    Item($"Wave {i + 1:00}", info, wave == _wave, () => SelectWave(wave));
+                    int night = i;
+                    int count = _campaign.CountForNight(i);
+                    Item($"Night {i:00}", count == 1 ? "1 wave" : $"{count} waves", i == current,
+                        () => SelectWave(_campaign.ForWave(_campaign.FirstWaveOfNight(night))));
                 }
             }
             else foreach (var enemy in _enemies)
@@ -241,6 +246,7 @@ namespace Survive.Editor.Planner
             _status.EnableInClassList("warning", error != null || hasUnsavedChanges);
             _save.SetEnabled(!playing && error == null && hasUnsavedChanges);
             _test.SetEnabled(!playing && error == null && _wave);
+            _nightTest?.SetEnabled(_test.enabledSelf);
             _revert.text = hasUnsavedChanges ? "Revert" : "Reload";
             _revert.SetEnabled(!playing);
         }
@@ -255,14 +261,33 @@ namespace Survive.Editor.Planner
 
         private void WaveActions(VisualElement body)
         {
+            var (night, local, count) = Selection;
+            int first = _campaign.FirstWaveOfNight(night);
+            var tabs = Box("row");
+            tabs.AddToClassList("wave-tabs");
+            body.Add(tabs);
+            for (int i = 1; i <= count; i++)
+            {
+                var wave = _campaign.ForWave(first + i - 1);
+                var tab = Button($"Wave {i:00}", () => SelectWave(wave), "wave-tab");
+                tab.EnableInClassList("selected", i == local);
+                tabs.Add(tab);
+            }
+            tabs.Add(Button("+ New wave", () => AddWave(false), "new-wave"));
+
             var line = Box("row");
             line.AddToClassList("wave-actions");
             body.Add(line);
-            line.Add(Text($"Wave {Index + 1:00}", "wave-name"));
-            AddAction(Button("Earlier", () => Move(-1)), Index > 0);
-            AddAction(Button("Later", () => Move(1)), Index + 1 < _campaign.Waves.Count);
+            line.Add(Text($"Wave {local:00}", "wave-name"));
+            AddAction(Button("Earlier", () => Move(-1)), local > 1);
+            AddAction(Button("Later", () => Move(1)), local < count);
             line.Add(Button("Duplicate", () => AddWave(true)));
-            AddAction(Button("Remove", RemoveWave), _campaign.Waves.Count > 1);
+            AddAction(Button(count > 1 ? "Remove" : "Remove night", RemoveWave),
+                count > 1 || _campaign.NightCount > 1);
+            var test = Button("Test night", () => TestWave(true), "night-test");
+            test.tooltip = $"Run all {count} waves from the beginning of Night {night} with temporary progress.";
+            line.Add(test);
+            _nightTest = test;
 
             void AddAction(Button action, bool enabled) { action.SetEnabled(enabled); line.Add(action); }
 
@@ -273,21 +298,40 @@ namespace Survive.Editor.Planner
             }
         }
 
+        // Change membership and the ordered wave references in the same undo operation.
+        private SerializedProperty NightCounts(SerializedObject data)
+        {
+            var counts = data.FindProperty("_nightWaveCounts");
+            if (counts.arraySize == 0)
+            {
+                counts.arraySize = _campaign.Waves.Count;
+                for (int i = 0; i < counts.arraySize; i++) counts.GetArrayElementAtIndex(i).intValue = 1;
+            }
+            return counts;
+        }
+
         private void RemoveWave()
         {
+            var (night, local, count) = Selection;
             int index = Index;
-            if (!EditorUtility.DisplayDialog("Remove wave?", $"Remove Wave {index + 1:00} from this campaign? Later waves move up. Existing asset files are kept.", "Remove", "Cancel")) return;
+            string target = count == 1 ? $"Night {night:00}" : $"Wave {local:00} from Night {night:00}";
+            if (!EditorUtility.DisplayDialog("Remove from campaign?", $"Remove {target}? Later entries move up. Existing asset files are kept.", "Remove", "Cancel")) return;
             Edit(_campaign, "Remove wave", data =>
             {
+                var counts = NightCounts(data);
+                if (count == 1) counts.DeleteArrayElementAtIndex(night - 1);
+                else counts.GetArrayElementAtIndex(night - 1).intValue--;
                 var waves = data.FindProperty("_waves");
                 waves.GetArrayElementAtIndex(index).objectReferenceValue = null;
                 waves.DeleteArrayElementAtIndex(index);
             });
-            SelectWave(_campaign.ForWave(index + 1));
+            SelectWave(_campaign.ForWave(count > 1 && local == count ? index : index + 1));
         }
 
-        private void AddWave(bool duplicate)
+        private void AddWave(bool duplicate, bool newNight = false)
         {
+            var (night, local, count) = Selection;
+            int insert = newNight ? _campaign.Waves.Count : Index + 1 + (duplicate ? 0 : count - local);
             var wave = _draft.Add<WaveDefinition>(duplicate ? _wave : null);
             if (!duplicate)
             {
@@ -295,12 +339,19 @@ namespace Survive.Editor.Planner
                 AppendGroup(settings, _enemies.FirstOrDefault());
                 settings.ApplyModifiedPropertiesWithoutUndo();
             }
-            Edit(_campaign, "Add wave", data =>
+            Edit(_campaign, newNight ? "Add night" : "Add wave", data =>
             {
+                var counts = NightCounts(data);
+                if (newNight)
+                {
+                    int lastNight = counts.arraySize++;
+                    counts.GetArrayElementAtIndex(lastNight).intValue = 1;
+                }
+                else counts.GetArrayElementAtIndex(night - 1).intValue++;
                 var waves = data.FindProperty("_waves");
                 int last = waves.arraySize++;
                 waves.GetArrayElementAtIndex(last).objectReferenceValue = wave;
-                if (duplicate && Index + 1 < last) waves.MoveArrayElement(last, Index + 1);
+                if (insert < last) waves.MoveArrayElement(last, insert);
             });
             SelectWave(wave);
         }
@@ -349,7 +400,7 @@ namespace Survive.Editor.Planner
             UpdateStatus();
         }
 
-        private void TestWave()
+        private void TestWave(bool entireNight)
         {
             if (ExternalChanges()) return;
             if (hasUnsavedChanges)
@@ -358,7 +409,7 @@ namespace Survive.Editor.Planner
                 SaveChanges();
                 if (hasUnsavedChanges) return;
             }
-            PlannerPreview.Launch(Index + 1);
+            PlannerPreview.Launch(entireNight ? _campaign.FirstWaveOfNight(Selection.Night) : Index + 1, entireNight);
         }
 
         private bool ExternalChanges()

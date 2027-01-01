@@ -110,7 +110,7 @@ namespace Survive.Menus.Tests
                 Assert.AreEqual(KajDesk.Fa($"{room.Definition.ClearCost} سکه"), desk.Rows[0].Detail.text);
                 Assert.IsFalse(desk.Rows[0].Button.IsInteractable());
                 if (room.Definition.UnlockWave > desk.Game.CurrentWave)
-                    Assert.AreEqual(KajDesk.Fa($"موج {room.Definition.UnlockWave}"), desk.Rows[1].Detail.text);
+                    Assert.AreEqual(KajDesk.Fa($"شب {room.Definition.UnlockWave}"), desk.Rows[1].Detail.text);
             }
             Tap(desk.Preview);
             Assert.IsFalse(desk.Markers.activeInHierarchy);

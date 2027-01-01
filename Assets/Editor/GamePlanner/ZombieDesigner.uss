@@ -60,7 +60,7 @@
     -unity-text-align: middle-left;
 }
 .zombie-index {
-    width: 100px;
+    width: 158px;
     color: #e4ecf7;
     -unity-font-style: bold;
 }

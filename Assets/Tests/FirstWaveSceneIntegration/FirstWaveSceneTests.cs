@@ -77,9 +77,9 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         [UnityTest]
         public IEnumerator MixedGroupsFreezeHealthSpeedAndCountAtStart()
         {
-            var authored = ReadField<WaveCampaign>(_combat, "_campaign");
+            var authored = _combat.Campaign;
             Assert.That(authored.ValidationError(), Is.Null);
-            Assert.That(authored.ForWave(999), Is.SameAs(authored.ForWave(2)));
+            Assert.That(authored.ForWave(int.MaxValue), Is.SameAs(authored.Waves.Last()));
             var campaign = ScriptableObject.CreateInstance<WaveCampaign>();
             var wave = ScriptableObject.CreateInstance<WaveDefinition>();
             var walker = authored.ForWave(1).Groups[0].Enemy;
@@ -95,7 +95,11 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                 WriteField(pair, "_interval", 0f);
                 var single = new SpawnGroup();
                 WriteField(single, "_enemy", walker);
-                WriteField(wave, "_groups", new[] { pair, single });
+                var tougher = new SpawnGroup();
+                WriteField(tougher, "_enemy", variant);
+                WriteField(tougher, "_healthOverride", 60);
+                WriteField(tougher, "_speedOverride", 1.5f);
+                WriteField(wave, "_groups", new[] { pair, single, tougher });
                 WriteField(campaign, "_waves", new[] { wave });
                 WriteField(_combat, "_campaign", campaign);
                 WriteField(_combat, "_defenderEnabled", false);
@@ -103,13 +107,18 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                 WriteField(variant, "_health", 99);
                 WriteField(variant, "_moveSpeed", 1f);
                 WriteField(pair, "_count", 1);
+                WriteField(tougher, "_healthOverride", 0);
+                WriteField(tougher, "_speedOverride", 0f);
                 yield return WaitFor(() => Enemies.Count > 0, "Spawn the opening groups.");
                 Assert.That(_combat.SpawningFinished, Is.True);
-                Assert.That(Enemies.Count, Is.EqualTo(3));
+                Assert.That(Enemies.Count, Is.EqualTo(4));
+                Assert.Throws<InvalidOperationException>(() => _combat.ContinueWave(1));
                 Assert.That(Health(Enemies[0]), Is.EqualTo(7));
                 Assert.That(Movement(Enemies[1]).MoveSpeed, Is.EqualTo(4f));
-                Assert.That(Health(Enemies[2]), Is.EqualTo(40));
-                Assert.That(Movement(Enemies[2]).MoveSpeed, Is.EqualTo(2.3f));
+                Assert.That(Health(Enemies[2]), Is.EqualTo(walker.Health));
+                Assert.That(Movement(Enemies[2]).MoveSpeed, Is.EqualTo(walker.MoveSpeed));
+                Assert.That(Health(Enemies[3]), Is.EqualTo(60));
+                Assert.That(Movement(Enemies[3]).MoveSpeed, Is.EqualTo(1.5f));
             }
             finally
             {
@@ -117,6 +126,32 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                 UnityEngine.Object.Destroy(campaign);
                 UnityEngine.Object.Destroy(wave);
                 UnityEngine.Object.Destroy(variant);
+            }
+        }
+
+        [Test]
+        public void ContinuingRequiresAnActiveNightWithAllSpawnsCleared()
+        {
+            Assert.Throws<InvalidOperationException>(() => _combat.ContinueWave(1));
+            WriteField(_combat, "_defenderEnabled", false);
+            Assert.That(_wave.TryStartWave(), Is.True);
+            Assert.That(_combat.SpawningFinished, Is.False);
+            Assert.Throws<InvalidOperationException>(() => _combat.ContinueWave(1));
+        }
+
+        [Test]
+        public void SpawnGroupRejectsNegativeOrNonfiniteOverrides()
+        {
+            var group = new SpawnGroup();
+            WriteField(group, "_enemy", _combat.Campaign.ForWave(1).Groups[0].Enemy);
+            Assert.That(group.ValidationError(), Is.Null);
+            WriteField(group, "_healthOverride", -1);
+            Assert.That(group.ValidationError(), Does.Contain("Health"));
+            WriteField(group, "_healthOverride", 0);
+            foreach (float speed in new[] { -1f, float.NaN, float.PositiveInfinity, float.NegativeInfinity })
+            {
+                WriteField(group, "_speedOverride", speed);
+                Assert.That(group.ValidationError(), Does.Contain("Speed"));
             }
         }
 
@@ -135,6 +170,42 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             Assert.AreEqual(ProgressLoadStatus.Loaded, store.Load(out var snapshot));
             Assert.AreEqual(coins, snapshot.WalletBalance);
             Assert.AreEqual(wave, snapshot.CurrentWave);
+        }
+
+        [UnityTest]
+        public IEnumerator NightContinuesAfterBreakWithoutResettingDamageOrOpeningManagement()
+        {
+            var original = _combat.Campaign;
+            var night = UnityEngine.Object.Instantiate(original);
+            try
+            {
+                WriteField(night, "_waves", new[] { original.ForWave(1), original.ForWave(2) });
+                WriteField(night, "_nightWaveCounts", new[] { 2 });
+                WriteField(_combat, "_campaign", night);
+                WriteField(_combat, "_waveTwoEnemyCount", 1);
+                WriteField(_wave, "_waveBreakSeconds", 0.75f);
+                WriteField(_wave, "_spotlightCost", 10);
+                PrepareFastKill(1);
+                Barricade.TakeDamage(7);
+                yield return WaitFor(() => _wave.BreakSeconds > 0, "No intermission after the first group.");
+                Assert.AreEqual(WaveState.Active, State);
+                Assert.AreEqual(1, _wave.CurrentNight);
+                Assert.AreEqual(20, Balance);
+                Assert.IsFalse(_wave.CanStartWave);
+                Assert.IsFalse(_wave.TryClearSlot("front-2"));
+                Assert.IsTrue(_wave.TrySpotlight(2f));
+                yield return WaitFor(() => _wave.WaveInNight == 2, "Second wave did not launch automatically.");
+                Assert.AreEqual(0, _wave.BreakSeconds);
+                Assert.Greater(_wave.SpotlightRemaining, 0);
+                Assert.AreEqual(Barricade.MaxHealth - 7, Barricade.CurrentHealth);
+                yield return WaitFor(() => State == WaveState.Victory, "Night did not finish.");
+                AssertPersisted(65, 2);
+            }
+            finally
+            {
+                WriteField(_combat, "_campaign", original);
+                UnityEngine.Object.Destroy(night);
+            }
         }
 
         [UnityTest]

@@ -32,6 +32,11 @@
 .planner-body .unity-base-field__input { background-color: #141a21; color: #f0f5fb; border-color: #3b4655; border-radius: 4px; padding: 3px 6px; min-height: 26px; }
 .planner-body .unity-base-field__input:focus { border-color: #55dcc0; }
 .wave-actions { margin-bottom: 16px; }
+.wave-tabs { flex-wrap: wrap; margin: 0 0 13px -3px; }
+.planner .wave-tab, .planner .new-wave { margin-bottom: 4px; }
+.planner .new-wave { color: #55dcc0; background-color: #1b2c31; }
+.planner .night-test { background-color: #203d3d; color: #70ebd1; border-width: 1px; border-color: #397568; }
+.planner .night-test:hover, .planner .new-wave:hover { background-color: #29534f; }
 .wave-name { font-size: 23px; -unity-font-style: bold; flex-grow: 1; }
 .planner .spawn-actions Button { padding: 0 5px; margin: 0 1px; height: 26px; font-size: 11px; }
 .planner .zombie-wave { height: 38px; margin-top: 10px; }

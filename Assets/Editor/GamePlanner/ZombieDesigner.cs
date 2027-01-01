@@ -85,7 +85,8 @@ namespace Survive.Editor.Planner
                     total += count;
                     var link = Button("", () => SelectWave(wave), "btn");
                     link.AddToClassList("zombie-wave");
-                    link.Add(Text($"Wave {i + 1:00}", "zombie-index"));
+                    var position = _campaign.Position(i + 1);
+                    link.Add(Text($"Night {position.Night:00}   /   Wave {position.Wave:00}", "zombie-index"));
                     link.Add(Text($"{groups} {(groups == 1 ? "group" : "groups")}", "muted"));
                     link.Add(Text($"{count} {(count == 1 ? "spawn" : "spawns")}    >", "zombie-count"));
                     usage.Add(link);

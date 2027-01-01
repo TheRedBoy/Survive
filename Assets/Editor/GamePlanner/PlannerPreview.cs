@@ -24,13 +24,14 @@ namespace Survive.Editor.Planner
             };
         }
 
-        internal static void Launch(int number)
+        internal static void Launch(int number, bool entireNight)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode || number < 1) return;
             var scene = AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
             if (!scene) throw new BuildFailedException("ShelterDefense scene missing.");
             SessionState.SetString(Previous, AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene) ?? "");
             SessionState.SetInt(FirstWaveController.PlannerWaveKey, number);
+            SessionState.SetBool(FirstWaveController.PlannerNightKey, entireNight);
             EditorSceneManager.playModeStartScene = scene;
             EditorApplication.EnterPlaymode();
         }
@@ -39,6 +40,7 @@ namespace Survive.Editor.Planner
         {
             if (SessionState.GetInt(FirstWaveController.PlannerWaveKey, 0) == 0) return;
             SessionState.EraseInt(FirstWaveController.PlannerWaveKey);
+            SessionState.EraseBool(FirstWaveController.PlannerNightKey);
             string path = SessionState.GetString(Previous, "");
             EditorSceneManager.playModeStartScene = string.IsNullOrEmpty(path) ? null :
                 AssetDatabase.LoadAssetAtPath<SceneAsset>(path);

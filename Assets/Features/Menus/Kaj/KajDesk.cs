@@ -61,6 +61,7 @@ namespace Survive.Menus
         private bool _preview;
         private bool _saveFailed;
         private WaveState _state;
+        private int _shownWave, _shownBreak;
         private int _coins = -1, _health = -1, _power = -1;
         private int _repairSeconds = -1, _spotlightSeconds = -1;
         private ShelterRoomSlotState Slot => Game.Shelter.Slots[_floor];
@@ -140,6 +141,14 @@ namespace Survive.Menus
                 Coins.text = Fa($"{_coins} سکه");
             }
             if (!Fighting) return;
+            if (_shownWave != Game.WaveInNight || _shownBreak != Game.BreakSeconds)
+            {
+                _shownWave = Game.WaveInNight;
+                _shownBreak = Game.BreakSeconds;
+                Phase.text = Fa(_saveFailed ? "خطا در ذخیره" : _shownBreak > 0
+                    ? $"موج بعدی در {_shownBreak}"
+                    : $"شب {Game.CurrentNight}  /  موج {_shownWave} از {Game.WavesTonight}");
+            }
             if (_health != Game.CurrentHealth)
             {
                 _health = Game.CurrentHealth;
@@ -250,7 +259,8 @@ namespace Survive.Menus
             Framing.SetNight(Fighting);
             string status = Fighting ? "دفاع" : _preview ? "برد تیر" : _state == WaveState.Victory ? "پیروزی" :
                 _state == WaveState.Defeat ? "شکست" : "روز";
-            Phase.text = Fa(_saveFailed ? "خطا در ذخیره" : $"{status}  /  موج {Game.CurrentWave}");
+            _shownWave = 0;
+            Phase.text = Fa(_saveFailed ? "خطا در ذخیره" : $"{status}  /  شب {Game.CurrentNight}");
             Stats();
             if (!Game.CanPlay)
             {
@@ -296,7 +306,7 @@ namespace Survive.Menus
             }
             Launch.Button.interactable = Game.CanStartWave;
             Launch.Label.text = Fa(!Game.CanStartWave ? Theme.NeedsDefender :
-                _state == WaveState.Defeat ? "تلاش دوباره" : $"شروع موج {Game.CurrentWave}");
+                _state == WaveState.Defeat ? "تلاش دوباره" : $"شروع شب {Game.CurrentNight}");
             Subtitle.text = Fa($"طبقه {FloorNumber(_floor)}    /    " + RoomName(Slot.BlueprintId, Slot.IsCleared));
             if (_page == Page.Rooms) Rooms();
             else if (_page == Page.Balcony) Balcony();
@@ -355,12 +365,12 @@ namespace Survive.Menus
             var rule = Slot.Definition;
             if (!Slot.IsCleared)
             {
-                bool locked = Game.CurrentWave < rule.UnlockWave;
+                bool locked = Game.CurrentNight < rule.UnlockWave;
                 Title.text = Fa(locked ? "طبقه قفل است" : Theme.ClearTitle);
-                Advice.text = Fa(locked ? "اول موج قبلی را پشت سر بگذار" :
+                Advice.text = Fa(locked ? "اول شب قبلی را پشت سر بگذار" :
                     Slot.ClearingOpensBalcony ? Theme.ClearTip : Theme.ClearRoomTip);
                 Buy(0, Theme.ClearAction, rule.ClearCost, () => Game.TryClearSlot(rule.Id), !locked, DayIcon.Clear, primary: true);
-                if (locked) Row(1, "زمان دسترسی", $"موج {rule.UnlockWave}", null, false, DayIcon.Lock);
+                if (locked) Row(1, "زمان دسترسی", $"شب {rule.UnlockWave}", null, false, DayIcon.Lock);
                 else Row(1, "وضعیت بالکن", "مسدود", null, false, DayIcon.Lock);
                 Row(2, "مدیریت نیروها", "فهرست", () => Open(Page.Team), icon: DayIcon.Team);
                 return;
@@ -416,8 +426,8 @@ namespace Survive.Menus
                 int index = Array.FindIndex(_views, view => view.SlotId == blocker.Definition.Id);
                 Row(0, Theme.ViewBlockedRoom, "زیر آوار", () => SelectFloor(index), icon: DayIcon.Clear, primary: true);
                 Row(1, "هزینه پاکسازی", $"{blocker.Definition.ClearCost} سکه", null, false, DayIcon.Coins);
-                if (Game.CurrentWave < blocker.Definition.UnlockWave)
-                    Row(2, "زمان دسترسی", $"موج {blocker.Definition.UnlockWave}", null, false, DayIcon.Lock);
+                if (Game.CurrentNight < blocker.Definition.UnlockWave)
+                    Row(2, "زمان دسترسی", $"شب {blocker.Definition.UnlockWave}", null, false, DayIcon.Lock);
                 else Row(2, "مدیریت نیروها", "فهرست", () => Open(Page.Team), icon: DayIcon.Team);
                 return;
             }

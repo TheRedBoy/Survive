@@ -43,6 +43,7 @@ namespace Survive.Waves
 #if UNITY_EDITOR
         public static string SaveDirectoryOverride { get; set; }
         public const string PlannerWaveKey = "Survive.Planner.TestWave";
+        public const string PlannerNightKey = "Survive.Planner.EntireNight";
 
         private void Start()
         {
@@ -51,6 +52,13 @@ namespace Survive.Waves
         }
 #endif
         private RunProgression _progression;
+        [SerializeField, Min(0.1f)] private float _waveBreakSeconds = 3f;
+        private int _previewSingleWave;
+        private int _firstWave;
+        private float _breakRemaining;
+        public int WaveInNight { get; private set; } = 1;
+        public int WavesTonight { get; private set; } = 1;
+        public int BreakSeconds => Mathf.CeilToInt(_breakRemaining);
         [SerializeField, Min(0.1f)] private float _checkpointSeconds = 3f;
         private ProgressWriter _writer;
         private bool _canPlay = true;
@@ -89,7 +97,9 @@ namespace Survive.Waves
         public WaveState State => _progression.State;
         public int Balance => _progression.Balance;
         public int CurrentPower => _progression.CurrentPower;
-        public int CurrentWave => _progression.CurrentWave;
+        // Existing saves and unlock rules count completed defense attempts, now entire nights.
+        public int CurrentNight => _progression.CurrentWave;
+        public int CurrentWave => CurrentNight;
         public bool IsRoomCleared => _progression.IsFloor2Cleared;
         public bool HasBarbedWire => _progression.HasBarbedWire;
         public bool HasHiredFloor2Defender => _progression.HasHiredFloor2Defender;
@@ -108,10 +118,10 @@ namespace Survive.Waves
             {
                 string heading = State switch
                 {
-                    WaveState.Active => $"Wave {CurrentWave} in progress",
-                    WaveState.Victory => $"Wave {CurrentWave - 1} cleared  |  Next wave {CurrentWave}",
-                    WaveState.Defeat => $"Wave {CurrentWave} defeated",
-                    _ => $"Wave {CurrentWave} ready"
+                    WaveState.Active => $"Night {CurrentNight}  |  Wave {WaveInNight}/{WavesTonight}",
+                    WaveState.Victory => $"Night {CurrentNight - 1} cleared  |  Next night {CurrentNight}",
+                    WaveState.Defeat => $"Night {CurrentNight} defeated",
+                    _ => $"Night {CurrentNight} ready"
                 };
                 string status = $"{heading}\nBarricade {_combat.Barricade.CurrentHealth}/{_combat.Barricade.MaxHealth}  |  Coins {Balance}";
 
@@ -148,7 +158,16 @@ namespace Survive.Waves
 #if UNITY_EDITOR
             // Planner sessions keep the full night HUD, but never open the campaign store.
             if (!_designPreview)
-                previewWave = UnityEditor.SessionState.GetInt(PlannerWaveKey, 0);
+            {
+                int selected = UnityEditor.SessionState.GetInt(PlannerWaveKey, 0);
+                if (selected > 0)
+                {
+                    var position = _combat.Campaign.Position(selected);
+                    previewWave = position.Night;
+                    if (!UnityEditor.SessionState.GetBool(PlannerNightKey, false))
+                        _previewSingleWave = position.Wave;
+                }
+            }
 #endif
             ProgressSnapshot saved = previewWave > 0 ? CreatePreview(rules, previewWave) : LoadCampaign(rules);
             // Legacy first-wave shortcuts are optional on other shelter layouts.
@@ -255,22 +274,43 @@ namespace Survive.Waves
 
         public bool TryStartWave()
         {
-            if (!_canPlay || _combat.WaveValidationError(CurrentWave) != null || !_progression.TryStartAttempt())
-            {
+            var campaign = _combat.Campaign;
+            if (!_canPlay || !campaign || !CanStartWave || campaign.ValidationError() != null)
                 return false;
-            }
-
-            _combat.BeginWave(CurrentWave);
+            if (!_progression.TryStartAttempt()) return false;
+            _firstWave = campaign.FirstWaveOfNight(CurrentNight);
+            WavesTonight = campaign.CountForNight(CurrentNight);
+            WaveInNight = Mathf.Max(1, _previewSingleWave);
+            _breakRemaining = 0;
+            _combat.ContinueAfterClear = _previewSingleWave == 0 && WaveInNight < WavesTonight;
+            _combat.BeginWave(_firstWave + (WaveInNight - 1));
             return true;
         }
 
         private void Update()
         {
-            if (_progression.TryResolveAttempt(_combat.SpawningFinished, _combat.LivingEnemyCount, _combat.Barricade.IsDestroyed))
+            bool destroyed = _combat.Barricade.IsDestroyed;
+            if (State == WaveState.Active && !destroyed && _combat.ContinueAfterClear &&
+                _combat.SpawningFinished && _combat.LivingEnemyCount == 0)
             {
+                if (_breakRemaining <= 0) _breakRemaining = Mathf.Max(0.1f, _waveBreakSeconds);
+                _breakRemaining = Mathf.Max(0, _breakRemaining - Time.deltaTime);
+                if (_breakRemaining <= 0)
+                {
+                    WaveInNight++;
+                    _combat.ContinueAfterClear = WaveInNight < WavesTonight;
+                    _combat.ContinueWave(_firstWave + (WaveInNight - 1));
+                }
+            }
+            else if (_progression.TryResolveAttempt(_combat.SpawningFinished, _combat.LivingEnemyCount, destroyed))
+            {
+                _breakRemaining = 0;
                 _combat.Stop();
                 if (State == WaveState.Victory)
+                {
+                    _previewSingleWave = 0;
                     SaveProgress();
+                }
                 else
                     FlushPendingProgress();
             }
