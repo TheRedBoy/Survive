@@ -149,6 +149,62 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         }
 
         [UnityTest]
+        public IEnumerator RahmanCompletesEachPumpBeforeFiringAgainAndLoadsShellsAfterShotSix()
+        {
+            SavePosts(null, "defender-02");
+            yield return LoadScene(enemyHealth: 1000, enemyCount: 1, spawnOffset: 0f);
+            using var settings = new SerializedObject(_combat);
+            settings.FindProperty("_defenderAttackInterval").floatValue = .2f;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+
+            var post = _combat.Posts.Single(p => p.Occupied);
+            var slide = ((RahmanDefenderPresentation)post.Hero).GetComponent<RahmanRig>().ForendSlide;
+            float rest = slide.localPosition.x;
+            float previousDelta = Time.captureDeltaTime;
+            try
+            {
+                Time.captureFramerate = 120;
+                Assert.IsTrue(_wave.TryStartWave());
+                Assert.AreEqual(6, post.Weapon.AmmoRemaining);
+                Assert.AreEqual(.2f, post.Weapon.Profile.FireInterval);
+
+                AudioClip previousPump = null;
+                for (int remaining = 5; remaining >= 0; remaining--)
+                {
+                    yield return WaitFor(() => post.Weapon.AmmoRemaining == remaining);
+                    // The coroutine observes the shot on the frame after combat's LateUpdate.
+                    float firedAt = Time.time - Time.deltaTime;
+                    Assert.IsTrue(post.Flash.enabled);
+                    Assert.AreEqual(remaining == 0, post.Weapon.IsReloading);
+                    yield return WaitFor(() => rest - slide.localPosition.x > .04f);
+                    Assert.AreEqual(remaining, post.Weapon.AmmoRemaining);
+                    var pump = post.FoleyAudio.clip;
+                    StringAssert.StartsWith("rahman_shotgun_pump_", pump.name);
+                    Assert.AreNotSame(previousPump, pump);
+                    previousPump = pump;
+
+                    yield return WaitFor(() => post.Weapon.AmmoRemaining != remaining || post.FoleyAudio.clip != pump);
+                    Assert.That(slide.localPosition.x, Is.EqualTo(rest).Within(.0001f));
+                    Assert.That(Time.time - firedAt, Is.InRange(.68f, .70f));
+                }
+
+                Assert.IsTrue(post.Weapon.IsReloading);
+                StringAssert.StartsWith("rahman_shotgun_shell_load_", post.FoleyAudio.clip.name);
+                var firstShell = post.FoleyAudio.clip;
+                yield return WaitFor(() => post.FoleyAudio.clip != firstShell);
+                StringAssert.StartsWith("rahman_shotgun_shell_load_", post.FoleyAudio.clip.name);
+                Assert.IsTrue(post.Weapon.IsReloading);
+                yield return WaitFor(() => !post.Weapon.IsReloading);
+                Assert.AreEqual(5, post.Weapon.AmmoRemaining);
+                Assert.IsTrue(post.Flash.enabled);
+            }
+            finally
+            {
+                Time.captureDeltaTime = previousDelta;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator StairwellSwapCancelsPendingAudioAndCarriesWeaponMuzzleFireAndAudioToNewFloor()
         {
             SavePosts("starter", "defender-02");

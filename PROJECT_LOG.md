@@ -1,5 +1,16 @@
 # Survive project log
 
+## 2027-01-02 Rahman's pump-action shotgun
+
+- Rahman completes the 0.68-second pump cycle after every shot before he can fire again. His cooldown runs during the stroke. The sixth shot now plays the pump sound at 0.38 seconds and the shell sounds follow the stroke during the 2.4-second reload. The default interval is 1.2 seconds.
+- The new ShelterDefense regression forces a 0.2-second interval and verifies all six strokes, audio cues and the first shot after reloading. The unstaffed post test now stops combat before unloading its scene after reproducing the damage-number exception on HEAD.
+- Unity 2022.1.24f1 in Logs/RosterCheck passed 21/21 Play Mode and 18/18 Edit Mode, both exit 0. Concurrent Walker and wave edits excluded. No Android device run.
+
+```powershell
+./Logs/RosterTest.ps1 PlayMode Pump 'WeaponAudioSceneTests;DefenderPostTests;RahmanMotionTests'
+./Logs/RosterTest.ps1 EditMode Pump 'RahmanMotionTests;WeaponProfileTests;WeaponPresentationTests;HeroWeaponStatsTests'
+```
+
 ## 2027-01-02 Kaj backdrop import warnings
 
 - Replaced the obsolete texture importer property in KajBuilder and ShelterBackdropTests with spritePixelsPerUnit. Day and night backdrops use 75 pixels per unit.

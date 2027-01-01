@@ -4,7 +4,7 @@ namespace Survive.Heroes
 {
     [DisallowMultipleComponent, RequireComponent(typeof(RahmanRig))]
     [DefaultExecutionOrder(-50)]
-    public sealed class RahmanDefenderPresentation : MonoBehaviour, IDefenderPresentation
+    public sealed class RahmanDefenderPresentation : MonoBehaviour, IDefenderPresentation, IShotCycle
     {
         private RahmanRig _rig;
         private float _pumpClock = RahmanRig.ShotDuration;
@@ -16,6 +16,7 @@ namespace Survive.Heroes
         private RahmanRig Rig => _rig != null ? _rig : _rig = GetComponent<RahmanRig>();
         public Transform Muzzle => Rig.Muzzle;
         public Transform AimPivot => Rig.Shotgun;
+        public float ShotCycleRemaining => RahmanRig.ShotDuration - _pumpClock;
 
         public void SetActive(bool active)
         {

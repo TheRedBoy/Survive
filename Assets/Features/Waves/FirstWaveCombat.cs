@@ -388,6 +388,13 @@ namespace Survive.Waves
                 return;
             }
 
+            if (post.ShotCycleRemaining > 0f)
+            {
+                post.Track(aim);
+                post.Weapon.Tick(elapsed, 0f, null);
+                return;
+            }
+
             var target = _boxes[index];
             var receiver = _enemies[hit.HitReceiver];
             WeaponProfile profile = post.Weapon.Profile;

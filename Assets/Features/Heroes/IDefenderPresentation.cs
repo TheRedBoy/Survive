@@ -2,6 +2,11 @@ using UnityEngine;
 
 namespace Survive.Heroes
 {
+    public interface IShotCycle
+    {
+        float ShotCycleRemaining { get; }
+    }
+
     public interface IDefenderPresentation
     {
         Transform AimPivot { get; }

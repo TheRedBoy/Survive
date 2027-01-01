@@ -55,6 +55,7 @@ namespace Survive.Waves
         public int? ManualTargetId => _fighter?.ManualTargetId;
         public bool InTransit => _fighter?.InTransit == true;
         internal TacticalDefender Fighter => _fighter;
+        internal float ShotCycleRemaining => (Hero as IShotCycle)?.ShotCycleRemaining ?? 0f;
 
         public float Range(float fallbackRange) => _fighter?.Weapon?.Profile.MaxRange ?? fallbackRange;
 
@@ -331,11 +332,12 @@ namespace Survive.Waves
 
             if (startedReload && reloadDurationSeconds > 0f)
             {
-                _actionRemaining = 0f;
-                _reloadStartRemaining = Mathf.Min(ReloadStartDelaySeconds, reloadDurationSeconds * 0.4f);
+                float delay = Mathf.Min(ReloadStartDelaySeconds, reloadDurationSeconds * 0.4f);
+                _reloadStartRemaining = Mathf.Max(delay, ShotCycleRemaining);
                 _reloadFinishRemaining = Mathf.Max(_reloadStartRemaining + 0.1f, reloadDurationSeconds - ReloadFinishLeadSeconds);
             }
-            else if (!wasInBurst && !burstContinuing && _presentation.ActionClips.Length > 0)
+
+            if (!wasInBurst && !burstContinuing && _presentation.ActionClips.Length > 0)
             {
                 if (_presentation.ActionDelaySeconds <= 0f)
                     PlayActionClip();

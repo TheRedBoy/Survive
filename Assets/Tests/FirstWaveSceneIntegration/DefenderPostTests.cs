@@ -325,6 +325,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             Assert.AreEqual(ProgressLoadStatus.Loaded, new ProgressStore(_directory).Load(out var restored));
             Assert.AreEqual(_combat.Posts.Single(p => p.SlotId == "front-1").DefenderId, restored.Slots.Single(s => s.Id == "front-1").Defender);
             Assert.IsTrue(_wave.TryStartWave());
+            _combat.Stop();
         }
 
         [UnityTest]

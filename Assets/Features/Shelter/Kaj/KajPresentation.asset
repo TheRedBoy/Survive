@@ -69,8 +69,8 @@ MonoBehaviour:
     - {fileID: 8300000, guid: e8756652a67ac0b4fa6fe2587bed4b45, type: 3}
     - {fileID: 8300000, guid: 7725fb1ff2b531c4bbe60754ec1f079e, type: 3}
     _reloadFinishClips:
-    - {fileID: 8300000, guid: 7a13d992dda358540af9bf6396caf98f, type: 3}
-    - {fileID: 8300000, guid: 317de00089bc5804880ebc54db120ad2, type: 3}
+    - {fileID: 8300000, guid: 7725fb1ff2b531c4bbe60754ec1f079e, type: 3}
+    - {fileID: 8300000, guid: e8756652a67ac0b4fa6fe2587bed4b45, type: 3}
     _pitchRange: {x: 0.96, y: 1.02}
   _barricades:
   - Tier: {fileID: 11400000, guid: 560644145ce84037a2792f2ad9d7d632, type: 2}
