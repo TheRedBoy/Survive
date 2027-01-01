@@ -74,6 +74,58 @@ namespace Survive.Editor.Planner.Tests
         }
 
         [Test]
+        public void UVLightEditsStayInDraftAndBlockSavingAndTestingUntilValid()
+        {
+            var window = ScriptableObject.CreateInstance<GamePlannerWindow>();
+            try
+            {
+                window.ShowUtility();
+                var root = window.rootVisualElement;
+                if (root.childCount == 0) window.CreateGUI();
+                Button Find(string title) => root.Query<Button>().ToList().Single(b => b.text == title);
+                void Press(string title)
+                {
+                    var button = Find(title);
+                    using var submit = NavigationSubmitEvent.GetPooled();
+                    submit.target = button;
+                    button.SendEvent(submit);
+                }
+
+                Press("UV Light");
+                Assert.IsNull(root.Q(className: "planner-item"));
+                var source = AssetDatabase.LoadAssetAtPath<WaveCampaign>(PlannerDraft.Path);
+                int cost = source.UvPowerCost;
+                root.Q<IntegerField>("_uvPowerCost").value = cost + 1;
+                root.Q<IntegerField>("_uvDamagePerSecond").value = 18;
+                root.Q<FloatField>("_uvDuration").value = 2.5f;
+                var slow = root.Q<FloatField>("_uvSlowPercent");
+                slow.value = 101;
+                Assert.IsTrue(window.hasUnsavedChanges);
+                Assert.That(root.Q<Label>(className: "planner-status").text, Does.Contain("UV Light"));
+                Assert.IsFalse(Find("Save").enabledSelf);
+                Assert.IsFalse(root.Q<Button>(className: "primary").enabledSelf);
+                slow.value = 47.5f;
+                Assert.IsTrue(Find("Save").enabledSelf);
+                Assert.IsTrue(root.Q<Button>(className: "primary").enabledSelf);
+                Press("Waves");
+                Press("UV Light");
+                Assert.AreEqual(18, root.Q<IntegerField>("_uvDamagePerSecond").value);
+                Assert.AreEqual(47.5f, root.Q<FloatField>("_uvSlowPercent").value);
+                Assert.AreEqual(2.5f, root.Q<FloatField>("_uvDuration").value);
+                Assert.AreEqual(cost + 1, root.Q<IntegerField>("_uvPowerCost").value);
+                Assert.AreEqual(cost, source.UvPowerCost);
+                window.DiscardChanges();
+                Assert.AreEqual(cost, root.Q<IntegerField>("_uvPowerCost").value);
+                Assert.IsFalse(window.hasUnsavedChanges);
+            }
+            finally
+            {
+                if (window.hasUnsavedChanges) window.DiscardChanges();
+                window.Close();
+            }
+        }
+
+        [Test]
         public void AddAndDuplicateStayInSelectedNightAndNewNightStartsWithOneWave()
         {
             var window = ScriptableObject.CreateInstance<GamePlannerWindow>();

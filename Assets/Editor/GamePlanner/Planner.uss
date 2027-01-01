@@ -42,3 +42,5 @@
 .planner .zombie-wave { height: 38px; margin-top: 10px; }
 .planner .zombie-timing { margin-top: 16px; }
 .planner .card > .muted { margin-top: 6px; }
+.uv-settings .unity-base-field { max-width: 430px; margin: 16px 0 0; }
+.uv-settings .unity-base-field__label { width: 240px; color: #d3deec; }

@@ -18,7 +18,8 @@ namespace Survive.Editor.Planner
     {
         private const string Root = "Assets/Editor/GamePlanner/";
         [SerializeField] private PlannerDraft _draft = new();
-        [SerializeField] private bool _waves;
+        private enum PlannerTab { Zombies, Waves, UvLight }
+        [SerializeField] private PlannerTab _tab;
         [SerializeField] private WaveDefinition _wave;
         [SerializeField] private EnemyDefinition _enemy;
         private WaveCampaign _campaign => _draft.Campaign;
@@ -50,7 +51,7 @@ namespace Survive.Editor.Planner
         {
             Undo.undoRedoPerformed += AfterUndo;
             EditorApplication.playModeStateChanged += PlayChanged;
-            saveChangesMessage = "Save your zombie and wave edits to the project?";
+            saveChangesMessage = "Save your Game Planner edits to the project?";
         }
 
         private void OnDisable()
@@ -151,18 +152,23 @@ namespace Survive.Editor.Planner
             var side = Box("planner-side");
             split.Add(side);
             side.Add(Text("DESIGN", "caption"));
-            AddTab("Zombies", false);
-            AddTab("Waves", true);
-            side.Add(Text(_waves ? "NIGHTS" : "ZOMBIE TYPES", "caption"));
-            _search = new ToolbarSearchField { tooltip = _waves ? "Find a night by number" : "Find a zombie by name" };
-            _search.RegisterValueChangedCallback(_ => Populate());
-            side.Add(_search);
-            side.Add(_list = new ScrollView());
-            side.Add(Button(_waves ? "+  New night" : "+  New zombie", () =>
+            AddTab("Zombies", PlannerTab.Zombies);
+            AddTab("Waves", PlannerTab.Waves);
+            AddTab("UV Light", PlannerTab.UvLight);
+            bool waves = _tab == PlannerTab.Waves;
+            if (_tab != PlannerTab.UvLight)
             {
-                if (_waves) AddWave(false, true);
-                else AddZombie();
-            }));
+                side.Add(Text(waves ? "NIGHTS" : "ZOMBIE TYPES", "caption"));
+                _search = new ToolbarSearchField { tooltip = waves ? "Find a night by number" : "Find a zombie by name" };
+                _search.RegisterValueChangedCallback(_ => Populate());
+                side.Add(_search);
+                side.Add(_list = new ScrollView());
+                side.Add(Button(waves ? "+  New night" : "+  New zombie", () =>
+                {
+                    if (waves) AddWave(false, true);
+                    else AddZombie();
+                }));
+            }
 
             var scroll = new ScrollView(ScrollViewMode.VerticalAndHorizontal);
             scroll.style.flexGrow = 1;
@@ -180,31 +186,68 @@ namespace Survive.Editor.Planner
             float offset = _scroll;
             scroll.schedule.Execute(() => scroll.verticalScroller.value = offset);
             _nightTest = null;
-            string total = Selection.Count == 1 ? "1 WAVE" : $"{Selection.Count} WAVES";
-            body.Add(Text(_waves ? $"NIGHT {Selection.Night:00}    /    {total}" : "ZOMBIE DESIGNER", "eyebrow"));
-            if (_waves)
+            if (_tab == PlannerTab.UvLight) DrawUvLight(body);
+            else if (waves)
             {
+                string total = Selection.Count == 1 ? "1 WAVE" : $"{Selection.Count} WAVES";
+                body.Add(Text($"NIGHT {Selection.Night:00}    /    {total}", "eyebrow"));
                 if (_wave) WaveActions(body);
                 DrawWave(body);
             }
-            else if (_enemy) DrawZombie(body);
-            else body.Add(Text("Create a zombie to get started.", "muted"));
+            else
+            {
+                body.Add(Text("ZOMBIE DESIGNER", "eyebrow"));
+                if (_enemy) DrawZombie(body);
+                else body.Add(Text("Create a zombie to get started.", "muted"));
+            }
             Populate();
             UpdateStatus();
             split.SetEnabled(!EditorApplication.isPlayingOrWillChangePlaymode);
 
-            void AddTab(string label, bool waves)
+            void AddTab(string label, PlannerTab target)
             {
-                var tab = Button(label, () => { _waves = waves; _scroll = 0; Refresh(); }, "planner-tab");
-                tab.EnableInClassList("selected", waves == _waves);
+                var tab = Button(label, () => { _tab = target; _scroll = 0; Refresh(); }, "planner-tab");
+                tab.EnableInClassList("selected", target == _tab);
                 side.Add(tab);
+            }
+        }
+
+        private void DrawUvLight(VisualElement body)
+        {
+            body.Add(Text("SHELTER ABILITY    /    ALL NIGHTS", "eyebrow"));
+            var card = Box("card");
+            card.AddToClassList("uv-settings");
+            body.Add(card);
+            card.Add(Text("UV Light", "title"));
+            card.Add(Text("Spend generator power to damage and slow zombies. A 100% reduction stops movement.", "muted"));
+            var campaign = _campaign;
+            AddInteger("Damage per second (HP)", "_uvDamagePerSecond", campaign.UvDamagePerSecond);
+            AddNumber("Movement speed reduction (%)", "_uvSlowPercent", campaign.UvSlowPercent);
+            AddNumber("Duration (seconds)", "_uvDuration", campaign.UvDuration);
+            AddInteger("Power per activation", "_uvPowerCost", campaign.UvPowerCost);
+
+            void AddInteger(string label, string property, int value)
+            {
+                var input = new IntegerField(label) { name = property, value = value, isDelayed = true };
+                input.RegisterValueChangedCallback(evt =>
+                    Edit(campaign, "Edit UV Light", data => data.FindProperty(property).intValue = evt.newValue));
+                card.Add(input);
+            }
+
+            void AddNumber(string label, string property, float value)
+            {
+                var input = new FloatField(label) { name = property, value = value, isDelayed = true };
+                input.RegisterValueChangedCallback(evt =>
+                    Edit(campaign, "Edit UV Light", data => data.FindProperty(property).floatValue = evt.newValue));
+                card.Add(input);
             }
         }
 
         private void Populate()
         {
+            if (_tab == PlannerTab.UvLight) return;
             _list.Clear();
-            if (_waves)
+            if (_tab == PlannerTab.Waves)
             {
                 int current = Selection.Night;
                 for (int i = 1; i <= _campaign.NightCount; i++)
@@ -253,7 +296,7 @@ namespace Survive.Editor.Planner
 
         private void SelectWave(WaveDefinition wave)
         {
-            _waves = true;
+            _tab = PlannerTab.Waves;
             _wave = wave;
             _scroll = 0;
             Refresh();
@@ -373,7 +416,7 @@ namespace Survive.Editor.Planner
 
         private void Revert()
         {
-            if (!hasUnsavedChanges || EditorUtility.DisplayDialog("Revert all edits?", "Discard unsaved zombie and wave changes?", "Revert", "Cancel"))
+            if (!hasUnsavedChanges || EditorUtility.DisplayDialog("Revert all edits?", "Discard all unsaved Game Planner changes?", "Revert", "Cancel"))
                 DiscardChanges();
         }
 

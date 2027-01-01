@@ -184,6 +184,42 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         }
 
         [UnityTest]
+        public IEnumerator UvLightUsesCampaignSettingsForOneActivation()
+        {
+            var original = _combat.Campaign;
+            var campaign = UnityEngine.Object.Instantiate(original);
+            try
+            {
+                WriteField(campaign, "_uvPowerCost", 7);
+                WriteField(campaign, "_uvDuration", .5f);
+                WriteField(campaign, "_uvDamagePerSecond", 12);
+                WriteField(campaign, "_uvSlowPercent", 75f);
+                WriteField(_combat, "_campaign", campaign);
+                WriteField(_combat, "_defenderEnabled", false);
+                WriteField(_combat, "_enemyHealth", 20);
+                Assert.IsTrue(_wave.TryStartWave());
+                yield return WaitFor(() => Enemies.Count > 0, "Opening zombie did not spawn.");
+                var target = Enemies[0];
+                float x = Movement(target).transform.position.x;
+                int power = _wave.CurrentPower;
+                Assert.AreEqual(7, _wave.SpotlightCost);
+                Assert.IsTrue(_wave.TrySpotlight(x));
+                Assert.IsFalse(_wave.TrySpotlight(x));
+                Assert.AreEqual(power - 7, _wave.CurrentPower);
+                Assert.AreEqual(.5f, _wave.Abilities.ActiveRemaining);
+                Assert.AreEqual(.25f, _wave.Abilities.SpeedMultiplier(x));
+                yield return WaitFor(() => _wave.Abilities.ActiveRemaining == 0, "UV did not expire.");
+                Assert.AreEqual(1f, _wave.Abilities.SpeedMultiplier(x));
+                Assert.AreEqual(14, Health(target));
+            }
+            finally
+            {
+                WriteField(_combat, "_campaign", original);
+                UnityEngine.Object.Destroy(campaign);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator NightContinuesAfterBreakWithoutResettingDamageOrOpeningManagement()
         {
             var original = _combat.Campaign;
@@ -195,7 +231,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                 WriteField(_combat, "_campaign", night);
                 WriteField(_combat, "_waveTwoEnemyCount", 1);
                 WriteField(_wave, "_waveBreakSeconds", 0.75f);
-                WriteField(_wave, "_spotlightCost", 10);
+                WriteField(night, "_uvPowerCost", 10);
                 PrepareFastKill(1);
                 Barricade.TakeDamage(7);
                 yield return WaitFor(() => _wave.BreakSeconds > 0, "No intermission after the first group.");

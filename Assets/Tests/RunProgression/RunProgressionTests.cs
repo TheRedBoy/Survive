@@ -43,6 +43,25 @@ namespace Survive.Tests.RunProgression
         }
 
         [Test]
+        public void SpotlightDamageUsesOnlyRemainingExposureEvenWithoutSlow()
+        {
+            var abilities = _run.Abilities;
+            Assert.IsTrue(_run.TryStartAttempt());
+            Assert.IsFalse(abilities.TrySpotlight(5, 10, .5f, 1, 2, 0, -1));
+            Assert.AreEqual(25, _run.CurrentPower);
+            Assert.IsTrue(abilities.TrySpotlight(5, 10, .5f, 1, 2, 0, 12));
+            Assert.IsTrue(abilities.IsIlluminated(5));
+            Assert.IsFalse(abilities.IsIlluminated(7));
+            Assert.AreEqual(1, abilities.SpeedMultiplier(5));
+            Assert.AreEqual(1.5, abilities.SpotlightDamage(.125f));
+            _run.Tick(.125f);
+            Assert.AreEqual(4.5, abilities.SpotlightDamage(1));
+            _run.Tick(1);
+            Assert.AreEqual(0, abilities.SpotlightDamage(1));
+            Assert.IsFalse(abilities.IsIlluminated(5));
+        }
+
+        [Test]
         public void RepairCooldownIsIndependentOfChargeAndSpotlight()
         {
             var abilities = _run.Abilities;

@@ -3616,11 +3616,8 @@ MonoBehaviour:
   _repairCost: 20
   _repairAmount: 25
   _repairCooldown: 12
-  _spotlightCost: 30
-  _spotlightDuration: 4
   _spotlightCooldown: 10
   _spotlightRadius: 2.2
-  _spotlightSlow: 0.65
   _barbedWireCost: 100
   _barbedWireHealthBonus: 25
   _barricadeVisual: {fileID: 9007}

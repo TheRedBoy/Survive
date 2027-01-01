@@ -50,6 +50,34 @@ namespace Survive.Tests.FirstWaveCombatRestart
         }
 
         [UnityTest]
+        public IEnumerator SpotlightCarriesFractionalDamagePerAttackerAndCreditsEachKillOnce()
+        {
+            var run = new Waves.RunProgression(0, 1, false, 15, 60);
+            Assert.IsTrue(run.TryStartAttempt());
+            _combat.Abilities = run.Abilities;
+            SetField(_combat, "_defenderEnabled", false);
+            SetField(_combat, "_enemyCount", 3);
+            SetField(_combat, "_enemyHealth", 1);
+            SetField(_combat, "_spawnX", 0f);
+            _combat.Begin();
+            SetField(_combat, "_passThrough", true);
+            yield return Until(() => _barricade.CurrentHealth <= 76);
+
+            Assert.IsTrue(run.Abilities.TrySpotlight(0, 10, .5f, 1, 1, 0, 2));
+            Transform lateArrival = _combat.transform.GetChild(0);
+            lateArrival.position = Vector3.right * 2;
+            _combat.ApplySpotlightDamage(.25f);
+            run.Tick(.25f);
+            Assert.That(_rewards, Is.Empty);
+            lateArrival.position = Vector3.zero;
+            _combat.ApplySpotlightDamage(1);
+            run.Tick(1);
+            _combat.ApplySpotlightDamage(1);
+            Assert.AreEqual(1, _combat.LivingEnemyCount);
+            Assert.That(_rewards, Is.EqualTo(new[] { 20, 20 }));
+        }
+
+        [UnityTest]
         public IEnumerator Defeat_DespawnsSurvivors_AndRestartResetsHealthAndEnemyAttack()
         {
             SetField(_combat, "_defenderEnabled", false);

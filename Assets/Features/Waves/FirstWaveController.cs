@@ -29,11 +29,8 @@ namespace Survive.Waves
         [SerializeField, Min(1), Tooltip("Generator power per emergency repair")] private int _repairCost = 20;
         [SerializeField, Min(1)] private int _repairAmount = 25;
         [SerializeField, Min(0)] private float _repairCooldown = 12f;
-        [SerializeField, Min(1)] private int _spotlightCost = 30;
-        [SerializeField, Min(.1f)] private float _spotlightDuration = 4f;
         [SerializeField, Min(0)] private float _spotlightCooldown = 10f;
         [SerializeField, Min(.1f)] private float _spotlightRadius = 2.2f;
-        [SerializeField, Range(0, 1)] private float _spotlightSlow = .65f;
         [SerializeField, Min(1)] private int _barbedWireCost = 100;
         [SerializeField, Min(1)] private int _barbedWireHealthBonus = 25;
         [SerializeField] private BarricadePresentation _barricadeVisual;
@@ -71,7 +68,7 @@ namespace Survive.Waves
         public NightAbilities Abilities => _progression.Abilities;
         public float RepairCooldown => _repairCooldown;
         public float RepairRemaining => Abilities.RepairRemaining;
-        public int SpotlightCost => _spotlightCost;
+        public int SpotlightCost => _combat.Campaign.UvPowerCost;
         public float SpotlightRadius => _spotlightRadius;
         public float SpotlightCooldown => _spotlightCooldown;
         public float SpotlightRemaining => Abilities.SpotlightRemaining;
@@ -289,6 +286,8 @@ namespace Survive.Waves
 
         private void Update()
         {
+            // Use the active time left before the ability clock advances and resolve UV kills this frame.
+            _combat.ApplySpotlightDamage(Time.deltaTime);
             bool destroyed = _combat.Barricade.IsDestroyed;
             if (State == WaveState.Active && !destroyed && _combat.ContinueAfterClear &&
                 _combat.SpawningFinished && _combat.LivingEnemyCount == 0)
@@ -336,8 +335,10 @@ namespace Survive.Waves
 
         public bool TrySpotlight(float x)
         {
-            if (!CanSpotlight || !Abilities.TrySpotlight(x, _spotlightCost, _spotlightDuration,
-                    _spotlightCooldown, _spotlightRadius, _spotlightSlow)) return false;
+            if (!CanSpotlight) return false;
+            var campaign = _combat.Campaign;
+            if (!Abilities.TrySpotlight(x, campaign.UvPowerCost, campaign.UvDuration, _spotlightCooldown,
+                    _spotlightRadius, campaign.UvSlowPercent / 100f, campaign.UvDamagePerSecond)) return false;
             if (_shell) _shell.SignalCommand();
             return true;
         }

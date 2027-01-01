@@ -10,17 +10,20 @@ namespace Survive.Shelter
         private float _slow;
         private float _left;
         private float _right;
+        private int _damagePerSecond;
+        private double _activeRemaining;
         public float Center { get; private set; }
         public float Radius { get; private set; }
-        public float ActiveRemaining { get; private set; }
+        public float ActiveRemaining => (float)_activeRemaining;
         public float SpotlightRemaining { get; private set; }
         public float RepairRemaining { get; private set; }
 
         internal NightAbilities(RunProgression run) => _run = run;
 
-        public bool TrySpotlight(float x, int cost, float duration, float cooldown, float radius, float slow)
+        public bool TrySpotlight(float x, int cost, float duration, float cooldown, float radius, float slow,
+            int damagePerSecond = 0)
         {
-            if (SpotlightRemaining > 0 || ActiveRemaining > 0 || !float.IsFinite(x) ||
+            if (SpotlightRemaining > 0 || ActiveRemaining > 0 || !float.IsFinite(x) || damagePerSecond < 0 ||
                 !(duration > 0 && cooldown >= 0 && radius > 0 && slow >= 0 && slow <= 1) ||
                 !float.IsFinite(duration + cooldown + radius) || !_run.TrySpendForAbility(cost, true))
                 return false;
@@ -30,7 +33,8 @@ namespace Survive.Shelter
             _left = x - radius;
             _right = x + radius;
             _slow = slow;
-            ActiveRemaining = duration;
+            _damagePerSecond = damagePerSecond;
+            _activeRemaining = duration;
             SpotlightRemaining = cooldown;
             return true;
         }
@@ -43,17 +47,22 @@ namespace Survive.Shelter
             return true;
         }
 
-        public float SpeedMultiplier(float worldX) =>
-            ActiveRemaining > 0 && worldX > _left && worldX < _right ? 1f - _slow : 1f;
+        public bool IsIlluminated(float worldX) =>
+            ActiveRemaining > 0 && worldX > _left && worldX < _right;
+
+        public float SpeedMultiplier(float worldX) => IsIlluminated(worldX) ? 1f - _slow : 1f;
+
+        public double SpotlightDamage(float seconds) =>
+            seconds > 0 && float.IsFinite(seconds) ? Math.Min(_activeRemaining, seconds) * _damagePerSecond : 0;
 
         internal void Tick(float seconds)
         {
             if (!(seconds > 0) || !float.IsFinite(seconds)) return;
-            ActiveRemaining = Math.Max(0, ActiveRemaining - seconds);
+            _activeRemaining = Math.Max(0, _activeRemaining - seconds);
             SpotlightRemaining = Math.Max(0, SpotlightRemaining - seconds);
             RepairRemaining = Math.Max(0, RepairRemaining - seconds);
         }
 
-        internal void Reset() => ActiveRemaining = SpotlightRemaining = RepairRemaining = 0;
+        internal void Reset() => _activeRemaining = SpotlightRemaining = RepairRemaining = 0;
     }
 }

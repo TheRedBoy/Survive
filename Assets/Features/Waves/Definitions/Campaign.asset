@@ -16,3 +16,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e3ddde9d45814cd6aacf9e9f71dcb3d6, type: 2}
   - {fileID: 11400000, guid: 6bd0a23c0aea45c1ac2f86c4fe353360, type: 2}
   _nightWaveCounts: 0100000001000000
+  _uvDamagePerSecond: 10
+  _uvSlowPercent: 65
+  _uvDuration: 4
+  _uvPowerCost: 30

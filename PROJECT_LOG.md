@@ -1,5 +1,10 @@
 # Survive project log
 
+## 2027-01-01 UV Light gameplay and tuning
+
+- Survive → Game Planner → UV Light edits the shared campaign for all nights. Defaults are 10 HP per second per exposed zombie, 65% movement reduction, 4 seconds and 30 power per activation. The existing beam radius and cooldown stay in the scenes. Damage accumulates fractional HP per zombie, includes stationary attackers and uses normal kill rewards.
+- Unity 2022.1.24f1 in Logs/PlannerCheck passed `./Logs/UvTest.ps1 EditMode UVEditor` (354/354). `./Logs/CrowdCheck.ps1 PlayMode UV` passed 112/116 with four PlayerPrefs failures. All four passed outside the sandbox with `./Logs/UvTest.ps1 PlayMode UVPrefs`. After integrating 795e60a, `./Logs/CrowdCheck.ps1 PlayMode UVMerged` passed 17/17 including UV activation, damage, rewards, night commands and pass-through tests. Successful runs exited 0. Filters are in the corresponding crowd logs. Checked the menu via UvCheck.Run and UvReview4.png. No physical Android run. Walker and Wave001 tuning excluded.
+
 ## 2027-01-01 Zombie pass-through setting
 
 - Main menu → تنظیمات → بازی → عبور زامبی‌ها از یکدیگر defaults on. PlayerPrefs saves the choice on the device. Combat reads it at night start and keeps it through the waves. Off keeps faster zombies behind the previous walker, reserves the three barricade positions and advances the queue after a kill.

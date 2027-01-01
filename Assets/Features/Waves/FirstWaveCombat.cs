@@ -412,15 +412,43 @@ namespace Survive.Waves
                 return;
             }
 
-            _enemies.RemoveAt(hit.HitReceiver);
-            if (!_passThrough) CloseQueueGap(hit.HitReceiver, receiver.AttackSlot);
+            KillEnemy(hit.HitReceiver);
+            if (_running) RefreshHurtboxes();
+        }
+
+        public void ApplySpotlightDamage(float seconds)
+        {
+            if (!_running || _barricade.IsDestroyed || Abilities == null) return;
+            double damage = Abilities.SpotlightDamage(seconds);
+            if (damage <= 0) return;
+
+            int attempt = _attempt;
+            for (int i = _enemies.Count - 1; i >= 0; i--)
+            {
+                Enemy enemy = _enemies[i];
+                if (!Abilities.IsIlluminated(enemy.Movement.transform.position.x)) continue;
+                enemy.SpotlightRemainder += damage;
+                // Allow for float frame times just below a whole damage point.
+                int points = (int)Math.Min(enemy.Health, enemy.SpotlightRemainder + 1e-6);
+                if (points == 0) continue;
+                enemy.SpotlightRemainder -= points;
+                enemy.ApplyDamage(points);
+                if (enemy.Health > 0) continue;
+                KillEnemy(i);
+                if (!_running || attempt != _attempt) return;
+            }
+        }
+
+        private void KillEnemy(int index)
+        {
+            var receiver = _enemies[index];
+            _enemies.RemoveAt(index);
+            if (!_passThrough) CloseQueueGap(index, receiver.AttackSlot);
             foreach (var other in _posts)
                 if (other.ManualTargetId == receiver.Movement.GetInstanceID()) other.Fighter.ClearLock();
             ShowEnemyDeath(receiver);
             if (!ContinueAfterClear && SpawningFinished && _enemies.Count == 0)
                 Stop();
-            else
-                RefreshHurtboxes();
             EnemyKilled?.Invoke(receiver.KillCoins);
         }
 
@@ -509,6 +537,7 @@ namespace Survive.Waves
             public int KillCoins { get; }
             public int Health { get; private set; }
             public float AttackCooldown;
+            public double SpotlightRemainder;
 
             public Enemy(ZombieMovement movement, int health, int killCoins, EnemyHealthBar healthBar, int attackSlot)
             {
