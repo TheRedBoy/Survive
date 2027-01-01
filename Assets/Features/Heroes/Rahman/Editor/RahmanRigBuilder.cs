@@ -21,6 +21,8 @@ namespace Survive.Heroes.Editor
         {
             var layers = AssetDatabase.LoadAllAssetsAtPath(HeroFolder + "Art/RahmanLayers.png")
                 .OfType<Sprite>().ToDictionary(sprite => sprite.name);
+            var firingHead = AssetDatabase.LoadAssetAtPath<Sprite>(HeroFolder + "Art/RahmanFiring.png");
+            if (!firingHead) throw new InvalidOperationException("Missing Rahman firing expression.");
             var root = new GameObject("Rahman");
             try
             {
@@ -38,7 +40,7 @@ namespace Survive.Heroes.Editor
 
                 Transform pelvis = Skin(root.transform, "Pelvis", -22, 460, 6);
                 Transform torso = Skin(pelvis, "Torso", 0, 35, 10, -3);
-                Transform head = Skin(torso, "Head", 52, 305, 9);
+                Transform head = Skin(torso, "Head", 57, 343, 9);
                 Transform nearThigh = Skin(pelvis, "NearThigh", -42, -22, 5, 15);
                 Transform nearShin = Skin(nearThigh, "NearShin", -26, -184, 4, -20);
                 Transform nearBoot = Skin(nearShin, "NearBoot", -21, -189, 3);
@@ -66,7 +68,7 @@ namespace Survive.Heroes.Editor
                 rig.Bind(pelvis, torso, head, mount, mount.Find("TriggerWristSocket"),
                     slide.Find("SupportWristSocket"), mount.Find("Muzzle"),
                     nearUpper, nearFore, triggerHand, farUpper, farFore, supportHand,
-                    nearThigh, nearShin, nearBoot, farThigh, farShin, farBoot, slide);
+                    nearThigh, nearShin, nearBoot, farThigh, farShin, farBoot, slide, firingHead);
                 rig.SetCombatPose(0, false, 0, 0);
                 root.AddComponent<RahmanDefenderPresentation>();
                 Save(root, HeroFolder + "Rahman.prefab");

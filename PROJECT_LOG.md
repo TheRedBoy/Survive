@@ -1,5 +1,10 @@
 # Survive project log
 
+## 2027-01-01 Rahman collar, sleeve and firing expression
+
+- Raised the head 38 atlas pixels and moved it 5 pixels forward. Shaded sleeve folds now fill the vest opening. The grip, shotgun and IK targets are unchanged. A matching head sprite narrows the eyes and firms the mouth during aim and recoil. Idle restores the original expression.
+- Reviewed Unity poses and expression comparison in Logs/NeckReview. Unity 2022.1.24f1 passed ./Logs/Step2.ps1 EditMode 321/321 including neck coverage, sleeve texture and expression registration and recovery. The neck and sleeve pass also cleared 14/14 via ./Logs/Step2.ps1 PlayMode "DefenderPostTests;Floor2Defender_SeparateActionsRestoreThePostAndBothDefendersFireInWaveTwo". No physical device run.
+
 ## 2027-01-01 Pure-data hero and weapon stat architecture
 
 - Added immutable pure-C# `WeaponProfile` and `WeaponAttack` under `Survive.Domain` (`noEngineReferences: true`): deterministic burst cadence (`IntraBurstInterval` vs post-burst `FireInterval`), 1-tap finisher cancellation with proportional early-burst cooldown recovery, linear range falloff (`DamageMultiplier` / `EffectiveDamage`, clamped `>= 1`), magazine/reload support (`0` = continuous fire fallback, optional `reloadMultiplier` hook for future passives), and a `1e-6` cooldown snap to eliminate IEEE-754 float-to-double drift.

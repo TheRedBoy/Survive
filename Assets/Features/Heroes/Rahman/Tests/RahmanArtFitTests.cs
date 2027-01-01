@@ -13,6 +13,7 @@ namespace Survive.Tests.Rahman
     {
         private const string HeroFolder = "Assets/Features/Heroes/Rahman/";
         private const string AtlasPath = HeroFolder + "Art/RahmanLayers.png";
+        private const string FiringPath = HeroFolder + "Art/RahmanFiring.png";
         private const string WeaponPath = "Assets/Features/Weapons/PumpShotgun/PumpShotgun.png";
         private GameObject _instance;
         private Dictionary<string, SpriteRenderer> _renderers;
@@ -56,7 +57,7 @@ namespace Survive.Tests.Rahman
             Assert.That(_instance.GetComponent<SortingGroup>(), Is.Not.Null);
             foreach (var renderer in _renderers.Values)
             {
-                string path = SourcePath(renderer);
+                string path = renderer.name.StartsWith("PumpShotgun") ? WeaponPath : AtlasPath;
                 Assert.That(renderer.enabled && renderer.sprite != null, Is.True, renderer.name);
                 Assert.That(AssetDatabase.GetAssetPath(renderer.sprite), Is.EqualTo(path));
                 Assert.That(renderer.sprite.name, Is.EqualTo(renderer.name));
@@ -71,8 +72,28 @@ namespace Survive.Tests.Rahman
                 "PumpShotgunForend", "SupportHand", "NearUpperArm", "NearForearm", "TriggerHand");
         }
 
-        private static string SourcePath(SpriteRenderer renderer) =>
-            renderer.name.StartsWith("PumpShotgun") ? WeaponPath : AtlasPath;
+        [Test]
+        public void FiringExpressionFollowsAimAndRecoilAndClearsAtRest()
+        {
+            var rig = _instance.GetComponent<RahmanRig>();
+            var hero = _instance.GetComponent<RahmanDefenderPresentation>();
+            var face = _renderers["Head"];
+            var idle = face.sprite;
+            var focused = AssetDatabase.LoadAssetAtPath<Sprite>(FiringPath);
+            Assert.IsNotNull(focused);
+            Assert.AreNotSame(idle, focused);
+            hero.Aim(hero.AimPivot.position + Vector3.right);
+            Assert.AreSame(focused, face.sprite);
+            hero.PlayShot();
+            hero.ReturnToIdle();
+            Assert.AreSame(focused, face.sprite);
+            hero.Advance(.3f);
+            Assert.AreSame(idle, face.sprite);
+            rig.SampleLoop(RahmanRig.PreviewShot);
+            Assert.AreSame(focused, face.sprite);
+            hero.ResetPose();
+            Assert.AreSame(idle, face.sprite);
+        }
 
         [Test]
         public void PaintedJointsAndGunContactsHoldThroughRecoilAndPump()
@@ -80,6 +101,7 @@ namespace Survive.Tests.Rahman
             var rig = _instance.GetComponent<RahmanRig>();
             ReadPixels(AtlasPath);
             ReadPixels(WeaponPath);
+            ReadPixels(FiringPath);
             for (int frame = 0; frame < 64; frame++)
             {
                 float t = frame * RahmanRig.LoopDuration / 64f;
@@ -99,7 +121,7 @@ namespace Survive.Tests.Rahman
         {
             float height = _renderers["Head"].bounds.max.y - _instance.transform.position.y;
             Assert.That(height, Is.InRange(1.03f, 1.18f));
-            AssertContact("Torso", "Head", _renderers["Head"].transform.position, t);
+            AssertNeckFit(t);
             AssertContact("Pelvis", "Torso", _renderers["Torso"].transform.position, t);
             CheckLimb("Torso", "NearUpperArm", "NearForearm", "TriggerHand", t);
             CheckLimb("Torso", "FarUpperArm", "FarForearm", "SupportHand", t);
@@ -115,6 +137,23 @@ namespace Survive.Tests.Rahman
             AssertWrist(rig.FarArm, 40f, t);
             Assert.That(IsOpaque(_renderers["PumpShotgunReceiver"], rig.Muzzle.position), Is.True,
                 $"Bore marker left the painted muzzle at {t:F3}.");
+        }
+
+        private void AssertNeckFit(float t)
+        {
+            var head = _renderers["Head"];
+            var vest = _renderers["Torso"];
+            // Sample the painted neck from inside the collar up to the beard.
+            for (int x = -5; x <= 5; x += 5)
+            {
+                for (int y = -8; y <= 14; y += 2)
+                {
+                    Vector3 point = head.transform.TransformPoint(new Vector3(x, y) / head.sprite.pixelsPerUnit);
+                    Assert.IsTrue(IsOpaque(head, point), $"Gap in neck at {t:F3}.");
+                    if (y == -8) Assert.IsTrue(IsOpaque(vest, point), $"Neck lifted out of collar at {t:F3}.");
+                    if (y >= 6) Assert.IsFalse(IsOpaque(vest, point), $"Collar hides neck at {t:F3}.");
+                }
+            }
         }
 
         private void AssertGrip(string hand, string weapon, int x, int y, float t)
@@ -183,7 +222,7 @@ namespace Survive.Tests.Rahman
             if (pixel.x < 0 || pixel.y < 0 || pixel.x >= sprite.rect.width || pixel.y >= sprite.rect.height)
                 return false;
 
-            var source = _sourcePixels[SourcePath(renderer)];
+            var source = _sourcePixels[AssetDatabase.GetAssetPath(sprite)];
             return source.GetPixel((int)(sprite.rect.x + pixel.x), (int)(sprite.rect.y + pixel.y)).a > 0.45f;
         }
     }

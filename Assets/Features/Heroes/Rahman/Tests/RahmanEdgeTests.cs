@@ -11,7 +11,64 @@ namespace Survive.Tests.Rahman
         private const string AtlasPath = "Assets/Features/Heroes/Rahman/Art/RahmanLayers.png";
 
         [Test]
-        public void BodySlicesHaveSoftEdgesWithoutWhiteMatteAndAnOpaqueVestLining()
+        public void FiringExpressionChangesOnlyBrowEyesAndMouthWithoutShiftingHead()
+        {
+            const string firingPath = "Assets/Features/Heroes/Rahman/Art/RahmanFiring.png";
+            var head = AssetDatabase.LoadAllAssetsAtPath(AtlasPath).OfType<Sprite>().Single(s => s.name == "Head");
+            var firing = AssetDatabase.LoadAssetAtPath<Sprite>(firingPath);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(firingPath);
+            Assert.That(importer.spriteImportMode, Is.EqualTo(SpriteImportMode.Single));
+            Assert.That(importer.mipmapEnabled, Is.False);
+            Assert.That(importer.isReadable, Is.False);
+            Assert.That(firing.pixelsPerUnit, Is.EqualTo(900f));
+            Assert.That(firing.rect.size, Is.EqualTo(head.rect.size));
+            Assert.That(Vector2.Distance(firing.pivot, head.pivot), Is.LessThan(.01f));
+
+            var atlas = new Texture2D(2, 2);
+            var expression = new Texture2D(2, 2);
+            try
+            {
+                string root = Directory.GetParent(Application.dataPath).FullName;
+                Assert.That(atlas.LoadImage(File.ReadAllBytes(Path.Combine(root, AtlasPath))), Is.True);
+                Assert.That(expression.LoadImage(File.ReadAllBytes(Path.Combine(root, firingPath))), Is.True);
+                var original = atlas.GetPixels32();
+                var changed = expression.GetPixels32();
+                int brow = 0;
+                int mouth = 0;
+                for (int y = 0; y < expression.height; y++)
+                {
+                    for (int x = 0; x < expression.width; x++)
+                    {
+                        var before = original[((int)head.rect.y + y) * atlas.width + (int)head.rect.x + x];
+                        var after = changed[y * expression.width + x];
+                        if (before.a != after.a)
+                            Assert.Fail($"Head silhouette changed at ({x}, {y}).");
+                        if (before.Equals(after))
+                            continue;
+
+                        if (x >= 102 && x <= 143 && y >= 96 && y <= 135)
+                        {
+                            if (y >= 116)
+                                brow++;
+                        }
+                        else if (x >= 108 && x <= 136 && y >= 58 && y <= 82)
+                            mouth++;
+                        else
+                            Assert.Fail($"Unexpected change outside facial features at ({x}, {y}).");
+                    }
+                }
+                Assert.That(brow, Is.GreaterThan(100));
+                Assert.That(mouth, Is.GreaterThan(100));
+            }
+            finally
+            {
+                Object.DestroyImmediate(atlas);
+                Object.DestroyImmediate(expression);
+            }
+        }
+
+        [Test]
+        public void BodySlicesHaveSoftEdgesWithoutWhiteMatteAndAnOpaqueTexturedVestLining()
         {
             var atlas = new Texture2D(2, 2, TextureFormat.RGBA32, false);
             try
@@ -46,15 +103,25 @@ namespace Survive.Tests.Rahman
                 // Check the lining around the shoulder even where the sleeve normally hides it.
                 var torso = sprites.Single(sprite => sprite.name == "Torso");
                 Vector2 shoulder = torso.rect.position + torso.pivot + new Vector2(-19, 225);
+                int darkest = 255;
+                int lightest = 0;
                 for (int y = -40; y <= 40; y += 4)
                 {
                     for (int x = -32; x <= 32; x += 4)
                     {
                         Color32 lining = pixels[((int)shoulder.y + y) * atlas.width + (int)shoulder.x + x];
-                        if (lining.a != 255 || lining.r > 80 || lining.g > 80 || lining.b > 80)
+                        if (lining.a != 255 || lining.r > 128 || lining.g > 128 || lining.b > 128)
                             Assert.Fail($"Exposed vest opening at shoulder offset ({x}, {y}).");
+
+                        // The raised arm reveals fabric folds in the lower left of the opening.
+                        if (x <= -12 && y <= -8)
+                        {
+                            darkest = Mathf.Min(darkest, lining.g);
+                            lightest = Mathf.Max(lightest, lining.g);
+                        }
                     }
                 }
+                Assert.That(lightest - darkest, Is.GreaterThan(20), "Flat fill beneath the raised sleeve.");
             }
             finally
             {

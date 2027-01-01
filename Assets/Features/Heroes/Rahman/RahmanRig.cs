@@ -16,6 +16,9 @@ namespace Survive.Heroes
         [SerializeField] private Transform _pelvis;
         [SerializeField] private Transform _torso;
         [SerializeField] private Transform _head;
+        [SerializeField] private SpriteRenderer _face;
+        [SerializeField] private Sprite _idleHead;
+        [SerializeField] private Sprite _firingHead;
         [SerializeField] private Transform _shotgun;
         [SerializeField] private Transform _triggerSocket;
         [SerializeField] private Transform _supportSocket;
@@ -61,11 +64,15 @@ namespace Survive.Heroes
             Transform nearUpper, Transform nearFore, Transform nearHand,
             Transform farUpper, Transform farFore, Transform farHand,
             Transform nearThigh, Transform nearShin, Transform nearBoot,
-            Transform farThigh, Transform farShin, Transform farBoot, Transform forendSlide)
+            Transform farThigh, Transform farShin, Transform farBoot, Transform forendSlide,
+            Sprite firingHead)
         {
             _pelvis = pelvis;
             _torso = torso;
             _head = head;
+            _face = head.GetComponent<SpriteRenderer>();
+            _idleHead = _face.sprite;
+            _firingHead = firingHead;
             _shotgun = shotgun;
             _triggerSocket = triggerSocket;
             _supportSocket = supportSocket;
@@ -109,6 +116,10 @@ namespace Survive.Heroes
             _pelvis.localPosition = _pelvisRest + Vector3.up * (0.002f * breath - 0.003f * idle);
             _torso.localRotation = _torsoRest * Rotation(_torsoKick * kick + 0.8f * breath);
             _head.localRotation = _headRest * Rotation(_headKick * kick + 0.16f * pitch - 0.3f * breath);
+
+            Sprite expression = idle < 0.5f || kick > 0f ? _firingHead : _idleHead;
+            if (_face.sprite != expression)
+                _face.sprite = expression;
 
             // Counter the shoulder rock so the bore stays on the flash line.
             _shotgun.rotation = transform.rotation * _shotgunRestOrientation * Rotation(pitch);

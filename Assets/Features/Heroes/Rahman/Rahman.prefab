@@ -109,7 +109,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 991455116763231100}
   m_LocalRotation: {x: 0, y: -0, z: -0.010820829, w: 0.99994147}
-  m_LocalPosition: {x: 0.057777777, y: 0.33888888, z: 0}
+  m_LocalPosition: {x: 0.06333333, y: 0.38111112, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -910,6 +910,9 @@ MonoBehaviour:
   _pelvis: {fileID: 4659123593235442019}
   _torso: {fileID: 274787643736238345}
   _head: {fileID: 4523374192771223885}
+  _face: {fileID: 6181304923600650309}
+  _idleHead: {fileID: 391000000000000001, guid: d96476a9dac648d08cf5aaaa4376d82a, type: 3}
+  _firingHead: {fileID: 21300000, guid: 2c1de1aee10348cb9d77fd63e06de5e4, type: 3}
   _shotgun: {fileID: 729793776245591658}
   _triggerSocket: {fileID: 5162467307352924930}
   _supportSocket: {fileID: 935506153333216558}
