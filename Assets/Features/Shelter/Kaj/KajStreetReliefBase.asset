@@ -63,5 +63,5 @@ MonoBehaviour:
   - {fileID: 11400000, guid: a6bd460f6b06a2ee01cc6be6e75d44ab, type: 2}
   - {fileID: 11400000, guid: cf2f22eee34dac2f43f5a9d138499e2f, type: 2}
   - {fileID: 11400000, guid: 374a14ecb8106525cd8a304867f4c297, type: 2}
-  _upgradeIds:
-  - barbed-wire-01
+  _upgradeIds: []
+  _barricadeRoot: {fileID: 11400000, guid: 560644145ce84037a2792f2ad9d7d632, type: 2}

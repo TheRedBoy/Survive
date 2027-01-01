@@ -201,14 +201,50 @@ namespace Survive.Menus.Tests
         }
 
         [UnityTest]
-        public IEnumerator BarricadeCanOnlyBePurchasedOnce()
+        public IEnumerator UnaffordableNextBarricadeUpgradeStillShowsItsPrice()
         {
             Tap(_desk.Tabs[2]);
             int health = _desk.Game.MaxHealth;
             Tap(_desk.Rows[1]);
-            Assert.AreEqual(health + _desk.Game.BarbedWireHealthBonus, _desk.Game.MaxHealth);
+            Assert.AreEqual(health + _desk.Game.BarricadeHealthBonus, _desk.Game.MaxHealth);
+            Assert.AreEqual(KajDesk.Fa("150 سکه"), _desk.Rows[1].Detail.text);
             Assert.IsFalse(_desk.Rows[1].Button.interactable);
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator BarricadePurchasesRefreshPriceAndHealthUntilTheLastTier()
+        {
+            var game = _desk.Game;
+            var rules = game.Rules;
+            var run = new RunProgression(rules.CreateStartingSnapshot(1000), rules, 0, new GeneratorPower());
+            typeof(FirstWaveController).GetField("_progression", BindingFlags.NonPublic | BindingFlags.Instance)
+                .SetValue(game, run);
+            Tap(_desk.Tabs[2]);
+            int health = game.MaxHealth;
+            int balance = game.Balance;
+            Assert.AreEqual(1, game.BarricadeLevel);
+            foreach (int cost in new[] { 100, 150, 200, 250 })
+            {
+                var upgrade = _desk.Rows[1];
+                Assert.AreEqual(KajDesk.Fa($"{cost} سکه"), upgrade.Detail.text);
+                string label = game.HasBarbedWire ? "ارتقای سنگر" : "سیم خاردار";
+                Assert.AreEqual(KajDesk.Fa($"{label}   +25"), upgrade.Label.text);
+                int level = game.BarricadeLevel;
+                Tap(upgrade);
+                balance -= cost;
+                health += 25;
+                Assert.AreEqual(level + 1, game.BarricadeLevel);
+                Assert.AreEqual(balance, game.Balance);
+                Assert.AreEqual(KajDesk.Fa($"{health}"), _desk.Rows[0].Detail.text);
+            }
+
+            yield return null;
+            var final = _desk.Rows[1];
+            Assert.IsTrue(final.Button.isActiveAndEnabled);
+            Assert.IsFalse(final.Button.IsInteractable());
+            Assert.IsFalse(final.Coin.enabled);
+            Assert.AreEqual(KajDesk.Fa("بالاترین سطح"), final.Detail.text);
         }
 
         [UnityTest]

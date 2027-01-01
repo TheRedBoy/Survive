@@ -14,6 +14,7 @@ namespace Survive.Shelter
         [SerializeField] private HeroEntry[] _heroes = Array.Empty<HeroEntry>();
         [SerializeField] private RoomEntry[] _rooms = Array.Empty<RoomEntry>();
         [SerializeField] private WeaponPresentation[] _weapons = Array.Empty<WeaponPresentation>();
+        [SerializeField] private BarricadeEntry[] _barricades = Array.Empty<BarricadeEntry>();
 
         public ShelterDefinition Shelter => _shelter;
         public GameObject Shell => _shell;
@@ -31,6 +32,32 @@ namespace Survive.Shelter
 
         public GameObject RoomInterior(string blueprintId) => FindRoom(blueprintId)?.Interior;
         public Sprite RoomIcon(string blueprintId) => FindRoom(blueprintId)?.Icon;
+
+        public (Sprite Sprite, Vector2 ShacklePixels) BarricadeVisual(int tierIndex)
+        {
+            // An upgrade can change stats without replacing the previous artwork.
+            BarricadeEntry visual = null;
+            int index = 0;
+            foreach (var tier in _shelter.BarricadeChain())
+            {
+                foreach (var entry in _barricades)
+                {
+                    if (entry.Tier == tier && entry.Sprite != null)
+                    {
+                        visual = entry;
+                        break;
+                    }
+                }
+
+                if (++index == tierIndex)
+                {
+                    if (visual == null)
+                        throw new InvalidOperationException($"Missing barricade artwork for {tier.name}.");
+                    return (visual.Sprite, visual.ShacklePixels);
+                }
+            }
+            throw new ArgumentOutOfRangeException(nameof(tierIndex));
+        }
 
         public WeaponPresentation FindWeaponPresentation(string weaponId, string weaponClass = null)
         {
@@ -57,6 +84,15 @@ namespace Survive.Shelter
                 if (room.Definition != null && room.Definition.Id == blueprintId)
                     return room;
             return null;
+        }
+
+        [Serializable]
+        private sealed class BarricadeEntry
+        {
+            public BarricadeTier Tier = null;
+            public Sprite Sprite = null;
+            [Tooltip("Rear cable attachment in source pixels from the sprite's bottom left.")]
+            public Vector2 ShacklePixels = Vector2.zero;
         }
 
         [Serializable]

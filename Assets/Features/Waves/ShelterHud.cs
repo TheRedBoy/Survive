@@ -9,12 +9,12 @@ namespace Survive.Waves
         private GUIStyle _buttonStyle;
         private readonly GUIContent _statusContent = new GUIContent();
         private readonly GUIContent _repairContent = new GUIContent();
-        private readonly GUIContent _barbedWireContent = new GUIContent();
+        private readonly GUIContent _upgradeContent = new GUIContent();
         private readonly GUIContent _hireContent = new GUIContent();
         private readonly GUIContent _assignContent = new GUIContent("Assign to Floor 2");
         private int _displayedHireCost = int.MinValue;
         private int _displayedRepairCost = int.MinValue;
-        private int _displayedBarbedWireCost = int.MinValue;
+        private int _displayedBarricadeLevel = -1;
         private WaveState _displayedState;
         private int _displayedHealth = -1;
         private int _displayedBalance = -1;
@@ -82,7 +82,6 @@ namespace Survive.Waves
         private void DrawActions(FirstWaveController wave, Rect statusRect)
         {
             bool active = wave.State == WaveState.Active;
-            bool showBarbedWire = !active && !wave.HasBarbedWire;
             bool showDefenderAction = wave.ShowDefenderAction;
             if (showDefenderAction && _displayedHireCost != wave.Floor2DefenderCost)
             {
@@ -90,10 +89,13 @@ namespace Survive.Waves
                 _hireContent.text = $"Hire defender ({wave.Floor2DefenderCost} coins)";
             }
             GUIContent defenderAction = wave.HasHiredFloor2Defender ? _assignContent : _hireContent;
-            if (showBarbedWire && _displayedBarbedWireCost != wave.BarbedWireCost)
+            if (!active && _displayedBarricadeLevel != wave.BarricadeLevel)
             {
-                _displayedBarbedWireCost = wave.BarbedWireCost;
-                _barbedWireContent.text = $"Barbed Wire ({wave.BarbedWireCost} coins)";
+                _displayedBarricadeLevel = wave.BarricadeLevel;
+                var next = wave.NextBarricadeTier;
+                _upgradeContent.text = next == null
+                    ? "Barricade at maximum level"
+                    : $"Upgrade barricade ({next.Cost} coins)";
             }
 
             string action = wave.State switch
@@ -103,9 +105,9 @@ namespace Survive.Waves
                 _ => "Start"
             };
             float width = active ? Mathf.Max(statusRect.width, _buttonStyle.CalcSize(_repairContent).x) : statusRect.width;
-            if (showBarbedWire)
+            if (!active)
             {
-                width = Mathf.Max(width, _buttonStyle.CalcSize(_barbedWireContent).x);
+                width = Mathf.Max(width, _buttonStyle.CalcSize(_upgradeContent).x);
             }
             if (showDefenderAction)
             {
@@ -113,12 +115,11 @@ namespace Survive.Waves
             }
             var button = new Rect(statusRect.xMax - width, statusRect.yMax + Margin, width,
                 Mathf.Max(44f, _buttonStyle.fontSize * 2f));
-            var wireButton = new Rect(button.xMin, button.yMax + Margin, button.width, button.height);
-            var defenderButton = showBarbedWire
-                ? new Rect(wireButton.xMin, wireButton.yMax + Margin, wireButton.width, wireButton.height)
-                : wireButton;
+            var upgradeButton = new Rect(button.xMin, button.yMax + Margin, button.width, button.height);
+            var defenderButton = active ? upgradeButton
+                : new Rect(upgradeButton.xMin, upgradeButton.yMax + Margin, upgradeButton.width, upgradeButton.height);
             _hudArea = Rect.MinMaxRect(button.xMin, statusRect.yMin, statusRect.xMax,
-                showDefenderAction ? defenderButton.yMax : showBarbedWire ? wireButton.yMax : button.yMax);
+                showDefenderAction ? defenderButton.yMax : active ? button.yMax : upgradeButton.yMax);
 
             if (active)
             {
@@ -135,8 +136,8 @@ namespace Survive.Waves
                 wave.TryStartWave();
             }
 
-            if (showBarbedWire && Button(wireButton, _barbedWireContent, wave.CanBuyBarbedWire))
-                wave.TryBuyBarbedWire();
+            if (!active && Button(upgradeButton, _upgradeContent, wave.CanUpgradeBarricade))
+                wave.TryUpgradeBarricade();
 
             if (showDefenderAction && Button(defenderButton, defenderAction,
                 wave.HasHiredFloor2Defender || wave.CanHireFloor2Defender))

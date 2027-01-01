@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Survive.Shelter
@@ -13,9 +14,11 @@ namespace Survive.Shelter
         [SerializeField] private RoomBlueprintDefinition[] _blueprints;
         [SerializeField] private HeroDefinition[] _heroes;
         [SerializeField] private string[] _upgradeIds = Array.Empty<string>();
+        [SerializeField] private BarricadeTier _barricadeRoot;
 
         public string Id => _id;
         public int Chapter => _chapter;
+        public BarricadeTier BarricadeRoot => _barricadeRoot;
         public IReadOnlyList<HeroDefinition> Heroes => _heroes ?? Array.Empty<HeroDefinition>();
 
         public HeroDefinition FindHero(string id)
@@ -42,7 +45,19 @@ namespace Survive.Shelter
                 hero.SignaturePassive,
                 hero.RoomSpecialty,
                 hero.DefaultWeapon != null ? hero.DefaultWeapon.CreateProfile() : null)),
-            _upgradeIds);
+            _upgradeIds, BarricadeChain().Select(tier =>
+                new BarricadeTierRules(tier.Id, tier.Cost, tier.HealthBonus)).ToArray());
+
+        internal IEnumerable<BarricadeTier> BarricadeChain()
+        {
+            var visited = new HashSet<BarricadeTier>();
+            for (var tier = BarricadeRoot; tier != null; tier = tier.Next)
+            {
+                if (!visited.Add(tier))
+                    throw new InvalidOperationException($"Cycle in barricade tiers at {tier.name}.");
+                yield return tier;
+            }
+        }
 
         [Serializable]
         private sealed class RoomSlotDefinition

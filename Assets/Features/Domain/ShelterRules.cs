@@ -16,15 +16,32 @@ namespace Survive.Shelter
             Blueprints.Where(b => b.UnlockedByDefault).Select(b => b.Id);
         public IReadOnlyList<HeroRules> Heroes { get; }
         public IReadOnlyList<string> UpgradeIds { get; }
+        public IReadOnlyList<BarricadeTierRules> BarricadeTiers { get; }
 
         public ShelterRules(string id, SlotRules[] slots, BlueprintRules[] blueprints, HeroRules[] heroes,
-            string[] upgradeIds)
+            string[] upgradeIds, BarricadeTierRules[] barricadeTiers = null)
         {
             Id = id;
             Slots = Array.AsReadOnly((SlotRules[])slots.Clone());
             Blueprints = Array.AsReadOnly((BlueprintRules[])blueprints.Clone());
             Heroes = Array.AsReadOnly((HeroRules[])heroes.Clone());
-            UpgradeIds = Array.AsReadOnly((string[])upgradeIds.Clone());
+            BarricadeTiers = Array.AsReadOnly(barricadeTiers?.ToArray() ?? Array.Empty<BarricadeTierRules>());
+            if (BarricadeTiers.Count == 0)
+            {
+                UpgradeIds = Array.AsReadOnly((string[])upgradeIds.Clone());
+                return;
+            }
+
+            if (BarricadeTiers.Any(t => t == null) || BarricadeTiers[0].Cost != 0 ||
+                BarricadeTiers.Select(t => t.Id).Distinct().Count() != BarricadeTiers.Count)
+                throw new ArgumentException("Expected unique barricade tiers starting with a free base.", nameof(barricadeTiers));
+
+            for (int i = 1; i < BarricadeTiers.Count; i++)
+                if (BarricadeTiers[i].Cost == 0 || BarricadeTiers[i].HealthBonus <= BarricadeTiers[i - 1].HealthBonus)
+                    throw new ArgumentException("Each barricade upgrade must cost supplies and increase maximum HP.", nameof(barricadeTiers));
+
+            UpgradeIds = Array.AsReadOnly(upgradeIds.Where(id => id != BarricadeTiers[0].Id)
+                .Union(BarricadeTiers.Skip(1).Select(t => t.Id)).ToArray());
         }
 
         public ProgressSnapshot CreateStartingSnapshot(int balance)
@@ -54,6 +71,24 @@ namespace Survive.Shelter
             },
             new[] { new HeroRules("mina", 0), new HeroRules("starter", 0), new HeroRules("defender-02", 50) },
             new[] { "barbed-wire-01" });
+    }
+
+    public sealed class BarricadeTierRules
+    {
+        public string Id { get; }
+        public int Cost { get; }
+        // Total extra health over the starting barricade.
+        public int HealthBonus { get; }
+
+        public BarricadeTierRules(string id, int cost, int healthBonus)
+        {
+            if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Missing barricade ID.", nameof(id));
+            if (cost < 0) throw new ArgumentOutOfRangeException(nameof(cost));
+            if (healthBonus < 0) throw new ArgumentOutOfRangeException(nameof(healthBonus));
+            Id = id;
+            Cost = cost;
+            HealthBonus = healthBonus;
+        }
     }
 
     public sealed class SlotRules

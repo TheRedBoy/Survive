@@ -29,8 +29,6 @@ namespace Survive.Waves
         [SerializeField, Min(1), Tooltip("Generator power per emergency repair")] private int _repairCost = 20;
         [SerializeField, Min(1)] private int _repairAmount = 25;
         [SerializeField, Min(0)] private float _repairCooldown = 12f;
-        [SerializeField, Min(1)] private int _barbedWireCost = 100;
-        [SerializeField, Min(1)] private int _barbedWireHealthBonus = 25;
         [SerializeField] private BarricadePresentation _barricadeVisual;
         public Rect RoomBounds(int index) => _shell.Rooms[index].WorldBounds;
 
@@ -86,8 +84,10 @@ namespace Survive.Waves
         public int MaxHealth => _combat.Barricade.MaxHealth;
         public int RepairCost => _repairCost;
         public int RepairAmount => _repairAmount;
-        public int BarbedWireCost => _barbedWireCost;
-        public int BarbedWireHealthBonus => _barbedWireHealthBonus;
+        public int BarricadeLevel => _progression.BarricadeLevel;
+        public int BarricadeHealthBonus => _progression.CurrentBarricadeTier?.HealthBonus ?? 0;
+        public BarricadeTierRules NextBarricadeTier => _progression.NextBarricadeTier;
+        public bool CanUpgradeBarricade => _canPlay && _progression.CanUpgradeBarricade;
         public int MaxPower => _progression.MaxPower;
         public WaveState State => _progression.State;
         public int Balance => _progression.Balance;
@@ -104,8 +104,6 @@ namespace Survive.Waves
         private bool CanTapRoom => _canPlay && State != WaveState.Active && _progression.IsFloor2Unlocked && !IsRoomCleared;
         public bool CanRepair => _canPlay && State == WaveState.Active && _repairCost > 0
             && RepairRemaining <= 0 && _repairAmount > 0 && CurrentPower >= _repairCost && _combat.Barricade.CanRepair;
-        public bool CanBuyBarbedWire => _canPlay && State != WaveState.Active && !HasBarbedWire
-            && _barbedWireCost > 0 && _barbedWireHealthBonus > 0 && Balance >= _barbedWireCost;
 
         public string StatusText
         {
@@ -136,10 +134,7 @@ namespace Survive.Waves
                         : $"\nFloor 2 requires {_roomClearCost} coins";
                 }
 
-                if (HasBarbedWire)
-                {
-                    status += "\nBarbed Wire installed";
-                }
+                status += $"\nBarricade level {BarricadeLevel}";
 
                 return _writer?.Failed == true ? status + "\nSave failed. Retrying…"
                     : status + _loadMessage;
@@ -176,8 +171,8 @@ namespace Survive.Waves
             if (_progression.Shelter.ReleasedDefenderOnLoad)
                 _loadMessage = "\nUpper post offline. Defender returned to roster.";
             ApplyRoomVisuals();
-            ApplyBarbedWire();
-            if (HasBarbedWire)
+            ApplyBarricadeTier();
+            if (BarricadeLevel > 1)
             {
                 _combat.Barricade.RestoreFullHealth();
             }
@@ -355,22 +350,22 @@ namespace Survive.Waves
             return repaired;
         }
 
-        public bool TryBuyBarbedWire()
+        public bool TryUpgradeBarricade()
         {
-            if (!CanBuyBarbedWire || !_progression.TryBuyBarbedWire(_barbedWireCost))
+            if (!_canPlay || !_progression.TryUpgradeBarricade())
             {
                 return false;
             }
 
-            ApplyBarbedWire();
+            ApplyBarricadeTier();
             SaveProgress();
             return true;
         }
 
-        private void ApplyBarbedWire()
+        private void ApplyBarricadeTier()
         {
-            _combat.Barricade.SetMaxHealthBonus(HasBarbedWire ? _barbedWireHealthBonus : 0);
-            _barricadeVisual?.ShowUpgrade(HasBarbedWire);
+            _combat.Barricade.SetMaxHealthBonus(BarricadeHealthBonus);
+            _barricadeVisual?.SetTier(BarricadeLevel);
         }
 
         public bool IsRoomTap(Vector2 screenPosition) =>

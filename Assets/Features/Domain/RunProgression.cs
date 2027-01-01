@@ -59,6 +59,10 @@ namespace Survive.Waves
             Abilities = new NightAbilities(this);
             CurrentWave = saved.CurrentWave;
             _waveClearBonus = waveClearBonus;
+            if (rules.BarricadeTiers.Count == 0 && HasBarbedWire)
+                BarricadeLevel = 2;
+            while (NextBarricadeTier != null && _campaign.HasUpgrade(NextBarricadeTier.Id))
+                BarricadeLevel++;
         }
 
         public NightAbilities Abilities { get; }
@@ -73,6 +77,13 @@ namespace Survive.Waves
         public bool IsFloor2Cleared => Shelter.GetSlot(SecondPost)?.IsCleared == true;
         public bool IsFloor2Unlocked => CurrentWave >= Shelter.GetSlot(SecondPost)?.Definition.UnlockWave;
         public bool HasBarbedWire => _campaign.HasUpgrade(BarbedWire);
+        public int BarricadeLevel { get; private set; } = 1;
+        public BarricadeTierRules CurrentBarricadeTier => Shelter.Rules.BarricadeTiers.Count == 0
+            ? null : Shelter.Rules.BarricadeTiers[BarricadeLevel - 1];
+        public BarricadeTierRules NextBarricadeTier => BarricadeLevel < Shelter.Rules.BarricadeTiers.Count
+            ? Shelter.Rules.BarricadeTiers[BarricadeLevel] : null;
+        public bool CanUpgradeBarricade => State != WaveState.Active && NextBarricadeTier != null &&
+            Balance >= NextBarricadeTier.Cost;
         public bool HasHero(string id) => _campaign.Roster.Contains(id);
         public bool HasHiredFloor2Defender => HasHero(SecondDefender);
         public bool IsFloor2DefenderAssigned => Shelter.GetSlot(SecondPost)?.DefenderId != null;
@@ -198,14 +209,29 @@ namespace Survive.Waves
 
         public bool TryAssignFloor2Defender() => TryAssignDefender(SecondPost, SecondDefender);
 
+        public bool TryUpgradeBarricade()
+        {
+            var next = NextBarricadeTier;
+            if (next == null || State == WaveState.Active || !_campaign.Wallet.TrySpend(next.Cost))
+                return false;
+
+            _campaign.AddUpgrade(next.Id);
+            BarricadeLevel++;
+            return true;
+        }
+
         public bool TryBuyBarbedWire(int cost)
         {
+            if (CurrentBarricadeTier != null)
+                return NextBarricadeTier?.Id == BarbedWire && cost == NextBarricadeTier.Cost && TryUpgradeBarricade();
+
             if (State == WaveState.Active || HasBarbedWire || cost <= 0 || !_campaign.Wallet.TrySpend(cost))
             {
                 return false;
             }
 
             _campaign.AddUpgrade(BarbedWire);
+            BarricadeLevel = 2;
             return true;
         }
     }

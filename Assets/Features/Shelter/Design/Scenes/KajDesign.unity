@@ -3616,8 +3616,6 @@ MonoBehaviour:
   _repairCost: 20
   _repairAmount: 25
   _repairCooldown: 12
-  _barbedWireCost: 100
-  _barbedWireHealthBonus: 25
   _barricadeVisual: {fileID: 9007}
   _checkpointSeconds: 3
 --- !u!114 &9006
@@ -3656,23 +3654,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _visual: {fileID: 9212}
-  _tiers:
-  - {fileID: 21300000, guid: 23017d989ec37c64686ab9ddfd42aa48, type: 3}
-  - {fileID: 21300000, guid: f9da218993f62204ab217b5f47d3536e, type: 3}
-  - {fileID: 21300000, guid: efbdcba3dd5ccce4880c35fb9b88bd93, type: 3}
-  - {fileID: 21300000, guid: 1086bb18e77910646a764f75aa248fe1, type: 3}
-  - {fileID: 21300000, guid: dd3934a2b820b664d80337b593fae75f, type: 3}
+  _catalog: {fileID: 11400000, guid: 4e5382a20547406489b6c4bb20c2cf73, type: 2}
   _cable: {fileID: 1788439061}
   _drum: {fileID: 348866100}
   _shackle: {fileID: 1605123035}
-  _shacklePixels:
-  - {x: 28, y: 91}
-  - {x: 54, y: 83}
-  - {x: 55, y: 86}
-  - {x: 87, y: 161}
-  - {x: 86, y: 158}
-  _baseTier: 1
-  _wireTier: 2
 --- !u!1 &9210
 GameObject:
   m_ObjectHideFlags: 0

@@ -601,10 +601,42 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         }
 
         [UnityTest]
+        public IEnumerator BarricadeChain_ContinuesFromLegacyWireAndRestoresLastTier()
+        {
+            yield return UnloadScene();
+            new ProgressStore(_saveDirectory).Save(new ProgressSnapshot(1000, 2, Array.Empty<string>(), hasBarbedWire: true));
+            yield return LoadScene();
+            Assert.That(_wave.BarricadeLevel, Is.EqualTo(2));
+            int wireHealth = _wave.MaxHealth;
+            var gate = ReadField<Shelter.BarricadePresentation>(_wave, "_barricadeVisual");
+            for (int level = 3; level <= 5; level++)
+            {
+                int before = Balance;
+                var next = _wave.NextBarricadeTier;
+                Assert.That(_wave.TryUpgradeBarricade(), Is.True);
+                Assert.That(Balance, Is.EqualTo(before - next.Cost));
+                Assert.That(_wave.BarricadeLevel, Is.EqualTo(level));
+                Assert.That(_wave.MaxHealth, Is.EqualTo(wireHealth + (level - 2) * 25));
+                Assert.That(gate.Visual.sprite.name, Is.EqualTo($"barricade_ch1_tier{level:00}"));
+            }
+
+            yield return UnloadScene();
+            yield return LoadScene();
+            Assert.That(_wave.BarricadeLevel, Is.EqualTo(5));
+            Assert.That(_wave.CurrentHealth, Is.EqualTo(wireHealth + 75));
+            Assert.That(_wave.NextBarricadeTier, Is.Null);
+            Assert.That(_wave.CanUpgradeBarricade, Is.False);
+            Assert.That(_wave.TryUpgradeBarricade(), Is.False);
+            Assert.That(Balance, Is.EqualTo(400));
+            Assert.That(_wave.TryStartWave(), Is.True);
+            Assert.That(_wave.MaxHealth, Is.EqualTo(wireHealth + 75));
+        }
+
+        [UnityTest]
         public IEnumerator BarbedWire_FromLegacySave_ChargesOnceAndRestoresUpgradeBeforePlay()
         {
             AssertBarricadeAppearance(upgraded: false);
-            Assert.That(_wave.TryBuyBarbedWire(), Is.False, "A fresh wallet cannot afford the upgrade.");
+            Assert.That(_wave.TryUpgradeBarricade(), Is.False, "A fresh wallet cannot afford the upgrade.");
             Assert.That(Balance, Is.Zero);
 
             yield return UnloadScene();
@@ -616,27 +648,21 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             int baseHealth = Barricade.MaxHealth;
             Assert.That(BarricadeHealth, Is.EqualTo(baseHealth));
 
-            WriteField(_wave, "_barbedWireCost", 0);
-            Assert.That(_wave.TryBuyBarbedWire(), Is.False);
-            WriteField(_wave, "_barbedWireCost", 100);
-            WriteField(_wave, "_barbedWireHealthBonus", 0);
-            Assert.That(_wave.TryBuyBarbedWire(), Is.False);
-            WriteField(_wave, "_barbedWireHealthBonus", 25);
             Assert.That(_wave.TryStartWave(), Is.True);
-            Assert.That(_wave.TryBuyBarbedWire(), Is.False);
+            Assert.That(_wave.TryUpgradeBarricade(), Is.False);
             Assert.That(Balance, Is.EqualTo(205));
             AssertBarricadeAppearance(upgraded: false);
 
             Barricade.TakeDamage(int.MaxValue);
             yield return WaitFor(() => State == WaveState.Defeat, "The destroyed barricade should end the attempt.");
-            Assert.That(_wave.TryBuyBarbedWire(), Is.True);
+            Assert.That(_wave.TryUpgradeBarricade(), Is.True);
             Assert.That(HasBarbedWire, Is.True);
             AssertBarricadeAppearance(upgraded: true);
             Assert.That(Barricade.MaxHealth, Is.EqualTo(baseHealth + 25));
             Assert.That(BarricadeHealth, Is.Zero, "A purchase after defeat should leave health at zero until retry.");
-            Assert.That(_wave.TryBuyBarbedWire(), Is.False, "The remaining coins could pay a second fee.");
+            Assert.That(_wave.TryUpgradeBarricade(), Is.False, "The remaining coins cannot pay for level 3.");
             Assert.That(Balance, Is.EqualTo(105));
-            Assert.That(_wave.StatusText, Does.Contain("Barbed Wire installed"));
+            Assert.That(_wave.StatusText, Does.Contain("Barricade level 2"));
             Assert.That(_wave.TryStartWave(), Is.True);
             Assert.That(BarricadeHealth, Is.EqualTo(baseHealth + 25));
 
@@ -647,7 +673,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             Assert.That(HasBarbedWire, Is.True);
             AssertBarricadeAppearance(upgraded: true);
             Assert.That(BarricadeHealth, Is.EqualTo(baseHealth + 25));
-            Assert.That(_wave.TryBuyBarbedWire(), Is.False);
+            Assert.That(_wave.TryUpgradeBarricade(), Is.False);
 
             Assert.That(_wave.TryStartWave(), Is.True);
             yield return WaitFor(() => Enemies.Count == 1, "The first enemy should spawn.");

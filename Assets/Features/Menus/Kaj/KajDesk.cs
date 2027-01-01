@@ -506,12 +506,20 @@ namespace Survive.Menus
 
         private void Gate()
         {
-            Subtitle.text = Fa("ورودی پایگاه");
+            Subtitle.text = Fa($"ورودی پایگاه    /    سطح {Game.BarricadeLevel}");
             Title.text = Fa("تقویت سنگر");
             Advice.text = Fa(Theme.RepairTip);
             Row(0, "حداکثر مقاومت", $"{Game.MaxHealth}", null, false, DayIcon.Gate);
-            if (Game.HasBarbedWire) Row(1, "سیم خاردار", "نصب شد", null, false, DayIcon.Tools);
-            else Buy(1, $"سیم خاردار   +{Game.BarbedWireHealthBonus}", Game.BarbedWireCost, Game.TryBuyBarbedWire, Game.CanBuyBarbedWire, DayIcon.Gate);
+            var next = Game.NextBarricadeTier;
+            if (next == null)
+            {
+                Row(1, "ارتقای سنگر", "بالاترین سطح", null, false, DayIcon.Tools);
+                return;
+            }
+
+            string upgrade = Game.HasBarbedWire ? "ارتقای سنگر" : "سیم خاردار";
+            Buy(1, $"{upgrade}   +{next.HealthBonus - Game.BarricadeHealthBonus}", next.Cost,
+                Game.TryUpgradeBarricade, Game.CanUpgradeBarricade, DayIcon.Tools);
         }
 
         private string RoomName(string id, bool cleared) => id == null

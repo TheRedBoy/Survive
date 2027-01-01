@@ -1,5 +1,10 @@
 # Survive project log
 
+## 2027-01-02 Linked Kaj barricade upgrades
+
+- Both Kaj scenes follow BarricadeTier01 through 05. Purchases cost 100, 150, 200 and 250 coins and each adds 25 max HP. Existing wire saves resume at level 2. A missing Next link leaves the button visible and disabled. [Adding a level](Docs/Design/Kaj-Preview.md#what-to-edit) needs no code. KajPresentation maps nodes to optional replacement sprites and cable anchors.
+- Unity 2022.1.24f1 isolated Logs/KajChain passed `./Logs/KajChain.ps1 EditMode B` (363/363) and `./Logs/KajChain.ps1 PlayMode B 'DesignPreviewUITests;BarricadeChain_;BarbedWire_FromLegacySave;BarricadeTiersKeepStreetScaleCableAndWalkerClearance;CampaignValidationSceneTests;ShelterMigrationSceneTests;RoomLifecycleSceneTests;MenuSceneTests'` (26/26), both exit 0. Covered purchases, save continuity, terminal button, cable clearance, cycles, missing art, ten levels and extension to eleven. Reran with Editor preferences available after a sandbox Visual Studio path error in PlannerWindowTests. Concurrent enemy and wave changes excluded. Android device untested.
+
 ## 2027-01-02 UV radius and cooldown
 
 - Game Planner → UV Light now stores beam radius (2.2 world units) and cooldown (10 seconds from activation) in Campaign.asset alongside per-zombie DPS, slow, duration and power. Both scenes use the campaign for aiming, active range and the cooldown display. The range test confirms 12 DPS for 0.5 seconds removes 6 HP inside a 1.25-unit radius and none at 1.5 units, then allows reactivation after cooldown.

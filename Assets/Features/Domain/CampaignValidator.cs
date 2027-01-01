@@ -30,6 +30,12 @@ namespace Survive.Shelter
                 saved.UpgradeIds.Except(_rules.UpgradeIds).Any())
                 return false;
 
+            // Saved upgrades are unordered. Every purchased tier must include its predecessor.
+            var tiers = _rules.BarricadeTiers;
+            for (int i = 2; i < tiers.Count; i++)
+                if (saved.UpgradeIds.Contains(tiers[i].Id) && !saved.UpgradeIds.Contains(tiers[i - 1].Id))
+                    return false;
+
             var available = new HashSet<string>(saved.HeroIds);
             var unbuilt = new HashSet<string>(saved.BlueprintIds);
             foreach (var slot in saved.Slots)
