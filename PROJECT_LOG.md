@@ -1,5 +1,16 @@
 # Survive project log
 
+## 2027-01-02 Walker gait
+
+- Rebuilt the plaid Walker walk from the original artwork with 24 poses, alternating steps, rolling soles and a 360 px stride. The 335 PPU frames use the existing 16 px ground pivot. A full loop covers 1.0746269 units at scale 1 and 0.967 units in both shelter scenes. Movement advances the gait by horizontal walking distance. Queue pauses hold the pose and knockback adds no steps.
+- Unity 2022.1.24f1 in Logs/GaitCheck passed 10/10 Edit Mode and 12/12 Play Mode, exit 0. Reviewed the 1600 × 720 street capture in Logs/WalkerStreet.gif. Ran with committed wave and Walker tuning. The initial isolated package import hit EPERM and succeeded with the regular Unity cache. No Android device run.
+
+```powershell
+pwsh -NoProfile -File Tests/Art/Test-WalkerWalk.ps1
+./Logs/Gait.ps1 EditMode Walk 'ChapterAnimationTests;EnemyRosterTests;SpawnScheduleTests'
+./Logs/Gait.ps1 PlayMode Walk 'WalkerStreetCapture;MixedGroupsFreezeHealthSpeedAndCountAtStart;SuppliedFightArt_ShowsStrikeAfterArrivalAndKeepsDeathVisualOutOfCombat;WalkerPresentationTests;FirstWaveCombatRestartTests;TenWalkersShareThreeAnchorsAndEachDamageTheBarricade'
+```
+
 ## 2027-01-02 Rahman's pump-action shotgun
 
 - Rahman completes the 0.68-second pump cycle after every shot before he can fire again. His cooldown runs during the stroke. The sixth shot now plays the pump sound at 0.38 seconds and the shell sounds follow the stroke during the 2.4-second reload. The default interval is 1.2 seconds.

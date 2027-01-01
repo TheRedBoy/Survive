@@ -27,9 +27,9 @@ namespace Survive.Enemies
         private Color _restColor;
         private Sprite _restSprite;
         private Sprite _fallbackSprite;
-        private Vector3 _lastPosition;
+        private float _lastDistance;
         private float _stepProgress;
-        private float _walkElapsed;
+        private float _walkDistance;
         private float _strikeElapsed;
         private float _deathElapsed;
         private bool _striking;
@@ -59,8 +59,8 @@ namespace Survive.Enemies
                 return;
 
             _visual.flipX = _animationSet == null || _animationSet.FacesRight;
-            _lastPosition = transform.position;
-            _walkElapsed = 0f;
+            _lastDistance = _movement.DistanceWalked;
+            _walkDistance = 0f;
             _stepProgress = 0f;
             _striking = false;
             _dying = false;
@@ -115,9 +115,8 @@ namespace Survive.Enemies
                 return;
             }
 
-            Vector3 position = transform.position;
-            float distance = Vector2.Distance(position, _lastPosition);
-            _lastPosition = position;
+            float distance = _movement.DistanceWalked - _lastDistance;
+            _lastDistance = _movement.DistanceWalked;
             if (_striking)
             {
                 _strikeElapsed += seconds;
@@ -125,14 +124,19 @@ namespace Survive.Enemies
                 return;
             }
 
-            if (_movement.HasArrived || distance <= 0f)
+            if (_movement.HasArrived)
             {
+                _walkDistance = 0f;
                 ShowFrame(_restSprite);
                 return;
             }
 
-            _walkElapsed += seconds;
-            Sprite frame = _animationSet?.Walk(_walkElapsed);
+            if (distance <= 0f)
+                return;
+
+            _walkDistance += distance;
+            float scale = Mathf.Abs(_visualTransform.lossyScale.x);
+            Sprite frame = _animationSet?.Walk(_walkDistance / Mathf.Max(scale, 0.01f));
             if (frame != null)
             {
                 ShowFrame(frame);

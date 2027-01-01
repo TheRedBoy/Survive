@@ -6,7 +6,8 @@ namespace Survive.Enemies
     public sealed class EnemyAnimationSet : ScriptableObject
     {
         [SerializeField] private Sprite[] _walkFrames;
-        [SerializeField, Min(0.01f)] private float _walkFps = 7.5f;
+        [SerializeField, Min(0.01f), Tooltip("Distance in world units for one full walk cycle at scale 1.")]
+        private float _walkStride = 1f;
         [SerializeField] private Sprite[] _attackFrames;
         [SerializeField, Min(0.01f)] private float _attackFps = 11f;
         [SerializeField] private Sprite[] _deathFrames;
@@ -19,17 +20,25 @@ namespace Survive.Enemies
         public float AttackDuration => (_attackFrames?.Length ?? 0) / _attackFps;
         public float DeathDuration => (_deathFrames?.Length ?? 0) / _deathFps;
 
-        public Sprite Walk(float seconds) => Sample(_walkFrames, _walkFps, seconds, true);
-        public Sprite Attack(float seconds) => Sample(_attackFrames, _attackFps, seconds, false);
-        public Sprite Death(float seconds) => Sample(_deathFrames, _deathFps, seconds, false);
+        public Sprite Walk(float distance)
+        {
+            if (_walkFrames == null || _walkFrames.Length == 0)
+                return null;
 
-        private static Sprite Sample(Sprite[] frames, float fps, float seconds, bool loop)
+            int frame = Mathf.FloorToInt(Mathf.Max(0f, distance) / _walkStride * _walkFrames.Length);
+            return _walkFrames[frame % _walkFrames.Length];
+        }
+
+        public Sprite Attack(float seconds) => Sample(_attackFrames, _attackFps, seconds);
+        public Sprite Death(float seconds) => Sample(_deathFrames, _deathFps, seconds);
+
+        private static Sprite Sample(Sprite[] frames, float fps, float seconds)
         {
             if (frames == null || frames.Length == 0)
                 return null;
 
             int frame = Mathf.FloorToInt(Mathf.Max(0f, seconds) * fps);
-            return frames[loop ? frame % frames.Length : Mathf.Min(frame, frames.Length - 1)];
+            return frames[Mathf.Min(frame, frames.Length - 1)];
         }
     }
 }

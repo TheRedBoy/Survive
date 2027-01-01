@@ -36,7 +36,7 @@ namespace Survive.Shelter.Tests
             Object.DestroyImmediate(_actor);
         }
 
-        [TestCase(Walker, "WalkerAtlas", "walker_", 14, 608, 448, 335f)]
+        [TestCase(Walker, "WalkerAtlas", "walker_", 32, 608, 448, 335f)]
         [TestCase(Mina, "MinaCommandAtlas", "mina_command_", 4, 512, 512, 397f)]
         public void FramesShareGroundPivotAndShipInGameplayAtlas(string root, string name, string prefix,
             int count, int width, int height, float ppu)
@@ -70,20 +70,53 @@ namespace Survive.Shelter.Tests
             Assert.That(dependencies.Any(asset => asset.StartsWith(root + "Frames/") || asset == path), Is.False);
         }
 
+        [TestCase(1f)]
+        [TestCase(.9f)]
+        public void WalkerCompletesOneCyclePerScaledStride(float scale)
+        {
+            _visual.transform.localScale = Vector3.one * scale;
+            var walker = AddWalker(_set);
+            var movement = _actor.GetComponent<ZombieMovement>();
+            movement.MoveTo(Vector2.left * 10f);
+            float frameTime = 15f * scale / (335f * movement.MoveSpeed);
+            for (int i = 1; i <= 24; i++)
+            {
+                float seconds = frameTime * (i == 1 ? 1.5f : 1f);
+                Invoke(movement, "Move", seconds);
+                Invoke(walker, "Advance", seconds);
+                AssertFrame($"walker_walk_{i % 24 + 1:00}");
+            }
+        }
+
         [Test]
-        public void WalkerPlaysEveryFrameWithoutProceduralMotionAndResetsAfterFade()
+        public void WalkerHoldsItsFootPlantWhenPausedOrPushedBack()
+        {
+            var walker = AddWalker(_set);
+            var movement = _actor.GetComponent<ZombieMovement>();
+            movement.MoveTo(Vector2.left * 10f);
+            float frameTime = 15f / (335f * movement.MoveSpeed);
+            Invoke(movement, "Move", frameTime * 4.5f);
+            Invoke(walker, "Advance", frameTime * 4.5f);
+            AssertFrame("walker_walk_05");
+            Invoke(walker, "Advance", 1f);
+            AssertFrame("walker_walk_05");
+            movement.ApplyKnockback(1f, 2f);
+            Invoke(walker, "Advance", .1f);
+            AssertFrame("walker_walk_05");
+            Invoke(movement, "Move", frameTime);
+            Invoke(walker, "Advance", frameTime);
+            AssertFrame("walker_walk_06");
+            Invoke(walker, "OnEnable");
+            AssertFrame("walker_walk_01");
+        }
+
+        [Test]
+        public void WalkerPlaysStrikeAndResetsAfterFade()
         {
             Assert.That(_set.FallbackSprite.name, Is.EqualTo("Walker01"));
             WalkerPresentation walker = AddWalker(_set);
             Assert.That(_visual.flipX, Is.True);
             AssertFrame("walker_walk_01");
-            for (int i = 1; i <= 6; i++)
-            {
-                _actor.transform.position += Vector3.left;
-                Invoke(walker, "Advance", (i == 1 ? 1.1f : 1f) / 7.5f);
-                AssertFrame($"walker_walk_{i % 6 + 1:00}");
-            }
-
             Arrive();
             walker.PlayStrike();
             AssertFrame("walker_attack_01");
@@ -126,7 +159,9 @@ namespace Survive.Shelter.Tests
                 Set(empty, "_attackFrames", System.Array.Empty<Sprite>());
                 Set(empty, "_deathFrames", System.Array.Empty<Sprite>());
                 var walker = AddWalker(empty);
-                _actor.transform.position += Vector3.left * .1f;
+                var movement = _actor.GetComponent<ZombieMovement>();
+                movement.MoveTo(Vector2.left);
+                Invoke(movement, "Move", .05f);
                 Invoke(walker, "Advance", .1f);
                 Assert.That(_visual.transform.localPosition.y, Is.Positive);
                 Arrive();
