@@ -1,5 +1,10 @@
 # Survive project log
 
+## 2027-01-02 Shelter Mina radio animation
+
+- KajShell uses Mina’s existing radio_01 artwork with an articulated mesh, planted boots, breathing, a 0.34 s lift, 0.82 s speaking hold and 0.48 s return. Repeat commands resume from the current arm position. The menu and gameplay timings are unchanged.
+- Unity 2022.1.24f1 in isolated Logs/UvLiveCheck passed ./Logs/MinaCheck.ps1 EditMode E 'MinaPoseTests;ChapterAnimationTests' (12/12) and ./Logs/MinaCheck.ps1 PlayMode E 'MinaCapture;LivePostAndCommanderRespondToFourAttackers;FourthFloorCanReachTheFrontRow;NightCommandsTests' (13/13), exit 0 each. Reviewed five ShelterDefense poses in Logs/MinaCheck.png from the local capture test after correcting sleeve width and a jacket seam. No Android device run.
+
 ## 2027-01-02 Runner and Brute movement and attacks
 
 - Articulated the existing sprites into a 16-frame Runner sprint and a 20-frame Brute walk with separate gameplay atlases. Distance per loop at scale 1 is 768/335 and 320/335 units respectively. Each 16-frame attack at 24 fps lands on pose 07 and settles into pose 16. Preserved combat tuning and spawn schedules.

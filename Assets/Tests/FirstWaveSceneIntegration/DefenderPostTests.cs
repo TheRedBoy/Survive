@@ -626,9 +626,9 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             var post = _combat.Posts.Single(p => p.Occupied);
             var camera = _scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Camera>()).Single();
             var commander = _scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Heroes.CommanderPresentation>())
-                .Single().GetComponent<SpriteRenderer>();
+                .Single();
             Assert.IsFalse(_wave.TryEmergencyRepair());
-            StringAssert.StartsWith("mina_command_idle", commander.sprite.name);
+            Assert.IsFalse(commander.IsCalling);
             if (!upper) yield return Capture(camera, "Shelter");
             using var settings = new SerializedObject(_combat);
             settings.FindProperty("_enemyHealth").intValue = 50;
@@ -651,7 +651,7 @@ namespace Survive.Tests.FirstWaveSceneIntegration
                     $"The occupied post must reach the {target.name} attacker.");
             }
             Assert.IsTrue(_wave.TryEmergencyRepair());
-            Assert.AreEqual("mina_command_radio_01", commander.sprite.name);
+            Assert.IsTrue(commander.IsCalling);
             if (upper)
                 Assert.That(post.Flash.transform.right.y, Is.InRange(-.9f, -.75f));
             yield return Capture(camera, upper ? "Floor4" : "Repair");

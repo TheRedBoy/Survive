@@ -350,8 +350,8 @@ namespace Survive.Menus.Tests
             Assert.IsFalse(_commands.Placing);
             Assert.AreEqual(power - campaign.UvPowerCost, _game.CurrentPower);
             Assert.IsFalse(_game.CanSpotlight);
-            var mina = Object.FindObjectOfType<CommanderPresentation>().GetComponent<SpriteRenderer>();
-            StringAssert.StartsWith("mina_command_radio", mina.sprite.name);
+            var mina = Object.FindObjectOfType<CommanderPresentation>();
+            Assert.IsTrue(mina.IsCalling);
             float start = Time.time;
             yield return new WaitForSeconds(.35f);
             float elapsed = Time.time - start;

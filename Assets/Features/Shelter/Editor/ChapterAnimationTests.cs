@@ -205,29 +205,54 @@ namespace Survive.Shelter.Tests
         }
 
         [Test]
-        public void CommanderLoopsIdleThenReturnsAfterBothRadioPoses()
+        public void CommanderBreathesRaisesRadioAndRetriggersWithoutSnapping()
         {
-            Sprite[] Frames(string group) => Enumerable.Range(1, 2).Select(i =>
-                AssetDatabase.LoadAssetAtPath<Sprite>(Mina + $"Frames/mina_command_{group}_{i:00}.png")).ToArray();
-
+            _visual.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(Mina + "Frames/mina_command_radio_01.png");
+            _visual.sortingOrder = 6;
             var commander = _visual.gameObject.AddComponent<CommanderPresentation>();
-            Set(commander, "_idleFrames", Frames("idle"));
-            Set(commander, "_radioFrames", Frames("radio"));
-            Set(commander, "_idleFps", 1f);
-            Set(commander, "_radioFps", 2f);
             Invoke(commander, "Awake");
-            Invoke(commander, "OnEnable");
-            AssertFrame("mina_command_idle_01");
-            Invoke(commander, "Advance", 1f);
-            AssertFrame("mina_command_idle_02");
-            Invoke(commander, "Advance", 1f);
-            AssertFrame("mina_command_idle_01");
-            commander.TriggerCommandCall();
-            AssertFrame("mina_command_radio_01");
-            Invoke(commander, "Advance", .5f);
-            AssertFrame("mina_command_radio_02");
-            Invoke(commander, "Advance", .5f);
-            AssertFrame("mina_command_idle_01");
+            try
+            {
+                Invoke(commander, "OnEnable");
+                var body = commander.GetComponentInChildren<MeshRenderer>();
+                Assert.That(_visual.enabled, Is.False);
+                Assert.That(body.sortingOrder, Is.EqualTo(_visual.sortingOrder));
+                Assert.That(body.sharedMaterial, Is.SameAs(_visual.sharedMaterial));
+                var properties = new MaterialPropertyBlock();
+                body.GetPropertyBlock(properties);
+                Assert.That(properties.GetTexture("_MainTex"), Is.SameAs(_visual.sprite.texture));
+
+                Mesh mesh = body.GetComponent<MeshFilter>().sharedMesh;
+                var rest = mesh.vertices;
+                Invoke(commander, "Advance", .15f);
+                var idle = mesh.vertices;
+                Assert.That(idle, Is.Not.EqualTo(rest));
+                commander.TriggerCommandCall();
+                Assert.That(commander.IsCalling, Is.True);
+                Invoke(commander, "Advance", .4f);
+                var raised = mesh.vertices;
+                Assert.That(raised.Zip(idle, Vector3.Distance).Max(), Is.GreaterThan(.03f));
+                Invoke(commander, "Advance", 1f);
+                var lowering = mesh.vertices;
+                Assert.That(commander.IsCalling, Is.True);
+                commander.TriggerCommandCall();
+                Invoke(commander, "Advance", 0f);
+                Assert.That(mesh.vertices, Is.EqualTo(lowering));
+                Invoke(commander, "Advance", .4f);
+                Assert.That(commander.IsCalling, Is.True);
+                Invoke(commander, "Advance", 2f);
+                Assert.That(commander.IsCalling, Is.False);
+                commander.TriggerCommandCall();
+                Invoke(commander, "Advance", .2f);
+                Invoke(commander, "OnDisable");
+                Invoke(commander, "OnEnable");
+                Assert.That(commander.IsCalling, Is.False);
+                Assert.That(mesh.vertices, Is.EqualTo(rest));
+            }
+            finally
+            {
+                Invoke(commander, "OnDestroy");
+            }
         }
 
         private WalkerPresentation AddWalker(EnemyAnimationSet set)
