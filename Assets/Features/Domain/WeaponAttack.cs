@@ -49,7 +49,7 @@ namespace Survive.Domain
                 _ammoInMagazine = Profile.MagazineSize;
             }
 
-            if (_cooldownSeconds > 0d || applyDamageAndReturnRemainingHealth == null)
+            if (!Profile.Enabled || _cooldownSeconds > 0d || applyDamageAndReturnRemainingHealth == null)
                 return false;
 
             if (_burstRemaining <= 0)

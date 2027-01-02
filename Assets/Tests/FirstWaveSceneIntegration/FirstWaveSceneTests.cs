@@ -8,6 +8,7 @@ using System.Reflection;
 using NUnit.Framework;
 using Survive.Waves;
 using Survive.Persistence;
+using Survive.Shelter;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -74,6 +75,36 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             {
                 yield return SceneManager.UnloadSceneAsync(_scene);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator WeaponEffectFinishesEnemyDuringGunCooldown()
+        {
+            var hero = ReadField<ShelterDefinition>(_combat, "_shelterDefinition").FindHero("starter");
+            var original = hero.DefaultWeapon;
+            var gun = UnityEngine.Object.Instantiate(original);
+            try
+            {
+                WriteField(gun, "_burstCount", 1);
+                WriteField(gun, "_fireInterval", 30f);
+                WriteField(gun, "_damagePerShot", 2);
+                WriteField(gun, "_damagePerSecond", 3);
+                WriteField(gun, "_durationSeconds", 2);
+                WriteField(hero, "_defaultWeapon", gun);
+                WriteField(_combat, "_enemyCount", 1);
+                WriteField(_combat, "_spawnX", 1.6f);
+                WriteField(_combat, "_enemyHealth", 8);
+                Assert.IsTrue(_wave.TryStartWave());
+            }
+            finally
+            {
+                WriteField(hero, "_defaultWeapon", original);
+                UnityEngine.Object.Destroy(gun);
+            }
+
+            yield return WaitFor(() => Enemies.Count == 1 && Health(Enemies[0]) == 6, "Expected direct damage.");
+            yield return WaitFor(() => Enemies.Count == 1 && Health(Enemies[0]) == 3, "Expected the first damage tick.");
+            yield return WaitFor(() => Enemies.Count == 0, "The second tick should kill the enemy.");
         }
 
         [UnityTest]

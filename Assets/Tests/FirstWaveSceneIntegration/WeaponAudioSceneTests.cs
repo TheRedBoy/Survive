@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using Survive.Domain;
 using Survive.Heroes;
 using Survive.Persistence;
 using Survive.Waves;
@@ -42,6 +43,26 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             FirstWaveController.SaveDirectoryOverride = _previousOverride;
             if (Directory.Exists(_directory))
                 Directory.Delete(_directory, true);
+        }
+
+        [UnityTest]
+        public IEnumerator ArashUsesSingleShotsForCustomBurstSpacing()
+        {
+            SavePosts("starter", null);
+            yield return LoadScene(enemyHealth: 100, enemyCount: 1);
+            Assert.IsTrue(_wave.TryStartWave());
+            DefenderPost post = _combat.Posts.Single(p => p.SlotId == "front-1");
+            // Replace only the attempt's fighter so the shared weapon asset stays unchanged.
+            var profile = new WeaponProfile("custom", "rifle", 10, 3, .25f, 1.4f, 30, 1.8f,
+                6.75f, 6.75f, 1f, 0f);
+            typeof(DefenderPost).GetField("_fighter",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .SetValue(post, new TacticalDefender("starter", profile));
+
+            yield return WaitFor(() => post.Flash.enabled);
+            StringAssert.StartsWith("arash_ak_shot_0", post.FireAudio.clip.name);
+            Assert.AreNotEqual("arash_ak_shot_02_burst3", post.FireAudio.clip.name);
+            yield return WaitFor(() => post.Weapon.AmmoRemaining <= 27);
         }
 
         [UnityTest]

@@ -5,6 +5,62 @@ namespace Survive.Domain.Tests
 {
     public sealed class WeaponProfileTests
     {
+        private static WeaponProfile Timed(string id, int damage = 3, int duration = 2, bool enabled = true) =>
+            new WeaponProfile(id, "rifle", 10, 1, 0, 1, 5, 1, 5, 6, 1, 0,
+                enabled: enabled, damagePerSecond: damage, durationSeconds: duration);
+
+        [Test]
+        public void DisabledProfileStaysDisabledAcrossOverridesAndCannotFire()
+        {
+            var profile = Timed("test", enabled: false).WithDamage(7).WithFireInterval(2).WithMaxRange(9);
+            Assert.IsFalse(profile.Enabled);
+            Assert.AreEqual(3, profile.DamagePerSecond);
+            Assert.AreEqual(2, profile.DurationSeconds);
+            var attack = new WeaponAttack(profile);
+            Assert.IsFalse(attack.Tick(1, 0, damage => throw new AssertionException("Unexpected hit")));
+            Assert.AreEqual(5, attack.AmmoRemaining);
+            var effects = new WeaponDamageOverTime();
+            effects.Apply(profile);
+            Assert.AreEqual(0, effects.Tick(2));
+        }
+
+        [Test]
+        public void RepeatedHitsRefreshDurationWithoutStackingOrDelayingTicks()
+        {
+            var effects = new WeaponDamageOverTime();
+            effects.Apply(Timed("A"));
+            Assert.AreEqual(3, effects.Tick(1.75));
+            effects.Apply(Timed("A"));
+            Assert.AreEqual(0, effects.Tick(.2));
+            Assert.AreEqual(3, effects.Tick(.05));
+            Assert.AreEqual(3, effects.Tick(4));
+            Assert.AreEqual(0, effects.Tick(1));
+        }
+
+        [Test]
+        public void DifferentWeaponsTickIndependentlyAndCatchUpOnlyThroughExpiry()
+        {
+            var effects = new WeaponDamageOverTime();
+            effects.Apply(Timed("A"));
+            Assert.AreEqual(0, effects.Tick(.5));
+            effects.Apply(Timed("B", 5, 3));
+            Assert.AreEqual(3, effects.Tick(.5));
+            Assert.AreEqual(18, effects.Tick(10));
+            Assert.AreEqual(0, effects.Tick(10));
+        }
+
+        [Test]
+        public void TimedDamageIsOptionalAndRejectsNegativeValues()
+        {
+            var effects = new WeaponDamageOverTime();
+            effects.Apply(CreateAk());
+            effects.Apply(Timed("A", 0));
+            effects.Apply(Timed("B", duration: 0));
+            Assert.AreEqual(0, effects.Tick(3));
+            Assert.Throws<ArgumentOutOfRangeException>(() => Timed("A", -1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => Timed("B", duration: -1));
+        }
+
         private static WeaponProfile CreateAk() => new WeaponProfile(
             "ak-service", "rifle", 10, 3, 0.083f, 1.4f, 30, 1.8f, 6.75f, 6.75f, 1.0f, 0f, 48f, 1.25f);
 

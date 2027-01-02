@@ -9,6 +9,9 @@ namespace Survive.Domain
 
         public string Id { get; }
         public string WeaponClass { get; }
+        public bool Enabled { get; }
+        public int DamagePerSecond { get; }
+        public int DurationSeconds { get; }
         public int DamagePerShot { get; }
         public int BurstCount { get; }
         public float IntraBurstInterval { get; }
@@ -39,7 +42,10 @@ namespace Survive.Domain
             float minFalloffMultiplier,
             float knockback,
             float steepAngleDegrees = 48f,
-            float steepAngleIntervalMultiplier = 1.25f)
+            float steepAngleIntervalMultiplier = 1.25f,
+            bool enabled = true,
+            int damagePerSecond = 0,
+            int durationSeconds = 0)
         {
             if (damagePerShot <= 0)
                 throw new ArgumentOutOfRangeException(nameof(damagePerShot));
@@ -66,6 +72,14 @@ namespace Survive.Domain
             if (!(steepAngleIntervalMultiplier >= 1f) || float.IsInfinity(steepAngleIntervalMultiplier))
                 throw new ArgumentOutOfRangeException(nameof(steepAngleIntervalMultiplier));
 
+            if (damagePerSecond < 0)
+                throw new ArgumentOutOfRangeException(nameof(damagePerSecond));
+            if (durationSeconds < 0)
+                throw new ArgumentOutOfRangeException(nameof(durationSeconds));
+
+            Enabled = enabled;
+            DamagePerSecond = damagePerSecond;
+            DurationSeconds = durationSeconds;
             Id = id ?? string.Empty;
             WeaponClass = weaponClass ?? string.Empty;
             DamagePerShot = damagePerShot;
@@ -142,7 +156,7 @@ namespace Survive.Domain
             return new WeaponProfile(
                 Id, WeaponClass, DamagePerShot, BurstCount, IntraBurstInterval, fireInterval,
                 MagazineSize, ReloadSeconds, OptimalRange, MaxRange, MinFalloffMultiplier,
-                Knockback, SteepAngleDegrees, SteepAngleIntervalMultiplier);
+                Knockback, SteepAngleDegrees, SteepAngleIntervalMultiplier, Enabled, DamagePerSecond, DurationSeconds);
         }
 
         public WeaponProfile WithDamage(int damagePerShot)
@@ -150,7 +164,7 @@ namespace Survive.Domain
             return new WeaponProfile(
                 Id, WeaponClass, damagePerShot, BurstCount, IntraBurstInterval, FireInterval,
                 MagazineSize, ReloadSeconds, OptimalRange, MaxRange, MinFalloffMultiplier,
-                Knockback, SteepAngleDegrees, SteepAngleIntervalMultiplier);
+                Knockback, SteepAngleDegrees, SteepAngleIntervalMultiplier, Enabled, DamagePerSecond, DurationSeconds);
         }
 
         public WeaponProfile WithMaxRange(float maxRange)
@@ -159,7 +173,7 @@ namespace Survive.Domain
             return new WeaponProfile(
                 Id, WeaponClass, DamagePerShot, BurstCount, IntraBurstInterval, FireInterval,
                 MagazineSize, ReloadSeconds, optimal, maxRange, MinFalloffMultiplier,
-                Knockback, SteepAngleDegrees, SteepAngleIntervalMultiplier);
+                Knockback, SteepAngleDegrees, SteepAngleIntervalMultiplier, Enabled, DamagePerSecond, DurationSeconds);
         }
     }
 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using Survive.Enemies;
+using Survive.Shelter;
 using Survive.Waves;
 using UnityEditor;
 using UnityEditor.UIElements;
@@ -18,10 +19,11 @@ namespace Survive.Editor.Planner
     {
         private const string Root = "Assets/Editor/GamePlanner/";
         [SerializeField] private PlannerDraft _draft = new();
-        private enum PlannerTab { Zombies, Waves, UvLight }
+        private enum PlannerTab { Zombies, Waves, UvLight, Guns }
         [SerializeField] private PlannerTab _tab;
         [SerializeField] private WaveDefinition _wave;
         [SerializeField] private EnemyDefinition _enemy;
+        [SerializeField] private WeaponDefinition _gun;
         private WaveCampaign _campaign => _draft.Campaign;
         private List<EnemyDefinition> _enemies => _draft.Enemies;
         private int Index => _campaign.Waves.ToList().IndexOf(_wave);
@@ -50,6 +52,7 @@ namespace Survive.Editor.Planner
         private void OnEnable()
         {
             Undo.undoRedoPerformed += AfterUndo;
+            EditorApplication.projectChanged += DiscoverGuns;
             EditorApplication.playModeStateChanged += PlayChanged;
             saveChangesMessage = "Save your Game Planner edits to the project?";
         }
@@ -57,10 +60,16 @@ namespace Survive.Editor.Planner
         private void OnDisable()
         {
             Undo.undoRedoPerformed -= AfterUndo;
+            EditorApplication.projectChanged -= DiscoverGuns;
             EditorApplication.playModeStateChanged -= PlayChanged;
         }
 
         private void OnDestroy() => _draft.Dispose();
+
+        private void DiscoverGuns()
+        {
+            if (_campaign && _draft.DiscoverGuns()) Refresh();
+        }
 
         private void PlayChanged(PlayModeStateChange state)
         {
@@ -155,15 +164,18 @@ namespace Survive.Editor.Planner
             AddTab("Zombies", PlannerTab.Zombies);
             AddTab("Waves", PlannerTab.Waves);
             AddTab("UV Light", PlannerTab.UvLight);
+            AddTab("Guns", PlannerTab.Guns);
             bool waves = _tab == PlannerTab.Waves;
+            bool guns = _tab == PlannerTab.Guns;
             if (_tab != PlannerTab.UvLight)
             {
-                side.Add(Text(waves ? "NIGHTS" : "ZOMBIE TYPES", "caption"));
-                _search = new ToolbarSearchField { tooltip = waves ? "Find a night by number" : "Find a zombie by name" };
+                side.Add(Text(waves ? "NIGHTS" : guns ? "GUNS" : "ZOMBIE TYPES", "caption"));
+                _search = new ToolbarSearchField { tooltip = waves ? "Find a night by number" :
+                    guns ? "Find a gun by asset name" : "Find a zombie by name" };
                 _search.RegisterValueChangedCallback(_ => Populate());
                 side.Add(_search);
                 side.Add(_list = new ScrollView());
-                side.Add(Button(waves ? "+  New night" : "+  New zombie", () =>
+                if (!guns) side.Add(Button(waves ? "+  New night" : "+  New zombie", () =>
                 {
                     if (waves) AddWave(false, true);
                     else AddZombie();
@@ -187,6 +199,7 @@ namespace Survive.Editor.Planner
             scroll.schedule.Execute(() => scroll.verticalScroller.value = offset);
             _nightTest = null;
             if (_tab == PlannerTab.UvLight) DrawUvLight(body);
+            else if (guns) DrawGun(body);
             else if (waves)
             {
                 string total = Selection.Count == 1 ? "1 WAVE" : $"{Selection.Count} WAVES";
@@ -216,7 +229,7 @@ namespace Survive.Editor.Planner
         {
             body.Add(Text("SHELTER ABILITY    /    ALL NIGHTS", "eyebrow"));
             var card = Box("card");
-            card.AddToClassList("uv-settings");
+            card.AddToClassList("stat-settings");
             body.Add(card);
             card.Add(Text("UV Light", "title"));
             card.Add(Text("DPS applies to each zombie in range. A 100% slow stops movement. Cooldown starts on activation.", "muted"));
@@ -259,6 +272,16 @@ namespace Survive.Editor.Planner
                     Item($"Night {i:00}", count == 1 ? "1 wave" : $"{count} waves", i == current,
                         () => SelectWave(_campaign.ForWave(_campaign.FirstWaveOfNight(night))));
                 }
+            }
+            else if (_tab == PlannerTab.Guns)
+            {
+                foreach (var gun in _draft.Guns)
+                    Item(gun.name, gun.Enabled ? "" : "Off", gun == _gun, () =>
+                    {
+                        _gun = gun;
+                        _scroll = 0;
+                        Refresh();
+                    });
             }
             else foreach (var enemy in _enemies)
                 Item(enemy.DisplayName, $"{enemy.Health} HP", enemy == _enemy, () =>
@@ -427,10 +450,12 @@ namespace Survive.Editor.Planner
             Undo.ClearUndo(this);
             int number = Index + 1;
             string id = _enemy ? _enemy.Id : null;
+            string gunId = _gun ? _gun.Id : null;
             _draft.Dispose();
             _draft.Load();
             _wave = _campaign ? _campaign.ForWave(number) : null;
             _enemy = _enemies.Find(e => e.Id == id);
+            _gun = _draft.Guns.FirstOrDefault(g => g.Id == gunId);
             base.DiscardChanges();
             Refresh();
         }
@@ -461,7 +486,7 @@ namespace Survive.Editor.Planner
         {
             if (!_draft.HasExternalChanges()) return false;
             EditorUtility.DisplayDialog("Project assets changed",
-                "Another edit changed the campaign or zombie assets. Copy any draft values you want to keep, then use Revert or Reload to refresh the planner.", "OK");
+                "Another edit changed a planner asset. Copy any draft values you want to keep, then use Revert or Reload to refresh the planner.", "OK");
             return true;
         }
     }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Survive.Enemies;
+using Survive.Shelter;
 using Survive.Waves;
 using UnityEditor;
 using UnityEngine;
@@ -44,11 +45,33 @@ namespace Survive.Editor.Planner
         }
         internal WaveCampaign Campaign => _copies.OfType<WaveCampaign>().FirstOrDefault();
         internal List<EnemyDefinition> Enemies => _copies.OfType<EnemyDefinition>().ToList();
+        internal IEnumerable<WeaponDefinition> Guns => _copies.OfType<WeaponDefinition>().OrderBy(g => g.name);
+
+        internal bool DiscoverGuns()
+        {
+            bool added = false;
+            foreach (string id in AssetDatabase.FindAssets("t:WeaponDefinition", new[] { "Assets" }))
+            {
+                var gun = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(AssetDatabase.GUIDToAssetPath(id));
+                if (!gun || _sources.Contains(gun)) continue;
+                // New unsaved zombies and waves may have no baseline yet. Keep them marked as edits.
+                while (_baseline.Count < _copies.Count)
+                {
+                    _baseline.Add("");
+                    _sourceState.Add("");
+                }
+                _baseline.Add(EditorJsonUtility.ToJson(Copy(gun)));
+                _sourceState.Add(EditorJsonUtility.ToJson(gun));
+                added = true;
+            }
+            return added;
+        }
 
         internal void Load(string campaignPath = Path, string enemyFolder = "Assets/Features/Enemies")
         {
             var campaign = AssetDatabase.LoadAssetAtPath<WaveCampaign>(campaignPath);
             if (!campaign) return;
+            DiscoverGuns();
             foreach (var enemy in AssetDatabase.FindAssets("t:EnemyDefinition", new[] { enemyFolder })
                          .Select(id => AssetDatabase.LoadAssetAtPath<EnemyDefinition>(AssetDatabase.GUIDToAssetPath(id)))
                          .Where(e => e).OrderByDescending(e => e.Id == "walker").ThenBy(e => e.DisplayName))
@@ -99,6 +122,11 @@ namespace Survive.Editor.Planner
         internal string Error()
         {
             if (!Campaign) return "Campaign.asset is missing.";
+            foreach (var gun in Guns)
+            {
+                string error = gun.ValidationError();
+                if (error != null) return $"{gun.name} · {error}";
+            }
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var enemy in Enemies)
             {
@@ -146,6 +174,7 @@ namespace Survive.Editor.Planner
             for (int i = 0; i < _copies.Count; i++)
             {
                 if (!_sources[i]) continue;
+                if (_copies[i] is WeaponDefinition && EditorJsonUtility.ToJson(_copies[i]) == _baseline[i]) continue;
                 var temp = Object.Instantiate(_copies[i]);
                 try
                 {

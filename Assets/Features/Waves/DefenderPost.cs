@@ -9,6 +9,7 @@ namespace Survive.Waves
     public sealed class DefenderPost
     {
         private const float EarlyBurstCutDelaySeconds = 0.055f;
+        private const float RecordedBurstSpacing = 0.083f;
         private const float ReloadStartDelaySeconds = 0.28f;
         private const float ReloadFinishLeadSeconds = 0.45f;
 
@@ -286,7 +287,9 @@ namespace Survive.Waves
             if (!wasInBurst)
             {
                 _burstCutRemaining = 0f;
-                bool useBurstClip = _presentation.BurstClip != null && plannedBurstRounds >= 3 && burstContinuing;
+                var profile = Weapon?.Profile;
+                bool useBurstClip = _presentation.BurstClip != null && plannedBurstRounds == 3 && burstContinuing
+                    && profile?.BurstCount == 3 && Mathf.Approximately(profile.IntraBurstInterval, RecordedBurstSpacing);
                 if (useBurstClip)
                 {
                     _fireAudio.pitch = pitch;

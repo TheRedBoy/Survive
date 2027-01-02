@@ -15,6 +15,14 @@ namespace Survive.Shelter
         [SerializeField, Tooltip("Locked class slug matching HeroDefinition.WeaponRole (e.g. rifle, shotgun).")]
         private string _weaponClass = "";
 
+        [SerializeField] private bool _enabled = true;
+        [SerializeField, Min(0), Tooltip("Price in supplies.")] private int _cost;
+        [SerializeField, Min(0f), Tooltip("Planning only. Does not affect hits.")] private float _accuracy;
+
+        [Header("On-hit damage over time")]
+        [SerializeField, Min(0)] private int _damagePerSecond;
+        [SerializeField, Min(0)] private int _durationSeconds;
+
         [Header("Damage & Cadence")]
         [SerializeField, Min(1), Tooltip("Base damage dealt per fired round or shotgun blast inside OptimalRange.")]
         private int _damagePerShot = 10;
@@ -48,6 +56,11 @@ namespace Survive.Shelter
         public string Id => _id;
         public string DisplayName => _displayName;
         public string WeaponClass => _weaponClass;
+        public bool Enabled => _enabled;
+        public int Cost => _cost;
+        public float Accuracy => _accuracy;
+        public int DamagePerSecond => _damagePerSecond;
+        public int DurationSeconds => _durationSeconds;
         public int DamagePerShot => _damagePerShot;
         public int BurstCount => _burstCount;
         public float IntraBurstInterval => _intraBurstInterval;
@@ -60,6 +73,18 @@ namespace Survive.Shelter
         public float Knockback => _knockback;
         public float SteepAngleDegrees => _steepAngleDegrees;
         public float SteepAngleIntervalMultiplier => _steepAngleIntervalMultiplier;
+
+        public string ValidationError()
+        {
+            if (_cost < 0) return "Cost cannot be negative.";
+            if (!(_accuracy >= 0f) || float.IsInfinity(_accuracy)) return "Accuracy must be a nonnegative number.";
+            if (_damagePerShot < 1) return "Damage per shot must be at least one.";
+            if (_burstCount < 1) return "A burst needs at least one round.";
+            if (!(_intraBurstInterval >= 0f) || float.IsInfinity(_intraBurstInterval)) return "Round spacing must be a nonnegative number.";
+            if (!(_fireInterval >= 0.05f) || float.IsInfinity(_fireInterval)) return "Cooldown must be at least 0.05 seconds.";
+            if (_damagePerSecond < 0 || _durationSeconds < 0) return "Damage per second and duration cannot be negative.";
+            return null;
+        }
 
         private void OnValidate()
         {
@@ -81,6 +106,9 @@ namespace Survive.Shelter
             _minFalloffMultiplier,
             _knockback,
             _steepAngleDegrees,
-            _steepAngleIntervalMultiplier);
+            _steepAngleIntervalMultiplier,
+            _enabled,
+            _damagePerSecond,
+            _durationSeconds);
     }
 }

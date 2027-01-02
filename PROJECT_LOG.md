@@ -1,5 +1,11 @@
 # Survive project log
 
+## 2027-01-02 Game Planner guns
+
+- Survive > Game Planner > Guns discovers WeaponDefinition assets under Assets, including imports while editing. Use Create > Survive > Weapon for new guns. The service AK and pump shotgun retain existing defaults. Art-only designs remain outside the list.
+- Owner selected rounds per burst, spacing and cooldown with calculated rounds/s before reloads. Custom timings use individual shot sounds. Supply cost is stored for future purchases and accuracy is informational. Disabled guns cannot fire. On-hit damage ticks each second for the configured duration, refreshing by weapon ID without stacking or postponing the next tick.
+- Isolated Unity 2022.1.24f1 runner on HEAD plus feature files, excluding local balance changes. `./Logs/GunTests.ps1 EditMode Burst` passed 379/379 including live import, save and revert. `./Logs/GunTests.ps1 PlayMode Burst "WeaponAudioSceneTests;WeaponEffectFinishesEnemyDuringGunCooldown;DefenderPostTests"` passed 24/24 including custom audio and timed kills. Both exited 0 with no skips. Android untested.
+
 ## 2027-01-02 Realistic 90-weapon arsenal spec and first 30 models
 
 - Updated [ArtReview/Weapons/Arsenal/README.md](ArtReview/Weapons/Arsenal/README.md) to the owner-requested 9-class, 90-model realistic Tehran progression roster (folding DMRs such as SVD Nakhjir into Snipers and replacing generic placeholder names and fantasy Tier-10 ornaments with authentic salvage, NAJA/Artesh service firearms, and tactical Spec-Ops builds).

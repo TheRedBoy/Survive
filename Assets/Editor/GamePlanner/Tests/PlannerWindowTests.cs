@@ -1,5 +1,6 @@
 using System.Linq;
 using NUnit.Framework;
+using Survive.Shelter;
 using Survive.Waves;
 using UnityEditor;
 using UnityEngine;
@@ -39,8 +40,17 @@ namespace Survive.Editor.Planner.Tests
             try
             {
                 AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<WaveCampaign>(), path);
+                string gunPath = folder + "/TestGun.asset";
+                Assert.IsTrue(AssetDatabase.CopyAsset("Assets/Features/Weapons/AssaultRifle/AssaultRifle_AK.asset", gunPath));
+                var sourceGun = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(gunPath);
                 using var draft = new PlannerDraft();
                 draft.Load(path, folder);
+                var gun = draft.Guns.Single(g => g.name == sourceGun.name);
+                int cost = sourceGun.Cost;
+                using var gunStats = new SerializedObject(gun);
+                gunStats.FindProperty("_cost").intValue = cost + 1;
+                gunStats.ApplyModifiedPropertiesWithoutUndo();
+                Assert.AreEqual(cost, sourceGun.Cost);
                 var enemy = draft.Add<Survive.Enemies.EnemyDefinition>();
                 using var stats = new SerializedObject(enemy);
                 stats.FindProperty("_id").stringValue = "example-test";
@@ -57,6 +67,7 @@ namespace Survive.Editor.Planner.Tests
                 waves.GetArrayElementAtIndex(0).objectReferenceValue = wave;
                 data.ApplyModifiedPropertiesWithoutUndo();
                 draft.Save(folder);
+                Assert.AreEqual(cost + 1, sourceGun.Cost);
                 Assert.IsFalse(draft.IsModified());
                 var saved = AssetDatabase.LoadAssetAtPath<WaveCampaign>(path).ForWave(1);
                 Assert.IsTrue(AssetDatabase.Contains(saved));
@@ -71,6 +82,92 @@ namespace Survive.Editor.Planner.Tests
                 Assert.AreEqual(91, saved.Groups[0].Enemy.Health);
             }
             finally { AssetDatabase.DeleteAsset(folder); }
+        }
+
+        [UnityEngine.TestTools.UnityTest]
+        public System.Collections.IEnumerator GunsTabEditsBurstRateAndStatsInDraftUntilReverted()
+        {
+            var window = ScriptableObject.CreateInstance<GamePlannerWindow>();
+            string path = AssetDatabase.GenerateUniqueAssetPath("Assets/PlannerImportedGun.asset");
+            try
+            {
+                window.ShowUtility();
+                var root = window.rootVisualElement;
+                if (root.childCount == 0) window.CreateGUI();
+                Button Find(string title) => root.Query<Button>().ToList().Single(b => b.text == title);
+                void Press(Button button)
+                {
+                    using var submit = NavigationSubmitEvent.GetPooled();
+                    submit.target = button;
+                    button.SendEvent(submit);
+                }
+
+                Press(Find("Guns"));
+                var items = root.Query<Button>(className: "planner-item").ToList();
+                Assert.AreEqual(AssetDatabase.FindAssets("t:WeaponDefinition", new[] { "Assets" }).Length, items.Count);
+                var source = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(
+                    "Assets/Features/Weapons/AssaultRifle/AssaultRifle_AK.asset");
+                Press(items.Single(item => item.tooltip == source.name));
+                float interval = source.FireInterval;
+                var rounds = root.Q<IntegerField>("_burstCount");
+                var spacing = root.Q<FloatField>("_intraBurstInterval");
+                var cooldown = root.Q<FloatField>("_fireInterval");
+                var rate = root.Q<Label>("_fireRate");
+                rounds.value = 0;
+                Assert.IsFalse(Find("Save").enabledSelf);
+                rounds.value = 1;
+                spacing.value = -.1f;
+                Assert.IsFalse(Find("Save").enabledSelf);
+                spacing.value = .25f;
+                cooldown.value = 0;
+                Assert.IsFalse(Find("Save").enabledSelf);
+                Assert.IsFalse(root.Q<Button>(className: "primary").enabledSelf);
+                cooldown.value = .5f;
+                Assert.That(rate.text, Does.StartWith("2 rounds/s"));
+                rounds.value = 3;
+                Assert.That(rate.text, Does.StartWith("3 rounds/s"));
+                spacing.value = .125f;
+                Assert.That(rate.text, Does.StartWith("4 rounds/s"));
+                rounds.value = 2;
+                root.Q<IntegerField>("_cost").value = 43;
+                root.Q<IntegerField>("_damagePerShot").value = 19;
+                root.Q<FloatField>("_accuracy").value = 12.5f;
+                root.Q<IntegerField>("_damagePerSecond").value = 3;
+                root.Q<IntegerField>("_durationSeconds").value = 4;
+                root.Q<Toggle>("_enabled").value = !source.Enabled;
+                Assert.IsTrue(Find("Save").enabledSelf);
+                Assert.IsTrue(AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(source), path));
+                // Let the real projectChanged notification refresh the open window.
+                for (int i = 0; i < 30 && root.Query<Button>(className: "planner-item").ToList().Count == items.Count; i++)
+                    yield return null;
+                Assert.AreEqual(items.Count + 1, root.Query<Button>(className: "planner-item").ToList().Count);
+                Assert.IsTrue(window.hasUnsavedChanges);
+                Press(Find("Waves"));
+                Press(Find("Guns"));
+                Assert.AreEqual(2, root.Q<IntegerField>("_burstCount").value);
+                Assert.AreEqual(.125f, root.Q<FloatField>("_intraBurstInterval").value);
+                Assert.AreEqual(.5f, root.Q<FloatField>("_fireInterval").value);
+                Assert.That(root.Q<Label>("_fireRate").text, Does.StartWith($"{3.2:0.##} rounds/s"));
+                Assert.AreEqual(43, root.Q<IntegerField>("_cost").value);
+                Assert.AreEqual(19, root.Q<IntegerField>("_damagePerShot").value);
+                Assert.AreEqual(12.5f, root.Q<FloatField>("_accuracy").value);
+                Assert.AreEqual(3, root.Q<IntegerField>("_damagePerSecond").value);
+                Assert.AreEqual(4, root.Q<IntegerField>("_durationSeconds").value);
+                Assert.AreEqual(!source.Enabled, root.Q<Toggle>("_enabled").value);
+                Assert.AreEqual(interval, source.FireInterval);
+                window.DiscardChanges();
+                Assert.AreEqual(source.Enabled, root.Q<Toggle>("_enabled").value);
+                Assert.AreEqual(source.BurstCount, root.Q<IntegerField>("_burstCount").value);
+                Assert.AreEqual(source.IntraBurstInterval, root.Q<FloatField>("_intraBurstInterval").value);
+                Assert.AreEqual(interval, root.Q<FloatField>("_fireInterval").value);
+                Assert.IsFalse(window.hasUnsavedChanges);
+            }
+            finally
+            {
+                if (window.hasUnsavedChanges) window.DiscardChanges();
+                window.Close();
+                AssetDatabase.DeleteAsset(path);
+            }
         }
 
         [Test]

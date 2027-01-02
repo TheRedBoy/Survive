@@ -319,6 +319,17 @@ namespace Survive.Waves
 
             // A kill callback can stop combat and start another attempt in this same frame.
             int attempt = _attempt;
+            for (int i = _enemies.Count - 1; i >= 0; i--)
+            {
+                Enemy enemy = _enemies[i];
+                int damage = enemy.WeaponEffects?.Tick(elapsed) ?? 0;
+                if (damage == 0) continue;
+                ApplyDamage(enemy, damage, false);
+                if (enemy.Health > 0) continue;
+                KillEnemy(i);
+                if (!_running || attempt != _attempt) return;
+            }
+
             RefreshHurtboxes();
             foreach (var post in _posts)
             {
@@ -464,6 +475,8 @@ namespace Survive.Waves
             post.PlayShot(wasInBurst, plannedBurstRounds, burstContinuing, startedReload, profile.ReloadSeconds);
             if (receiver.Health > 0)
             {
+                if (profile.DamagePerSecond > 0 && profile.DurationSeconds > 0)
+                    (receiver.WeaponEffects ??= new WeaponDamageOverTime()).Apply(profile);
                 if (profile.Knockback > 0f)
                     receiver.Movement.ApplyKnockback(profile.Knockback, _spawnX);
                 return;
@@ -608,6 +621,7 @@ namespace Survive.Waves
             public int Health { get; private set; }
             public float AttackCooldown;
             public double SpotlightRemainder;
+            public WeaponDamageOverTime WeaponEffects;
 
             public Enemy(ZombieMovement movement, int health, int killCoins, EnemyHealthBar healthBar, int attackSlot)
             {
