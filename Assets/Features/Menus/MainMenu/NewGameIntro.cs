@@ -8,11 +8,13 @@ namespace Survive.Menus
     {
         private const string FirstPage = "OpeningCutscenePage1";
         private const string SecondPage = "OpeningCutscenePage2";
+        private const string ThirdPage = "OpeningCutscenePage3";
         private const string Shelter = "ShelterDefense";
 
         public static bool IsAvailable =>
             Application.CanStreamedLevelBeLoaded(FirstPage) &&
             Application.CanStreamedLevelBeLoaded(SecondPage) &&
+            Application.CanStreamedLevelBeLoaded(ThirdPage) &&
             Application.CanStreamedLevelBeLoaded(Shelter);
 
         public static void Play() => LoadPage(FirstPage);
@@ -34,8 +36,10 @@ namespace Survive.Menus
                 void Advance()
                 {
                     player.Completed -= Advance;
-                    if (page == FirstPage && !player.WasSkipped)
+                    if (!player.WasSkipped && page == FirstPage)
                         LoadPage(SecondPage);
+                    else if (!player.WasSkipped && page == SecondPage)
+                        LoadPage(ThirdPage);
                     else
                         SceneManager.LoadSceneAsync(Shelter, LoadSceneMode.Single);
                 }

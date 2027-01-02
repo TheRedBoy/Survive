@@ -1,5 +1,13 @@
 # Survive project log
 
+## 2027-01-02 Opening cutscene Page 3 (Outbreak & Shock)
+
+- Integrated the approved 3-panel RTL Opening Cutscene Page 3 (`CutscenePage3_OutbreakShock.png`, 1344x756 lossless PNG) and provisionally locked master mix (`CutscenePage3_Master.wav`, 24000 Hz mono, 18.9000s, 453,600 samples, -2.25 dBFS peak, SHA-256 `75a837eb...891e`) under `Assets/Features/Cutscenes/Pages/OpeningPage3/`.
+- Added `ComicTimeline.OpeningPage3(duration)` with repeatable secondary-collapse camera shake synced to the master WAV peak at `10.92088s` (sample `262,101`, `_shakeStart = 10.20`, `_shakeRise = 0.72088`, amplitude `12`, 8 Hz), plus `PageBuilder.BuildPage3()` (`SpeechIn` helper shared with Page 2) generating four shaped Persian speech bubbles (`BystanderFlee`, `MinaShock`, `BystanderRun`, `MinaInstinct`) and saving `Assets/Features/Cutscenes/Scenes/OpeningCutscenePage3.unity` (GUID `8f724645f296fc141a0d850bd1ff9b11`).
+- Registered `OpeningCutscenePage3.unity` in `ProjectSettings/EditorBuildSettings.asset` and updated `NewGameIntro.cs` to play `OpeningCutscenePage1 -> OpeningCutscenePage2 -> OpeningCutscenePage3 -> ShelterDefense` while skipping from any page jumps straight to `ShelterDefense`.
+- Added `AssetTests.Page3KeepsTheFullPageMasterAndNonOverlappingShapedDialogue`, added `OpeningPage3SceneTests.ScenePlaysCollapseShakeAndFramesAllFourLinesThroughPullback`, and extended `MenuSceneTests` to traverse all 3 intro pages and skip from pages 1, 2, and 3.
+- Verified zero duplicate GUIDs across `Assets/**/*.meta`. Unity `2022.1.24f1` isolated runner (`Logs/BarricadeAppearancePlayMode-12fbbc`, after syncing 252 newer repo files): **EditMode `84/84`** (`Survive.Cutscenes.Tests;Survive.Menus.EditMode.Tests;Survive.Menus.Logic.Tests`, exit `0`, zero skips) and **PlayMode `12/12`** (`OpeningPage3SceneTests;OpeningPage2SceneTests;OpeningSceneTests;MenuSceneTests`, exit `0`, zero skips). Visually reviewed all five rendered frames in `Logs/BarricadeAppearancePlayMode-12fbbc/Logs/CutscenePage3PlayMode/` (clean Persian shaping, tails, margins, zero face/crack overlap). Unrelated uncommitted changes in `Assets/Features/Enemies/Walker/Walker.asset` and `Assets/Features/Waves/Definitions/` were left untouched and excluded from commit. Physical Android playback remains unverified.
+
 ## 2027-01-02 Wave announcements
 
 - KajDesk shows a two-second Persian warning below the status strip at each wave start. It uses WaveInNight, ignores taps, runs on unscaled time and resets during breaks and after combat. No changes to wave timing or campaign assets.

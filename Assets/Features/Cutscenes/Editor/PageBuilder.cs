@@ -17,6 +17,7 @@ namespace Survive.Cutscenes
         private const string Root = "Assets/Features/Cutscenes/";
         private const string Page1 = Root + "Pages/OpeningPage1/";
         private const string Page2 = Root + "Pages/OpeningPage2/";
+        private const string Page3 = Root + "Pages/OpeningPage3/";
 
         [MenuItem("Tools/Survive/Build Opening Comic")]
         public static void Build()
@@ -87,6 +88,43 @@ namespace Survive.Cutscenes
             SaveScene(page, "OpeningCutscenePage2");
         }
 
+        [MenuItem("Tools/Survive/Build Opening Comic Page 3")]
+        public static void BuildPage3()
+        {
+            var page = LoadPage(Page3 + "OpeningPage3Definition.asset");
+            page.Art = Import(Page3, "CutscenePage3_OutbreakShock", Vector2.one / 2);
+            page.Font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Features/Shared/UI/Fonts/BMitra SDF.asset");
+            page.MasterAudioClip = AssetDatabase.LoadAssetAtPath<AudioClip>(Page3 + "Audio/CutscenePage3_Master.wav");
+            page.Duration = page.MasterAudioClip.length;
+            page.Timeline = ComicTimeline.OpeningPage3(page.Duration);
+            page.Panels = new[]
+            {
+                new Rect(26, 25, 1292, 353),
+                new Rect(679, 393, 639, 338),
+                new Rect(26, 393, 638, 338)
+            };
+            page.Overlays = new[]
+            {
+                SpeechIn(Page3, 0, "BystanderFlee",
+                    ComicOverlayGraphicBuilder.Bubble(216, 66, 2.6f, 66, 82, new Vector2(138, 90)),
+                    new Vector2(1070, 87), new Vector2(1070, 75), 20.5f,
+                    "برین عقب!\nدیوونه شده، فرار کنین!", OverlayTiming.Speech(1.35, 3.95, .18)),
+                SpeechIn(Page3, 1, "MinaShock",
+                    ComicOverlayGraphicBuilder.Bubble(236, 68, 2.6f, 18, 34, new Vector2(232, 86)),
+                    new Vector2(822, 451), new Vector2(822, 442), 20.5f,
+                    "وای، این چشه؟!\nآقا... آقا چتون شده؟!", OverlayTiming.Speech(5.45, 9.50, .18)),
+                SpeechIn(Page3, 2, "BystanderRun",
+                    ComicOverlayGraphicBuilder.Bubble(196, 52, 2.6f, 98, 114, new Vector2(74, 78)),
+                    new Vector2(146, 451), new Vector2(146, 438), 20.5f,
+                    "خانوم، فرار کن! بدو!", OverlayTiming.Speech(11.15, 13.06, .16)),
+                SpeechIn(Page3, 2, "MinaInstinct",
+                    ComicOverlayGraphicBuilder.Bubble(204, 66, 2.6f, 132, 148, new Vector2(24, 86)),
+                    new Vector2(548, 449), new Vector2(548, 439), 20f,
+                    "باید برم... کیان...\nباید برم پیش کیان!", OverlayTiming.Speech(13.45, 17.22, .18))
+            };
+            SaveScene(page, "OpeningCutscenePage3");
+        }
+
         private static ComicPageDefinition.Overlay Crowd(string name, int width, float size, Vector2 tip,
             bool onLeft, string text, OverlayTiming timing)
         {
@@ -103,9 +141,13 @@ namespace Survive.Cutscenes
 
         private static ComicPageDefinition.Overlay Speech(int panel, string name, Texture2D graphic,
             Vector2 anchor, Vector2 textCenter, float size, string text, OverlayTiming timing) =>
+            SpeechIn(Page2, panel, name, graphic, anchor, textCenter, size, text, timing);
+
+        private static ComicPageDefinition.Overlay SpeechIn(string folder, int panel, string name, Texture2D graphic,
+            Vector2 anchor, Vector2 textCenter, float size, string text, OverlayTiming timing) =>
             new ComicPageDefinition.Overlay
             {
-                Panel = panel, Background = Import(Page2, name, Vector2.one / 2, graphic),
+                Panel = panel, Background = Import(folder, name, Vector2.one / 2, graphic),
                 Anchor = anchor, TextCenter = textCenter, FontSize = size, Text = text, Timing = timing
             };
 

@@ -20,4 +20,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Features/Cutscenes/Scenes/OpeningCutscenePage2.unity
     guid: 62d107600c4cc6141b2fbf34f0b061d2
+  - enabled: 1
+    path: Assets/Features/Cutscenes/Scenes/OpeningCutscenePage3.unity
+    guid: 8f724645f296fc141a0d850bd1ff9b11
   m_configObjects: {}

@@ -71,6 +71,25 @@ namespace Survive.Cutscenes
             _shakeFrequency = 8
         };
 
+        public static ComicTimeline OpeningPage3(double duration) => new ComicTimeline
+        {
+            _shots = new[]
+            {
+                new Shot(0, 672, 202, 1.14f, 0),
+                new Shot(4.65, 646, 208, 1.22f, 0),
+                new Shot(5.15, 998, 560, 1.98f, 1),
+                new Shot(10.05, 1004, 558, 2.06f, 1),
+                new Shot(10.50, 346, 560, 1.98f, 2),
+                new Shot(17.50, 340, 560, 2.06f, 2),
+                new Shot(duration, 672, 378, 1f, -1)
+            },
+            _shakeStart = 10.20,
+            _shakeDuration = 1.45,
+            _shakeRise = .72088, // Master audio collapse peaks at 10.92088 seconds (sample 262,101).
+            _shakeAmplitude = 12,
+            _shakeFrequency = 8
+        };
+
         public Vector2 ShakeAt(double time)
         {
             double elapsed = time - _shakeStart;

@@ -167,7 +167,7 @@ namespace Survive.Menus.Tests
             button.onClick.Invoke();
             view.Back();
             Assert.IsFalse(view.transform.Find("NewGamePanel").gameObject.activeSelf);
-            foreach (var page in new[] { "OpeningCutscenePage1", "OpeningCutscenePage2" })
+            foreach (var page in new[] { "OpeningCutscenePage1", "OpeningCutscenePage2", "OpeningCutscenePage3" })
             {
                 yield return WaitForScene(page);
                 var comic = Object.FindObjectOfType<ComicCutscenePlayer>();
@@ -201,10 +201,15 @@ namespace Survive.Menus.Tests
             confirm.onClick.Invoke();
             confirm.onClick.Invoke();
             yield return WaitForScene("OpeningCutscenePage1");
-            if (skipPage == 2)
+            if (skipPage >= 2)
             {
                 Object.FindObjectOfType<ComicCutscenePlayer>().Seek(double.MaxValue);
                 yield return WaitForScene("OpeningCutscenePage2");
+            }
+            if (skipPage >= 3)
+            {
+                Object.FindObjectOfType<ComicCutscenePlayer>().Seek(double.MaxValue);
+                yield return WaitForScene("OpeningCutscenePage3");
             }
             GameObject.Find("Skip").GetComponent<Button>().onClick.Invoke();
             yield return CheckFreshShelter(shelter);
@@ -213,7 +218,7 @@ namespace Survive.Menus.Tests
             Assert.AreEqual(0, reset.WalletBalance);
         }
 
-        private static readonly int[] SkipPages = { 1, 2 };
+        private static readonly int[] SkipPages = { 1, 2, 3 };
 
         private static IEnumerator WaitForScene(string name)
         {
