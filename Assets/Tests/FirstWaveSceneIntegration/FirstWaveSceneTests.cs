@@ -722,6 +722,55 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         }
 
         [UnityTest]
+        public IEnumerator InfectedDogRunsAndBitesOnTheDamageTick()
+        {
+            var dog = AssetDatabase.LoadAssetAtPath<Survive.Enemies.EnemyDefinition>(
+                "Assets/Features/Enemies/InfectedDog/InfectedDog.asset");
+            Assert.IsNotNull(dog);
+            var authored = _combat.Campaign;
+            var campaign = ScriptableObject.CreateInstance<WaveCampaign>();
+            var wave = ScriptableObject.CreateInstance<WaveDefinition>();
+            float previousCaptureDeltaTime = Time.captureDeltaTime;
+            try
+            {
+                Time.captureFramerate = 60;
+                var group = new SpawnGroup();
+                WriteField(group, "_enemy", dog);
+                WriteField(group, "_count", 1);
+                WriteField(wave, "_groups", new[] { group });
+                WriteField(campaign, "_waves", new[] { wave });
+                WriteField(_combat, "_campaign", campaign);
+                WriteField(_combat, "_defenderEnabled", false);
+                Assert.That(_wave.TryStartWave(), Is.True);
+                yield return WaitFor(() => Enemies.Count == 1, "The Infected Dog should spawn.");
+                var movement = Movement(Enemies[0]);
+                var visual = movement.GetComponent<Survive.Enemies.WalkerPresentation>().Visual;
+                int health = BarricadeHealth;
+                yield return WaitFor(() => visual.sprite.name.StartsWith("dog_run_"), "Expected the gallop.");
+                var firstPose = visual.sprite;
+                yield return WaitFor(() => visual.sprite != firstPose, "The run cycle should advance.");
+                Assert.That(visual.sprite.name, Does.StartWith("dog_run_"));
+                Assert.That(movement.HasArrived, Is.False);
+
+                yield return WaitFor(() => visual.sprite.name == "dog_bite_05", "Expected a bite wind-up.");
+                Assert.That(BarricadeHealth, Is.EqualTo(health));
+                yield return WaitFor(() => BarricadeHealth < health, "Expected bite damage.");
+                Assert.That(movement.HasArrived, Is.True);
+                Assert.That(visual.sprite.name, Is.EqualTo("dog_bite_06"));
+                yield return WaitFor(() => visual.sprite.name == "dog_bite_12", "Expected bite recovery.");
+                Assert.That(BarricadeHealth, Is.EqualTo(health - ReadField<int>(_combat, "_enemyDamage")));
+            }
+            finally
+            {
+                Time.captureDeltaTime = previousCaptureDeltaTime;
+                _combat.Stop();
+                WriteField(_combat, "_campaign", authored);
+                UnityEngine.Object.Destroy(campaign);
+                UnityEngine.Object.Destroy(wave);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator WalkerWindsUpAndHitsOnTheDamageTickForConsecutiveStrikes()
         {
             WriteField(_combat, "_defenderEnabled", false);

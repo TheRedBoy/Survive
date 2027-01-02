@@ -1,5 +1,17 @@
 # Survive project log
 
+## 2027-01-02 Infected Dog gallop and bite
+
+- Articulated the existing InfectedDog sprite into a 16-frame gallop and 16-frame bite. The gallop covers 512 px at 335 PPU per cycle and follows distance travelled. The bite plays at 24 fps with maximum reach on frame 06, the barricade damage tick. Extended the bite by 48 source pixels after seeing a gap at the first barricade slot. The last pose doubles as rest and the procedural death sprite.
+- EnemyDefinition supports an optional animation set. Wave groups snapshot it alongside the model. The Walker keeps its prefab animation and single-sprite enemies keep procedural movement. No changes to campaign, speed or damage.
+- Unity 2022.1.24f1 in Logs/DogCheck passed 12/12 Edit Mode and 9/9 Play Mode including a local capture, both exit 0. Used committed tuning and an isolated dog wave in ShelterDefense. The sandbox denied a package cache rename, so verification used the regular Unity cache. No Android device run.
+
+```powershell
+pwsh -NoProfile -File Tests/Art/Test-InfectedDog.ps1
+./Logs/Dog.ps1 EditMode Final 'ChapterAnimationTests;EnemyRosterTests;SpawnScheduleTests'
+./Logs/Dog.ps1 PlayMode Final 'DogStreetCapture;InfectedDogRunsAndBitesOnTheDamageTick;WalkerPresentationTests;MixedGroupsFreezeHealthSpeedAndCountAtStart;WalkerWindsUpAndHitsOnTheDamageTickForConsecutiveStrikes;SuppliedFightArt_ShowsStrikeAfterArrivalAndKeepsDeathVisualOutOfCombat'
+```
+
 ## 2027-01-02 Walker strike
 
 - Rebuilt the strike as 18 poses at 24 fps. Corrected the near sleeve and forearm deformation, kept both boots planted and aligned the hand with the first barricade slot. The final approach and cooldown preview the wind-up. The fifth pose marks contact on the existing damage tick, followed by recovery. The farthest slot can show a small gap. Reviewed Logs/WalkerStrike.gif and Logs/ImpactFinal.png.

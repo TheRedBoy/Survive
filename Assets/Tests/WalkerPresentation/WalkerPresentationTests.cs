@@ -47,6 +47,39 @@ namespace Survive.Tests.WalkerPresentation
 
 #if UNITY_EDITOR
         [UnityTest]
+        public IEnumerator InfectedDog_WalksBitesAndFallsUsingItsOwnSprites()
+        {
+            const string path = "Assets/Features/Enemies/InfectedDog/InfectedDog.asset";
+            var dog = AssetDatabase.LoadAssetAtPath<Enemies.EnemyDefinition>(path);
+            Assert.IsNotNull(dog);
+            var animations = dog.AnimationSet;
+            Assert.IsNotNull(animations);
+            Assert.IsNotNull(animations.FallbackSprite);
+            _presentation.UseModel(dog.Model, animations);
+            Assert.That(_visual.sprite, Is.SameAs(animations.FallbackSprite));
+            Assert.That(_visual.flipX, Is.EqualTo(animations.FacesRight));
+
+            _movement.MoveTo(Vector2.left * 10f);
+            yield return Until(() => _visual.sprite != animations.FallbackSprite);
+            // Hold position until LateUpdate has sampled this tick's distance.
+            _movement.enabled = false;
+            yield return null;
+            Assert.That(_visual.sprite, Is.SameAs(animations.Walk(-_walker.transform.position.x)));
+            _movement.enabled = true;
+            _movement.MoveTo(_walker.transform.position);
+            yield return Until(() => _movement.HasArrived);
+            _presentation.PlayStrike();
+            Assert.IsNotNull(animations.Attack(animations.AttackWindup));
+            Assert.That(_visual.sprite, Is.SameAs(animations.Attack(animations.AttackWindup)));
+            yield return Until(() => _visual.sprite == animations.FallbackSprite);
+
+            _presentation.PlayDeath();
+            yield return Until(() => _visual.color.a < 0.9f);
+            Assert.That(_visual.sprite, Is.SameAs(animations.FallbackSprite));
+            Assert.That(Quaternion.Angle(Quaternion.identity, _visual.transform.localRotation), Is.GreaterThan(2f));
+        }
+
+        [UnityTest]
         public IEnumerator WalkerSprite_UsesAStandaloneTextureAndKeepsItsStableGuid()
         {
             const string assetPath = "Assets/Features/Enemies/Walker/Frames/Walker01.png";

@@ -37,6 +37,7 @@ namespace Survive.Shelter.Tests
         }
 
         [TestCase(Walker, "WalkerAtlas", "walker_", 46, 608, 448, 335f)]
+        [TestCase("Assets/Features/Enemies/InfectedDog/", "InfectedDogAtlas", "dog_", 32, 512, 320, 335f)]
         [TestCase(Mina, "MinaCommandAtlas", "mina_command_", 4, 512, 512, 397f)]
         public void FramesShareGroundPivotAndShipInGameplayAtlas(string root, string name, string prefix,
             int count, int width, int height, float ppu)
@@ -59,7 +60,8 @@ namespace Survive.Shelter.Tests
                 Assert.That(importer.alphaIsTransparency, Is.True, asset);
                 Assert.That(importer.DoesSourceTextureHaveAlpha(), Is.True, asset);
                 var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(asset);
-                Assert.That(sprite.rect.size, Is.EqualTo(new Vector2(width, height)), asset);
+                float frameWidth = sprite.name.StartsWith("dog_bite_") ? 560f : width;
+                Assert.That(sprite.rect.size, Is.EqualTo(new Vector2(frameWidth, height)), asset);
                 Assert.That(sprite.pivot.x, Is.EqualTo(width * .5f).Within(.01f), asset);
                 Assert.That(sprite.pivot.y, Is.EqualTo(16f).Within(.01f), asset);
                 Assert.That(sprite.pixelsPerUnit, Is.EqualTo(ppu), asset);
@@ -68,6 +70,21 @@ namespace Survive.Shelter.Tests
             var dependencies = AssetDatabase.GetDependencies(Menu, true);
             Assert.That(dependencies, Does.Contain(Menu));
             Assert.That(dependencies.Any(asset => asset.StartsWith(root + "Frames/") || asset == path), Is.False);
+        }
+
+        [Test]
+        public void InfectedDogGallopAndBiteUseOrderedFrames()
+        {
+            var dog = AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/Features/Enemies/InfectedDog/InfectedDog.asset");
+            var set = dog.AnimationSet;
+            Assert.That(set.FallbackSprite, Is.SameAs(set.Attack(set.AttackDuration)));
+            Assert.That(set.AttackWindup, Is.EqualTo(5f / 24f));
+            for (int i = 0; i < 16; i++)
+            {
+                Assert.That(set.Walk((i + .5f) * 32f / 335f).name, Is.EqualTo($"dog_run_{i + 1:00}"));
+                Assert.That(set.Attack((i + .5f) / 24f).name, Is.EqualTo($"dog_bite_{i + 1:00}"));
+            }
+            Assert.That(set.Walk(512f / 335f), Is.SameAs(set.Walk(0f)));
         }
 
         [TestCase(1f)]

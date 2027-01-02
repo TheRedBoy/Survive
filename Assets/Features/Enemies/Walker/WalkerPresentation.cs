@@ -70,16 +70,17 @@ namespace Survive.Enemies
             ShowFrame(_restSprite);
         }
 
-        // Single-pose enemies use the procedural walk, strike and death on this clone.
-        public void UseModel(Sprite model)
+        // An empty override keeps the Walker prefab's own animation and rest pose.
+        public void UseModel(Sprite model, EnemyAnimationSet animationSet = null)
         {
-            if (!model || !_visual)
+            Sprite rest = animationSet?.FallbackSprite ?? model ?? animationSet?.Walk(0f);
+            if (!rest || !_visual)
                 return;
 
-            _animationSet = null;
-            _restSprite = _fallbackSprite = model;
-            _visual.flipX = true;
-            ShowFrame(model);
+            _animationSet = animationSet;
+            _restSprite = _fallbackSprite = rest;
+            _visual.flipX = animationSet == null || animationSet.FacesRight;
+            ShowFrame(rest);
         }
 
         public void PrepareStrike(float secondsToImpact)
