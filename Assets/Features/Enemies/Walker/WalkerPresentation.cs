@@ -3,6 +3,8 @@ using UnityEngine;
 namespace Survive.Enemies
 {
     [DisallowMultipleComponent]
+    // Advance the previous pose before FirstWaveCombat sets this tick's wind-up or impact.
+    [DefaultExecutionOrder(-1)]
     [RequireComponent(typeof(ZombieMovement))]
     public sealed class WalkerPresentation : MonoBehaviour
     {
@@ -80,12 +82,24 @@ namespace Survive.Enemies
             ShowFrame(model);
         }
 
+        public void PrepareStrike(float secondsToImpact)
+        {
+            if (_dying || _visualTransform == null || _animationSet == null)
+                return;
+
+            float elapsed = _animationSet.AttackWindup - secondsToImpact;
+            if (elapsed < 0f || secondsToImpact <= 0f)
+                return;
+
+            ShowFrame(_animationSet.Attack(elapsed));
+        }
+
         public void PlayStrike()
         {
             if (_visualTransform == null || _dying || !_movement.HasArrived)
                 return;
 
-            _strikeElapsed = 0f;
+            _strikeElapsed = _animationSet?.AttackWindup ?? 0f;
             _striking = true;
             ShowStrike();
         }

@@ -1,5 +1,17 @@
 # Survive project log
 
+## 2027-01-02 Walker strike
+
+- Rebuilt the strike as 18 poses at 24 fps. Corrected the near sleeve and forearm deformation, kept both boots planted and aligned the hand with the first barricade slot. The final approach and cooldown preview the wind-up. The fifth pose marks contact on the existing damage tick, followed by recovery. The farthest slot can show a small gap. Reviewed Logs/WalkerStrike.gif and Logs/ImpactFinal.png.
+- Unity 2022.1.24f1 in Logs/GaitCheck passed 10/10 Edit Mode and 29/29 Play Mode, exit 0. The first Play Mode run passed 27/29. Two PlayerPrefs failures resolved with normal Editor preference access. The scene test verified two consecutive hits on frame 05. Used committed tuning. No Android device run.
+
+```powershell
+pwsh -NoProfile -File Tests/Art/Test-WalkerAttack.ps1
+pwsh -NoProfile -File Tests/Art/Test-WalkerWalk.ps1
+./Logs/Gait.ps1 EditMode Strike 'ChapterAnimationTests;EnemyRosterTests;SpawnScheduleTests'
+./Logs/Gait.ps1 PlayMode StrikeFinal 'WalkerStrikeCapture;WalkerWindsUpAndHitsOnTheDamageTickForConsecutiveStrikes;SuppliedFightArt_ShowsStrikeAfterArrivalAndKeepsDeathVisualOutOfCombat;WalkerPresentationTests;FirstWaveCombatRestartTests;TenWalkersShareThreeAnchorsAndEachDamageTheBarricade;MixedGroupsFreezeHealthSpeedAndCountAtStart;DefenderPostTests'
+```
+
 ## 2027-01-02 Walker gait
 
 - Rebuilt the plaid Walker walk from the original artwork with 24 poses, alternating steps, rolling soles and a 360 px stride. The 335 PPU frames use the existing 16 px ground pivot. A full loop covers 1.0746269 units at scale 1 and 0.967 units in both shelter scenes. Movement advances the gait by horizontal walking distance. Queue pauses hold the pose and knockback adds no steps.

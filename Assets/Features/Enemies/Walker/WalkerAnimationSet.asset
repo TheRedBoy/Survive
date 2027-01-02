@@ -43,7 +43,22 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 799c3f7247e59a4449c6ef8204e8adad, type: 3}
   - {fileID: 21300000, guid: aef4cbc8ece2f5645881e27539077ebe, type: 3}
   - {fileID: 21300000, guid: 9d68a5136cb557a4d99011bef4b4c39e, type: 3}
-  _attackFps: 11
+  - {fileID: 21300000, guid: 055e6d7e05bc436cab5eec2c36dd599a, type: 3}
+  - {fileID: 21300000, guid: af4f32ecb5b74defada91ad0bc97520c, type: 3}
+  - {fileID: 21300000, guid: 59fad54589084565bd9eb0c4a5f5be56, type: 3}
+  - {fileID: 21300000, guid: 1bf8da5df7b74ec0a8624ed22c495ff9, type: 3}
+  - {fileID: 21300000, guid: dbb2d2677dd34846bbabe1d51d5cd1b3, type: 3}
+  - {fileID: 21300000, guid: a8feb5c34eba46cf8a316a93d3a85270, type: 3}
+  - {fileID: 21300000, guid: 56bd8b0118464ca9b6f95b2aaeaf4f0c, type: 3}
+  - {fileID: 21300000, guid: d4c9a520f1354c88a9caca450730cbe9, type: 3}
+  - {fileID: 21300000, guid: 31d31e4e5e134039b4ad7fb514d06e3b, type: 3}
+  - {fileID: 21300000, guid: a5f4ab23c2c8401a83c61b8b271a6d65, type: 3}
+  - {fileID: 21300000, guid: 2f7389d431404795813983fe537dc745, type: 3}
+  - {fileID: 21300000, guid: 72b444b6b5004d76b0bd590a9d82836d, type: 3}
+  - {fileID: 21300000, guid: 0a0580659c9c44c280c8d01de53cc3b0, type: 3}
+  - {fileID: 21300000, guid: 306075ec4e914ce48e4df772e9ce0c09, type: 3}
+  _attackFps: 24
+  _attackImpactIndex: 4
   _deathFrames:
   - {fileID: 21300000, guid: fa97b4d3f9956f740b53ed12cc445ded, type: 3}
   - {fileID: 21300000, guid: 6da49732615d04e449b839d6dcf9922b, type: 3}

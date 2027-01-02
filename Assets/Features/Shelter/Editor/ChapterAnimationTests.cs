@@ -36,7 +36,7 @@ namespace Survive.Shelter.Tests
             Object.DestroyImmediate(_actor);
         }
 
-        [TestCase(Walker, "WalkerAtlas", "walker_", 32, 608, 448, 335f)]
+        [TestCase(Walker, "WalkerAtlas", "walker_", 46, 608, 448, 335f)]
         [TestCase(Mina, "MinaCommandAtlas", "mina_command_", 4, 512, 512, 397f)]
         public void FramesShareGroundPivotAndShipInGameplayAtlas(string root, string name, string prefix,
             int count, int width, int height, float ppu)
@@ -117,15 +117,23 @@ namespace Survive.Shelter.Tests
             WalkerPresentation walker = AddWalker(_set);
             Assert.That(_visual.flipX, Is.True);
             AssertFrame("walker_walk_01");
-            Arrive();
-            walker.PlayStrike();
-            AssertFrame("walker_attack_01");
-            for (int i = 2; i <= 4; i++)
+            walker.PrepareStrike(.5f);
+            AssertFrame("walker_walk_01");
+            for (int i = 1; i <= 4; i++)
             {
-                Invoke(walker, "Advance", (i == 2 ? 1.1f : 1f) / 11f);
+                walker.PrepareStrike((4.5f - i) / 24f);
                 AssertFrame($"walker_attack_{i:00}");
             }
-            Invoke(walker, "Advance", 1f / 11f);
+
+            Arrive();
+            walker.PlayStrike();
+            AssertFrame("walker_attack_05");
+            for (int i = 6; i <= 18; i++)
+            {
+                Invoke(walker, "Advance", (i == 6 ? 1.5f : 1f) / 24f);
+                AssertFrame($"walker_attack_{i:00}");
+            }
+            Invoke(walker, "Advance", 1f / 24f);
             AssertFrame("walker_walk_01");
             walker.PlayStrike();
             walker.PlayDeath();

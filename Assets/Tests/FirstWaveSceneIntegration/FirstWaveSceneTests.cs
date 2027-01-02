@@ -722,6 +722,38 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         }
 
         [UnityTest]
+        public IEnumerator WalkerWindsUpAndHitsOnTheDamageTickForConsecutiveStrikes()
+        {
+            WriteField(_combat, "_defenderEnabled", false);
+            WriteField(_combat, "_enemyCount", 1);
+            float previousCaptureDeltaTime = Time.captureDeltaTime;
+            try
+            {
+                Time.captureFramerate = 60;
+                Assert.That(_wave.TryStartWave(), Is.True);
+                yield return WaitFor(() => Enemies.Count == 1, "The Walker should spawn.");
+                var movement = Movement(Enemies[0]);
+                var visual = movement.GetComponent<Survive.Enemies.WalkerPresentation>().Visual;
+                int damage = ReadField<int>(_combat, "_enemyDamage");
+                for (int strike = 0; strike < 2; strike++)
+                {
+                    int health = BarricadeHealth;
+                    yield return WaitFor(() => visual.sprite.name == "walker_attack_04", "Expected a wind-up.");
+                    Assert.That(BarricadeHealth, Is.EqualTo(health));
+                    Assert.That(movement.HasArrived, Is.EqualTo(strike > 0));
+                    yield return WaitFor(() => BarricadeHealth < health, "Expected the barricade to take damage.");
+                    Assert.That(BarricadeHealth, Is.EqualTo(health - damage));
+                    Assert.That(movement.HasArrived, Is.True);
+                    Assert.That(visual.sprite.name, Is.EqualTo("walker_attack_05"));
+                }
+            }
+            finally
+            {
+                Time.captureDeltaTime = previousCaptureDeltaTime;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator SuppliedFightArt_ShowsStrikeAfterArrivalAndKeepsDeathVisualOutOfCombat()
         {
             var hero = _combat.Posts[0].Hero;

@@ -314,9 +314,24 @@ namespace Survive.Waves
                 bool arrived = enemy.AttackSlot >= 0 && enemy.Movement.HasArrived;
                 int row = arrived ? _arrivalsBySlot[enemy.AttackSlot]++ : 0;
                 enemy.HealthBar?.UpdateVisuals(row);
-                if (!arrived) continue;
+                if (enemy.AttackSlot < 0) continue;
+                if (!arrived)
+                {
+                    // Anticipate the first hit during the final approach. Only arrival can deal damage.
+                    float speed = enemy.Movement.MoveSpeed * (Abilities?.SpeedMultiplier(enemy.Movement.transform.position.x) ?? 1f);
+                    if (speed > 0f)
+                    {
+                        float distance = Vector2.Distance(enemy.Movement.transform.position, _attackSlots[enemy.AttackSlot].position);
+                        enemy.Presentation?.PrepareStrike(Mathf.Max(distance / speed, enemy.AttackCooldown));
+                    }
+                    continue;
+                }
                 enemy.AttackCooldown -= elapsed;
-                if (enemy.AttackCooldown > 0f) continue;
+                if (enemy.AttackCooldown > 0f)
+                {
+                    enemy.Presentation?.PrepareStrike(enemy.AttackCooldown);
+                    continue;
+                }
                 enemy.Presentation?.PlayStrike();
                 _barricade.TakeDamage(_enemyDamage);
                 if (!_running || attempt != _attempt) return;
