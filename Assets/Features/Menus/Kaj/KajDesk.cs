@@ -61,6 +61,7 @@ namespace Survive.Menus
         private bool _preview;
         private bool _saveFailed;
         private WaveState _state;
+        private WaveAnnouncement _announcement;
         private int _shownWave, _shownBreak;
         private int _coins = -1, _health = -1, _power = -1;
         private int _repairSeconds = -1, _spotlightSeconds = -1;
@@ -107,6 +108,7 @@ namespace Survive.Menus
             BindAction(Spotlight, SpotlightBar, Theme.ProjectorIcon, Theme.SpotlightArt, Theme.UvAccent);
             Spotlight.Button.gameObject.SetActive(!Game.IsDesignPreview);
             if (!Game.IsDesignPreview) gameObject.AddComponent<NightCommands>();
+            _announcement = new WaveAnnouncement(Battle.transform, Theme, Phase);
             Launch.Button.image.color = Theme.Signal;
             Ghost.color = Theme.Gold;
             GroundKey.color = Framing.GroundColor;
@@ -129,12 +131,13 @@ namespace Survive.Menus
         {
             if (!Game) return;
             if (_state != Game.State || _saveFailed != Game.SaveFailed) Refresh();
-            if (Fighting) Stats();
+            else if (Fighting) Stats();
             if (_preview && Input.GetKeyDown(KeyCode.Escape)) ShowPreview(false);
         }
 
         private void Stats()
         {
+            _announcement.Update(Fighting && Game.BreakSeconds == 0 ? Game.WaveInNight : 0);
             if (_coins != Game.Balance)
             {
                 _coins = Game.Balance;

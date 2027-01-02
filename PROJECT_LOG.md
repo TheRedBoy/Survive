@@ -1,5 +1,15 @@
 # Survive project log
 
+## 2027-01-02 Wave announcements
+
+- KajDesk shows a two-second Persian warning below the status strip at each wave start. It uses WaveInNight, ignores taps, runs on unscaled time and resets during breaks and after combat. No changes to wave timing or campaign assets.
+- The first captures showed an empty plate despite the correct text value. Reusing the Phase TMP label fixed rendering. Checked Logs/WaveAlert1280.png and Logs/WaveAlert1600.png at 720p. The regression checks text geometry, input passthrough, timeout, automatic wave two and defeat/retry on night two.
+- Unity 2022.1.24f1 Play Mode in Logs/GaitCheck with committed tuning passed 17/17 including a local screenshot check, exit 0. Used the normal cache because the sandbox path exceeded Unity's limit. No Android device run.
+
+```powershell
+./Logs/Gait.ps1 PlayMode BannerFinal 'AlertCapture;WaveAnnouncementTests;NightCommandsTests;FirstWaveCombatRestartTests'
+```
+
 ## 2027-01-02 Upright Walker impact across Kaj upgrades
 
 - Reduced the additional forward lean from 29° to 11° in the 18-pose strike. The hand reaches (586, 217) in the source PNG at frame 05. KajPresentation stores the front edge X at hand height for each of the three slots per tier. An upgrade that reuses art inherits its contact points. The visual lunge eases toward that edge and back while the gameplay anchor stays fixed.
