@@ -33,7 +33,7 @@ namespace Survive.Shelter
         public GameObject RoomInterior(string blueprintId) => FindRoom(blueprintId)?.Interior;
         public Sprite RoomIcon(string blueprintId) => FindRoom(blueprintId)?.Icon;
 
-        public (Sprite Sprite, Vector2 ShacklePixels) BarricadeVisual(int tierIndex)
+        public (Sprite Sprite, Vector2 ShacklePixels, float[] StrikePixels) BarricadeVisual(int tierIndex)
         {
             // An upgrade can change stats without replacing the previous artwork.
             BarricadeEntry visual = null;
@@ -53,7 +53,7 @@ namespace Survive.Shelter
                 {
                     if (visual == null)
                         throw new InvalidOperationException($"Missing barricade artwork for {tier.name}.");
-                    return (visual.Sprite, visual.ShacklePixels);
+                    return (visual.Sprite, visual.ShacklePixels, visual.StrikePixels);
                 }
             }
             throw new ArgumentOutOfRangeException(nameof(tierIndex));
@@ -93,6 +93,8 @@ namespace Survive.Shelter
             public Sprite Sprite = null;
             [Tooltip("Rear cable attachment in source pixels from the sprite's bottom left.")]
             public Vector2 ShacklePixels = Vector2.zero;
+            [Tooltip("Front edge X in source pixels from the left, in attack slot order.")]
+            public float[] StrikePixels = Array.Empty<float>();
         }
 
         [Serializable]

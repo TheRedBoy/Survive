@@ -33,6 +33,7 @@ namespace Survive.Enemies
         private float _stepProgress;
         private float _walkDistance;
         private float _strikeElapsed;
+        private float? _strikeTargetX;
         private float _deathElapsed;
         private bool _striking;
         private bool _dying;
@@ -83,6 +84,8 @@ namespace Survive.Enemies
             ShowFrame(rest);
         }
 
+        public void SetStrikeTarget(float? worldX) => _strikeTargetX = worldX;
+
         public void PrepareStrike(float secondsToImpact)
         {
             if (_dying || _visualTransform == null || _animationSet == null)
@@ -92,7 +95,7 @@ namespace Survive.Enemies
             if (elapsed < 0f || secondsToImpact <= 0f)
                 return;
 
-            ShowFrame(_animationSet.Attack(elapsed));
+            ShowAttackFrame(_animationSet.Attack(elapsed), elapsed);
         }
 
         public void PlayStrike()
@@ -176,13 +179,29 @@ namespace Survive.Enemies
             Sprite frame = _animationSet?.Attack(_strikeElapsed);
             if (frame != null)
             {
-                ShowFrame(frame);
+                ShowAttackFrame(frame, _strikeElapsed);
                 return;
             }
 
             _visual.sprite = _fallbackSprite;
             float lunge = Mathf.Sin(_strikeElapsed / _strikeDuration * Mathf.PI);
             SetPose(Vector3.left * (_strikeReach * lunge), _strikeLean * lunge);
+        }
+
+        private void ShowAttackFrame(Sprite frame, float elapsed)
+        {
+            ShowFrame(frame);
+            if (!_strikeTargetX.HasValue || _animationSet.AttackReach <= 0f)
+                return;
+
+            // Ease the visual lunge in and out around contact. The attack slot stays fixed.
+            float impact = _animationSet.AttackWindup;
+            float weight = elapsed < impact
+                ? Mathf.SmoothStep(0f, 1f, elapsed / impact)
+                : Mathf.SmoothStep(1f, 0f, (elapsed - impact) / (_animationSet.AttackDuration - impact));
+            float reach = _animationSet.AttackReach * (_visual.flipX ? -1f : 1f);
+            float handX = _visualTransform.TransformPoint(reach, 0f, 0f).x;
+            _visualTransform.position += Vector3.right * ((_strikeTargetX.Value - handX) * weight);
         }
 
         private void ShowDeath()

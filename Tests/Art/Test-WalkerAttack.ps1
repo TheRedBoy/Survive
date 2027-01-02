@@ -22,9 +22,9 @@ foreach ($frame in $frames) {
             throw "Boots shifted in $($frame.Name)."
         }
 
-        # Measure the extended hand at the height of the gate's wooden slats.
+        # Measure the extended hand and check the impact silhouette.
         $tip = 0
-        foreach ($y in 210..319) {
+        foreach ($y in 180..319) {
             for ($x = 607; $x -gt $tip; $x--) {
                 if ($image.GetPixel($x, $y).A -ge 128) {
                     $tip = $x
@@ -33,6 +33,12 @@ foreach ($frame in $frames) {
             }
         }
         $reach += $tip
+        if ($frame.Name -eq 'walker_attack_05.png') {
+            if ($image.GetPixel(586, 217).A -lt 128) { throw 'Missing leading fingertip.' }
+            $head = 0
+            while ($head -lt 100 -and $image.GetPixel(465, $head).A -lt 128) { $head++ }
+            if ($head -lt 65 -or $head -gt 85) { throw 'Unexpected head height at impact.' }
+        }
     }
     finally {
         $image.Dispose()

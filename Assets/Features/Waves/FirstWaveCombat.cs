@@ -12,6 +12,7 @@ namespace Survive.Waves
     public sealed class FirstWaveCombat : MonoBehaviour
     {
         [SerializeField] private BarricadeHealth _barricade;
+        private BarricadePresentation _gate;
         [SerializeField] private ZombieMovement _zombieTemplate;
         [SerializeField] private Sprite _healthBarSprite;
         private DefenderPost[] _posts = Array.Empty<DefenderPost>();
@@ -250,6 +251,7 @@ namespace Survive.Waves
             _spawned = 0;
             _waveElapsed = 0;
             _barricade.RestoreFullHealth();
+            _gate = _barricade.GetComponent<BarricadePresentation>();
             _running = true;
         }
 
@@ -315,6 +317,7 @@ namespace Survive.Waves
                 int row = arrived ? _arrivalsBySlot[enemy.AttackSlot]++ : 0;
                 enemy.HealthBar?.UpdateVisuals(row);
                 if (enemy.AttackSlot < 0) continue;
+                enemy.Presentation?.SetStrikeTarget(_gate?.StrikeX(enemy.AttackSlot));
                 if (!arrived)
                 {
                     // Anticipate the first hit during the final approach. Only arrival can deal damage.

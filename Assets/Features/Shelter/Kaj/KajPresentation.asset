@@ -76,15 +76,20 @@ MonoBehaviour:
   - Tier: {fileID: 11400000, guid: 560644145ce84037a2792f2ad9d7d632, type: 2}
     Sprite: {fileID: 21300000, guid: 23017d989ec37c64686ab9ddfd42aa48, type: 3}
     ShacklePixels: {x: 28, y: 91}
+    StrikePixels: [189, 161, 192]
   - Tier: {fileID: 11400000, guid: 83acce350c9445518eac1746bdfe625b, type: 2}
     Sprite: {fileID: 21300000, guid: f9da218993f62204ab217b5f47d3536e, type: 3}
     ShacklePixels: {x: 54, y: 83}
+    StrikePixels: [256, 258, 261]
   - Tier: {fileID: 11400000, guid: b54d355b75c54354bde72d7fa2287409, type: 2}
     Sprite: {fileID: 21300000, guid: efbdcba3dd5ccce4880c35fb9b88bd93, type: 3}
     ShacklePixels: {x: 55, y: 86}
+    StrikePixels: [424, 356, 383]
   - Tier: {fileID: 11400000, guid: 8c31d38276004afbb438b1228e957830, type: 2}
     Sprite: {fileID: 21300000, guid: 1086bb18e77910646a764f75aa248fe1, type: 3}
     ShacklePixels: {x: 87, y: 161}
+    StrikePixels: [318, 331, 314]
   - Tier: {fileID: 11400000, guid: 1b0b61ffcde5480ca6dc4f0593cdfb79, type: 2}
     Sprite: {fileID: 21300000, guid: dd3934a2b820b664d80337b593fae75f, type: 3}
     ShacklePixels: {x: 86, y: 158}
+    StrikePixels: [304, 314, 299]

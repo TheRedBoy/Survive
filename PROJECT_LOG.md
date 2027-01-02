@@ -1,5 +1,17 @@
 # Survive project log
 
+## 2027-01-02 Upright Walker impact across Kaj upgrades
+
+- Reduced the additional forward lean from 29° to 11° in the 18-pose strike. The hand reaches (586, 217) in the source PNG at frame 05. KajPresentation stores the front edge X at hand height for each of the three slots per tier. An upgrade that reuses art inherits its contact points. The visual lunge eases toward that edge and back while the gameplay anchor stays fixed.
+- Checked all 15 tier and slot combinations in Logs/WalkerTierContacts.png and the street capture in Logs/WalkerStrike.gif. The Play Mode regression uses its own Walker wave and compares the hand to the visible PNG edge on the damage tick. Unity 2022.1.24f1 in Logs/GaitCheck passed 13/13 Edit Mode and 15/15 Play Mode, exit 0. Both art checks passed. Used committed tuning. No Android device run.
+
+```powershell
+pwsh -NoProfile -File Tests/Art/Test-WalkerAttack.ps1
+pwsh -NoProfile -File Tests/Art/Test-WalkerWalk.ps1
+./Logs/Gait.ps1 EditMode Upright 'ChapterAnimationTests;BarricadeTierTests;EnemyRosterTests;SpawnScheduleTests'
+./Logs/Gait.ps1 PlayMode Upright 'WalkerTierCapture;WalkerHandsMeetEachKajBarricadeOnTheDamageTickWithoutMovingTheAttackSlots;BarricadeTiersKeepStreetScaleCableAndWalkerClearance;WalkerWindsUpAndHitsOnTheDamageTickForConsecutiveStrikes;SuppliedFightArt_ShowsStrikeAfterArrivalAndKeepsDeathVisualOutOfCombat;WalkerPresentationTests;FirstWaveCombatRestartTests;TenWalkersShareThreeAnchorsAndEachDamageTheBarricade;WalkerStrikeCapture'
+```
+
 ## 2027-01-02 Infected Dog gallop and bite
 
 - Articulated the existing InfectedDog sprite into a 16-frame gallop and 16-frame bite. The gallop covers 512 px at 335 PPU per cycle and follows distance travelled. The bite plays at 24 fps with maximum reach on frame 06, the barricade damage tick. Extended the bite by 48 source pixels after seeing a gap at the first barricade slot. The last pose doubles as rest and the procedural death sprite.

@@ -374,6 +374,95 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         }
 
         [UnityTest]
+        public IEnumerator WalkerHandsMeetEachKajBarricadeOnTheDamageTickWithoutMovingTheAttackSlots()
+        {
+            yield return LoadScene();
+            var barricade = _combat.Barricade;
+            var gate = barricade.GetComponent<Shelter.BarricadePresentation>();
+            var authored = _combat.Campaign;
+            var campaign = ScriptableObject.CreateInstance<WaveCampaign>();
+            var wave = ScriptableObject.CreateInstance<WaveDefinition>();
+            float previousDelta = Time.captureDeltaTime;
+            var pixels = new Texture2D(2, 2);
+            try
+            {
+                // Use a single Walker group, independent of the current campaign roster.
+                using var groups = new SerializedObject(wave);
+                var spawns = groups.FindProperty("_groups");
+                spawns.arraySize = 1;
+                var spawn = spawns.GetArrayElementAtIndex(0);
+                spawn.FindPropertyRelative("_enemy").objectReferenceValue =
+                    AssetDatabase.LoadAssetAtPath<Enemies.EnemyDefinition>("Assets/Features/Enemies/Walker/Walker.asset");
+                spawn.FindPropertyRelative("_count").intValue = 3;
+                spawn.FindPropertyRelative("_speedOverride").floatValue = 2.3f;
+                spawn.FindPropertyRelative("_interval").floatValue = 0f;
+                groups.ApplyModifiedPropertiesWithoutUndo();
+                using var waves = new SerializedObject(campaign);
+                var definitions = waves.FindProperty("_waves");
+                definitions.arraySize = 1;
+                definitions.GetArrayElementAtIndex(0).objectReferenceValue = wave;
+                waves.ApplyModifiedPropertiesWithoutUndo();
+
+                using var settings = new SerializedObject(_combat);
+                settings.FindProperty("_campaign").objectReferenceValue = campaign;
+                settings.FindProperty("_defenderEnabled").boolValue = false;
+                settings.FindProperty("_enemyAttackInterval").floatValue = .75f;
+                int damage = settings.FindProperty("_enemyDamage").intValue;
+                settings.ApplyModifiedPropertiesWithoutUndo();
+
+                // From the center spawn all three slots are within one movement tick.
+                Time.captureFramerate = 8;
+                Assert.IsTrue(_wave.TryStartWave());
+                yield return WaitFor(() => _combat.LivingEnemyCount == 3);
+                var walkers = _combat.GetComponentsInChildren<Enemies.WalkerPresentation>();
+                for (int tier = 1; tier <= 5; tier++)
+                {
+                    gate.SetTier(tier);
+                    var sprite = gate.Visual.sprite;
+                    Assert.IsTrue(pixels.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(sprite))));
+                    int health = barricade.CurrentHealth;
+                    yield return WaitFor(() => barricade.CurrentHealth < health);
+                    Assert.AreEqual(health - 3 * damage, barricade.CurrentHealth);
+
+                    for (int slot = 0; slot < _combat.AttackSlots.Count; slot++)
+                    {
+                        Vector3 stop = _combat.AttackSlots[slot].position;
+                        var walker = walkers.Single(w => Vector3.Distance(w.transform.position, stop) < .001f);
+                        var visual = walker.Visual;
+                        Assert.AreEqual("walker_attack_05", visual.sprite.name);
+                        Assert.IsTrue(visual.flipX);
+                        // The leading fingertip is at (586, 217) from the PNG's top left.
+                        Vector2 hand = new Vector2(586, visual.sprite.rect.height - 217) - visual.sprite.pivot;
+                        hand.x = -hand.x;
+                        Vector3 worldHand = visual.transform.TransformPoint(hand / visual.sprite.pixelsPerUnit);
+                        string context = $"Tier {tier}, slot {slot}";
+                        Assert.That(worldHand.x, Is.EqualTo(gate.StrikeX(slot)).Within(.001f), context);
+                        Assert.That(visual.transform.position.y, Is.EqualTo(stop.y).Within(.001f), context);
+
+                        Vector2 contact = gate.Visual.transform.InverseTransformPoint(worldHand);
+                        contact = contact * sprite.pixelsPerUnit + sprite.pivot;
+                        int row = Mathf.RoundToInt(contact.y);
+                        int edge = pixels.width - 1;
+                        while (edge >= 0 && pixels.GetPixel(edge, row).a < .5f)
+                            edge--;
+                        Assert.That(contact.x, Is.EqualTo(edge).Within(8f), context);
+                    }
+                }
+            }
+            finally
+            {
+                Time.captureDeltaTime = previousDelta;
+                _combat.Stop();
+                using var settings = new SerializedObject(_combat);
+                settings.FindProperty("_campaign").objectReferenceValue = authored;
+                settings.ApplyModifiedPropertiesWithoutUndo();
+                UnityEngine.Object.Destroy(campaign);
+                UnityEngine.Object.Destroy(wave);
+                UnityEngine.Object.Destroy(pixels);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator ShotgunKnockbackPushesAttackerBackDelaysStrikeAndClampsToSpawnX()
         {
             SavePosts("defender-02", null);
