@@ -1,5 +1,11 @@
 # Survive project log
 
+## 2027-01-02 UV activation
+
+- One tap now fires immediately over the barricade. Dragging previews the beam and releasing on the street activates it. Cancellation costs nothing. Previously a tap only previewed the light. Combat values are unchanged.
+- The concurrent wave warning commit 8f7d804 included the staged NightCommands and NightCommandsTests changes. Verified both files matched both test copies. Tests measure power spent, walker movement and HP lost with defender fire disabled.
+- Unity 2022.1.24f1 PlayMode passed 5/5 with local 50-power tuning in Logs/BarricadeAppearancePlayMode-12fbbc (`-runTests -testPlatform PlayMode -testFilter "StreetLightSlows;SpotlightCombines;CancelSpotlight;UvLight"`) and 11/11 with committed 30-power tuning in Logs/UvLiveCheck (`-runTests -testPlatform PlayMode -testFilter "NightCommandsTests;UvLight"`). Both exited 0 with no skips. No physical Android run.
+
 ## 2027-01-02 Warn before combat
 
 - The HUD follows the combat warning clock for two unscaled seconds on launch, automatic continuation and retry. The spawn schedule starts at zero after fade-out. Power, targeting and abilities wait. Existing immediate combat fixtures set the warning duration to zero. WaveAnnouncementTests exercises the default duration with a time-zero spawn.
