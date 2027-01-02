@@ -36,7 +36,7 @@ namespace Survive.Menus
             area.offsetMin = area.offsetMax = Vector2.zero;
             street.GetComponent<Image>().color = Color.clear;
             var button = _desk.Spotlight.Button;
-            button.onClick.AddListener(ToggleSpotlight);
+            button.onClick.AddListener(LightBarricade);
             button.gameObject.AddComponent<SpotlightDrag>().Commands = this;
             _desk.Repair.Button.onClick.AddListener(Cancel);
             _cancel = Instantiate(_desk.Return.Button, _desk.Battle.transform, false);
@@ -64,12 +64,7 @@ namespace Survive.Menus
         public void Tap(Vector2 world)
         {
             if (!Active) return;
-            if (_placing)
-            {
-                if (InLane(world)) _game.TrySpotlight(world.x);
-                Cancel();
-                return;
-            }
+            if (_placing) return;
             var combat = _game.Combat;
             if (_selected >= 0)
             {
@@ -107,14 +102,12 @@ namespace Survive.Menus
             Cancel();
         }
 
-        private void ToggleSpotlight()
+        private void LightBarricade()
         {
-            bool placing = _placing;
+            if (_placing || !Active || !_game.CanSpotlight) return;
             Cancel();
-            if (placing || !Active || !_game.CanSpotlight) return;
-            _placing = true;
-            _desk.ShowSpotlightAim(true);
-            _aimX = _game.Combat.AttackSlots[0].position.x + _game.SpotlightRadius;
+            // Leave room behind the front slot for staggered attackers.
+            _game.TrySpotlight(_game.Combat.AttackSlots[0].position.x + _game.SpotlightRadius * .5f);
         }
 
         private bool InLane(Vector2 p)
@@ -138,7 +131,10 @@ namespace Survive.Menus
 
         internal void StartDrag()
         {
-            if (!_placing) ToggleSpotlight();
+            if (_placing || !Active || !_game.CanSpotlight) return;
+            Cancel();
+            _placing = true;
+            _desk.ShowSpotlightAim(true);
         }
 
         private void LateUpdate()

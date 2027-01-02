@@ -37,6 +37,10 @@ namespace Survive.Menus.Tests
             yield return null;
             _desk = Object.FindObjectOfType<KajDesk>();
             _game = _desk.Game;
+            // Command tests issue orders immediately. WaveAnnouncementTests covers the live delay.
+            using var timing = new SerializedObject(_game);
+            timing.FindProperty("_waveWarningSeconds").floatValue = 0;
+            timing.ApplyModifiedPropertiesWithoutUndo();
             _commands = _desk.GetComponent<NightCommands>();
             Assert.IsNotNull(_commands);
             var canvas = _desk.GetComponent<Canvas>();
@@ -307,9 +311,19 @@ namespace Survive.Menus.Tests
         [UnityTest]
         public IEnumerator StreetLightSlowsApproachingWalkerAndCallsMina([ValueSource(nameof(Modes))] bool drag)
         {
-            StartWave(4, drag ? 7 : 12, 500);
-            yield return new WaitForSeconds(drag ? 1f : 3.25f);
+            GameplaySettings.ShowHealthBars = true;
+            using var config = new SerializedObject(Combat);
+            config.FindProperty("_defenderEnabled").boolValue = false;
+            config.ApplyModifiedPropertiesWithoutUndo();
+            var campaign = Combat.Campaign;
+            // Charge enough for both commands while the first walker approaches the beam.
+            const float approach = 6f;
+            float targetX = drag ? 4.5f : 1.6f;
+            StartWave(4, targetX + approach * campaign.ForWave(1).Groups[0].MoveSpeed, 100);
+            yield return new WaitForSeconds(approach);
             var walker = Combat.GetComponentInChildren<ZombieMovement>();
+            var fill = walker.transform.Find("Health bar/Fill").GetComponent<SpriteRenderer>();
+            float fullWidth = fill.bounds.size.x;
             Vector2 point = walker.transform.position;
             if (!drag)
             {
@@ -332,19 +346,23 @@ namespace Survive.Menus.Tests
             else
             {
                 _desk.Spotlight.Button.onClick.Invoke();
-                Assert.AreEqual(_desk.Theme.Ink, _desk.Spotlight.Label.color);
-                TapWorld(point);
             }
-            Assert.AreEqual(power - 30, _game.CurrentPower);
+            Assert.IsFalse(_commands.Placing);
+            Assert.AreEqual(power - campaign.UvPowerCost, _game.CurrentPower);
             Assert.IsFalse(_game.CanSpotlight);
             var mina = Object.FindObjectOfType<CommanderPresentation>().GetComponent<SpriteRenderer>();
             StringAssert.StartsWith("mina_command_radio", mina.sprite.name);
             float start = Time.time;
-            yield return new WaitForSeconds(.18f);
-            Assert.AreEqual(2.3f * .35f, (point.x - walker.transform.position.x) / (Time.time - start), .17f);
+            yield return new WaitForSeconds(.35f);
+            float elapsed = Time.time - start;
+            float slowedSpeed = walker.MoveSpeed * (1f - campaign.UvSlowPercent / 100f);
+            Assert.AreEqual(slowedSpeed, (point.x - walker.transform.position.x) / elapsed, .17f);
+            float lostHealth = 100f * (1f - fill.bounds.size.x / fullWidth);
+            Assert.Greater(lostHealth, 0f);
+            Assert.AreEqual(elapsed * campaign.UvDamagePerSecond, lostHealth, 1.001f);
             Assert.IsFalse(_desk.Spotlight.Button.interactable);
             Assert.AreEqual(_desk.Theme.Muted, _desk.Spotlight.Label.color);
-            AssertSpotlight(point.x);
+            AssertSpotlight(drag ? point.x : Combat.AttackSlots[0].position.x + _game.SpotlightRadius * .5f);
             if (!drag) yield return Capture("Spotlight");
         }
 
@@ -392,18 +410,17 @@ namespace Survive.Menus.Tests
             Assert.IsTrue(_desk.Repair.Button.interactable && _desk.Spotlight.Button.interactable);
             yield return Capture("ActionsReady");
             int beforeAim = _game.CurrentPower;
-            _desk.Spotlight.Button.onClick.Invoke();
-            Assert.IsTrue(_commands.Placing);
-            Assert.AreEqual(beforeAim, _game.CurrentPower);
-            yield return null;
             var stop = Combat.AttackSlots[0].position;
-            AssertSpotlight(stop.x + _game.SpotlightRadius);
-            var cancel = GameObject.Find("Cancel command").GetComponent<UnityEngine.UI.Button>();
-            Assert.IsInstanceOf<PanelPlate>(cancel.targetGraphic);
-            yield return Capture("Aiming");
             var input = _desk.Spotlight.Button.GetComponent<SpotlightDrag>();
             var pointer = new PointerEventData(EventSystem.current) { position = _desk.World.WorldToScreenPoint(stop) };
             input.OnBeginDrag(pointer);
+            Assert.IsTrue(_commands.Placing);
+            Assert.AreEqual(beforeAim, _game.CurrentPower);
+            yield return null;
+            AssertSpotlight(stop.x);
+            var cancel = GameObject.Find("Cancel command").GetComponent<UnityEngine.UI.Button>();
+            Assert.IsInstanceOf<PanelPlate>(cancel.targetGraphic);
+            yield return Capture("Aiming");
             float far = _desk.World.ViewportToWorldPoint(Vector3.right).x - _game.SpotlightRadius;
             pointer.position = _desk.World.WorldToScreenPoint(new Vector3(far, stop.y));
             input.OnDrag(pointer);

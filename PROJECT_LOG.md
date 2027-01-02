@@ -1,5 +1,15 @@
 # Survive project log
 
+## 2027-01-02 Warn before combat
+
+- The HUD follows the combat warning clock for two unscaled seconds on launch, automatic continuation and retry. The spawn schedule starts at zero after fade-out. Power, targeting and abilities wait. Existing immediate combat fixtures set the warning duration to zero. WaveAnnouncementTests exercises the default duration with a time-zero spawn.
+- Unity 2022.1.24f1 in Logs/GaitCheck with committed tuning passed 64/70 initially. Adjusted the new assertions to observe LateUpdate and synced missing committed InfectedDog frames. The final rerun passed 13/13 including all six earlier failures, exit 0. Reviewed Logs/WaveAlertWarning.png and Logs/WaveAlertCombat.png. No Android device run.
+
+```powershell
+./Logs/Gait.ps1 PlayMode Warning 'AlertCapture;WaveAnnouncementTests;NightCommandsTests;FirstWaveCombatRestartTests;FirstWaveSceneTests;DesignPreviewSessionTests;DefenderPostTests;WeaponAudioSceneTests'
+./Logs/Gait.ps1 PlayMode WarningFinal 'AlertCapture;WaveAnnouncementTests;NightCommandsTests;InfectedDogRunsAndBitesOnTheDamageTick'
+```
+
 ## 2027-01-02 Opening cutscene Page 3 (Outbreak & Shock)
 
 - Integrated the approved 3-panel RTL Opening Cutscene Page 3 (`CutscenePage3_OutbreakShock.png`, 1344x756 lossless PNG) and provisionally locked master mix (`CutscenePage3_Master.wav`, 24000 Hz mono, 18.9000s, 453,600 samples, -2.25 dBFS peak, SHA-256 `75a837eb...891e`) under `Assets/Features/Cutscenes/Pages/OpeningPage3/`.

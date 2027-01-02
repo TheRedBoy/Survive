@@ -49,6 +49,9 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             _scene = SceneManager.GetSceneByPath(ScenePath);
             _wave = Find<FirstWaveController>();
             Assert.IsTrue(_wave.IsDesignPreview);
+            using var timing = new SerializedObject(_wave);
+            timing.FindProperty("_waveWarningSeconds").floatValue = 0;
+            timing.ApplyModifiedPropertiesWithoutUndo();
             Assert.AreEqual(2, _wave.CurrentWave);
             Assert.AreEqual(125, _wave.Balance);
         }

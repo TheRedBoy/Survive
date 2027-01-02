@@ -46,6 +46,7 @@ namespace Survive.Waves
 #endif
         private RunProgression _progression;
         [SerializeField, Min(0.1f)] private float _waveBreakSeconds = 3f;
+        [SerializeField, Min(0)] private float _waveWarningSeconds = 2f;
         private int _previewSingleWave;
         private int _firstWave;
         private float _breakRemaining;
@@ -68,7 +69,7 @@ namespace Survive.Waves
         public float SpotlightRadius => _combat.Campaign.UvRadius;
         public float SpotlightCooldown => _combat.Campaign.UvCooldown;
         public float SpotlightRemaining => Abilities.SpotlightRemaining;
-        public bool CanSpotlight => _canPlay && State == WaveState.Active && SpotlightRemaining <= 0
+        public bool CanSpotlight => _canPlay && State == WaveState.Active && !_combat.IsWarning && SpotlightRemaining <= 0
             && Abilities.ActiveRemaining <= 0 && CurrentPower >= SpotlightCost;
         internal bool ShowDefenderAction => State != WaveState.Active && IsRoomCleared && !IsFloor2DefenderAssigned
             && (!HasHiredFloor2Defender || _progression.IsSecondDefenderAvailable);
@@ -102,7 +103,7 @@ namespace Survive.Waves
         internal bool CanHireFloor2Defender => _canPlay && State != WaveState.Active && IsRoomCleared
             && !HasHiredFloor2Defender && _floor2DefenderCost > 0 && Balance >= _floor2DefenderCost;
         private bool CanTapRoom => _canPlay && State != WaveState.Active && _progression.IsFloor2Unlocked && !IsRoomCleared;
-        public bool CanRepair => _canPlay && State == WaveState.Active && _repairCost > 0
+        public bool CanRepair => _canPlay && State == WaveState.Active && !_combat.IsWarning && _repairCost > 0
             && RepairRemaining <= 0 && _repairAmount > 0 && CurrentPower >= _repairCost && _combat.Barricade.CanRepair;
 
         public string StatusText
@@ -273,7 +274,7 @@ namespace Survive.Waves
             WaveInNight = Mathf.Max(1, _previewSingleWave);
             _breakRemaining = 0;
             _combat.ContinueAfterClear = _previewSingleWave == 0 && WaveInNight < WavesTonight;
-            _combat.BeginWave(_firstWave + (WaveInNight - 1));
+            _combat.BeginWave(_firstWave + (WaveInNight - 1), _waveWarningSeconds);
             return true;
         }
 
@@ -291,7 +292,7 @@ namespace Survive.Waves
                 {
                     WaveInNight++;
                     _combat.ContinueAfterClear = WaveInNight < WavesTonight;
-                    _combat.ContinueWave(_firstWave + (WaveInNight - 1));
+                    _combat.ContinueWave(_firstWave + (WaveInNight - 1), _waveWarningSeconds);
                 }
             }
             else if (_progression.TryResolveAttempt(_combat.SpawningFinished, _combat.LivingEnemyCount, destroyed))
@@ -307,7 +308,7 @@ namespace Survive.Waves
                     FlushPendingProgress();
             }
 
-            _progression.Tick(Time.deltaTime);
+            if (!_combat.IsWarning) _progression.Tick(Time.deltaTime);
 
             if (_writer?.IsDue(Time.unscaledTime) == true)
             {
@@ -323,7 +324,7 @@ namespace Survive.Waves
 
         public bool TrySpendForAbility(int cost, bool isEligible)
         {
-            return _progression.TrySpendForAbility(cost, isEligible);
+            return !_combat.IsWarning && _progression.TrySpendForAbility(cost, isEligible);
         }
 
         public bool TrySpotlight(float x)

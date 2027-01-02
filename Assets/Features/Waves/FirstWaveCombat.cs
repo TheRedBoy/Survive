@@ -63,6 +63,13 @@ namespace Survive.Waves
         private (Sprite Model, EnemyAnimationSet AnimationSet)[] _groupVisuals;
         private int _spawned;
         private double _waveElapsed;
+        private double _warningStarted;
+        private float _warningSeconds;
+
+        internal bool IsWarning => _warningSeconds > 0;
+        public float WarningProgress => IsWarning
+            ? Mathf.Clamp01((float)((Time.unscaledTimeAsDouble - _warningStarted) / _warningSeconds))
+            : 1f;
 
         public IReadOnlyList<DefenderPost> Posts => _posts;
         public NightAbilities Abilities { get; set; }
@@ -86,7 +93,7 @@ namespace Survive.Waves
             _hasInitialFallback = true;
         }
 
-        public bool CanSelect(int floor) => _running && (uint)floor < _posts.Length
+        public bool CanSelect(int floor) => _running && !IsWarning && (uint)floor < _posts.Length
             && _posts[floor].Occupied && !_posts[floor].InTransit;
 
         public bool CanMove(int from, int to) => CanSelect(from) && (uint)to < _posts.Length &&
@@ -206,24 +213,31 @@ namespace Survive.Waves
             return new SpawnSchedule(batches);
         }
 
-        public void ContinueWave(int waveNumber)
+        public void ContinueWave(int waveNumber, float warningSeconds = 0)
         {
             if (!_running || !SpawningFinished || LivingEnemyCount != 0)
                 throw new InvalidOperationException("Only a cleared wave in an active night can continue.");
 
+            PrepareWave(waveNumber, warningSeconds);
+        }
+
+        private void PrepareWave(int waveNumber, float warningSeconds)
+        {
             _schedule = CreateSchedule(waveNumber);
+            _warningStarted = Time.unscaledTimeAsDouble;
+            _warningSeconds = warningSeconds;
             _spawned = 0;
             _waveElapsed = 0;
         }
 
-        public void BeginWave(int waveNumber)
+        public void BeginWave(int waveNumber, float warningSeconds = 0)
         {
             if (_running)
             {
                 return;
             }
 
-            _schedule = CreateSchedule(waveNumber);
+            PrepareWave(waveNumber, warningSeconds);
             foreach (GameObject clone in _dyingClones)
             {
                 if (clone != null)
@@ -248,8 +262,6 @@ namespace Survive.Waves
                 post.ConfigureAudio(_catalog?.SfxMixerGroup);
                 post.Begin(profile, transit, _muzzleFlashFrames, _muzzleFlashDuration, presentation);
             }
-            _spawned = 0;
-            _waveElapsed = 0;
             _barricade.RestoreFullHealth();
             _gate = _barricade.GetComponent<BarricadePresentation>();
             _running = true;
@@ -263,6 +275,7 @@ namespace Survive.Waves
             }
 
             _running = false;
+            _warningSeconds = 0;
             foreach (var post in _posts)
                 post.End();
             foreach (Enemy enemy in _enemies)
@@ -293,6 +306,13 @@ namespace Survive.Waves
                 return;
             }
 
+            if (IsWarning)
+            {
+                if (WarningProgress < 1f) return;
+                _warningSeconds = 0;
+                // Release time-zero spawns without charging the schedule for the last warning frame.
+                elapsed = 0;
+            }
             _waveElapsed += elapsed;
             while (_schedule.TryTakeDue(_waveElapsed, out var spawn, out int groupIndex))
                 Spawn(spawn, _groupVisuals[groupIndex]);
@@ -455,7 +475,7 @@ namespace Survive.Waves
 
         public void ApplySpotlightDamage(float seconds)
         {
-            if (!_running || _barricade.IsDestroyed || Abilities == null) return;
+            if (!_running || IsWarning || _barricade.IsDestroyed || Abilities == null) return;
             double damage = Abilities.SpotlightDamage(seconds);
             if (damage <= 0) return;
 

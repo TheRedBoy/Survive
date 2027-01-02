@@ -47,6 +47,8 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             Assert.That(_scene.isLoaded, Is.True);
             Assert.That(SceneManager.SetActiveScene(_scene), Is.True);
             _wave = FindComponent<FirstWaveController>();
+            // These combat checks measure time from the first playable frame.
+            WriteField(_wave, "_waveWarningSeconds", 0f);
             _combat = FindComponent<FirstWaveCombat>();
         }
 

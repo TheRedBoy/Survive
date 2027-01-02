@@ -43,9 +43,8 @@ namespace Survive.Menus.Tests
             Assert.IsFalse(banner.gameObject.activeInHierarchy);
 
             desk.Launch.Button.onClick.Invoke();
-            yield return new WaitForSecondsRealtime(.35f);
-            AssertVisible(banner, "موج 1 در راه است");
-            yield return new WaitForSecondsRealtime(2f);
+            yield return CheckWarning(game, banner, 1);
+            SetField(game.Combat, "_defenderEnabled", true);
             Assert.AreEqual(WaveState.Active, game.State);
             Assert.AreEqual(1, game.WaveInNight);
             Assert.AreEqual(0, game.BreakSeconds);
@@ -57,8 +56,8 @@ namespace Survive.Menus.Tests
                 Assert.Less(Time.realtimeSinceStartup, deadline, "Second wave did not launch automatically.");
                 yield return null;
             }
-            yield return new WaitForSecondsRealtime(.35f);
-            AssertVisible(banner, "موج 2 در راه است");
+            SetField(game.Combat, "_defenderEnabled", false);
+            yield return CheckWarning(game, banner, 2);
 
             game.Combat.Barricade.TakeDamage(int.MaxValue);
             yield return null;
@@ -66,8 +65,27 @@ namespace Survive.Menus.Tests
             Assert.AreEqual(WaveState.Defeat, game.State);
             Assert.IsFalse(banner.gameObject.activeInHierarchy);
             desk.Launch.Button.onClick.Invoke();
+            yield return CheckWarning(game, banner, 1);
+        }
+
+        private static IEnumerator CheckWarning(FirstWaveController game, CanvasGroup banner, int wave)
+        {
+            int power = game.CurrentPower;
+            float start = Time.unscaledTime;
             yield return new WaitForSecondsRealtime(.35f);
-            AssertVisible(banner, "موج 1 در راه است");
+            AssertVisible(banner, $"موج {wave} در راه است");
+            while (banner.gameObject.activeInHierarchy)
+            {
+                Assert.Less(Time.unscaledTime - start, 3f);
+                Assert.AreEqual(0, game.Combat.LivingEnemyCount);
+                Assert.AreEqual(power, game.CurrentPower);
+                Assert.IsFalse(game.Combat.CanSelect(0));
+                yield return null;
+            }
+            Assert.Greater(Time.unscaledTime - start, 1.7f);
+            // The HUD hides in Update, then combat releases time-zero spawns in LateUpdate.
+            yield return null;
+            Assert.AreEqual(1, game.Combat.LivingEnemyCount);
         }
 
         private static void AssertVisible(CanvasGroup banner, string message)
@@ -84,12 +102,12 @@ namespace Survive.Menus.Tests
 
         private void ConfigureNight(FirstWaveController game)
         {
-            // Delay the only target so the banner must expire before combat can end.
+            // Hold fire so a time-zero enemy remains observable on the first combat frame.
+            SetField(game.Combat, "_defenderEnabled", false);
             var group = new SpawnGroup();
             SetField(group, "_enemy", AssetDatabase.LoadAssetAtPath<EnemyDefinition>(
                 "Assets/Features/Enemies/Walker/Walker.asset"));
             SetField(group, "_healthOverride", 1);
-            SetField(group, "_start", 3.5f);
             _wave = ScriptableObject.CreateInstance<WaveDefinition>();
             SetField(_wave, "_groups", new[] { group });
             _campaign = ScriptableObject.CreateInstance<WaveCampaign>();

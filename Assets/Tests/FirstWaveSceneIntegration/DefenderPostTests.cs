@@ -718,6 +718,9 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             var roots = _scene.GetRootGameObjects();
             _combat = roots.SelectMany(root => root.GetComponentsInChildren<FirstWaveCombat>()).Single();
             _wave = roots.SelectMany(root => root.GetComponentsInChildren<FirstWaveController>()).Single();
+            using var timing = new SerializedObject(_wave);
+            timing.FindProperty("_waveWarningSeconds").floatValue = 0;
+            timing.ApplyModifiedPropertiesWithoutUndo();
 
             using var settings = new SerializedObject(_combat);
             _groundFlash = _combat.Posts.Single(p => p.SlotId == "front-1").Flash;

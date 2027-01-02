@@ -6,14 +6,12 @@ namespace Survive.Menus
 {
     internal sealed class WaveAnnouncement
     {
-        private const float Duration = 2f;
-        private const float FadeIn = .2f;
-        private const float FadeOut = .3f;
+        private const float FadeInFraction = .1f;
+        private const float FadeOutFraction = .15f;
         private readonly RectTransform _strip;
         private readonly CanvasGroup _group;
         private readonly TMP_Text _label;
         private int _wave;
-        private float _started;
 
         public WaveAnnouncement(Transform parent, KajTheme theme, TMP_Text phase)
         {
@@ -61,27 +59,23 @@ namespace Survive.Menus
             return rect;
         }
 
-        public void Update(int wave)
+        public void Update(int wave, float progress)
         {
-            if (wave != _wave)
+            if (progress >= 1f)
             {
-                _wave = wave;
-                _strip.gameObject.SetActive(wave > 0);
-                if (wave == 0) return;
-                _label.text = KajDesk.Fa($"موج {wave} در راه است");
-                _started = Time.unscaledTime;
-            }
-
-            if (!_strip.gameObject.activeSelf) return;
-            float elapsed = Time.unscaledTime - _started;
-            if (elapsed >= Duration)
-            {
-                _strip.gameObject.SetActive(false);
+                if (_strip.gameObject.activeSelf) _strip.gameObject.SetActive(false);
                 return;
             }
 
-            float enter = Mathf.SmoothStep(0, 1, elapsed / FadeIn);
-            float exit = Mathf.SmoothStep(0, 1, (elapsed - Duration + FadeOut) / FadeOut);
+            if (wave != _wave)
+            {
+                _wave = wave;
+                _label.text = KajDesk.Fa($"موج {wave} در راه است");
+            }
+
+            if (!_strip.gameObject.activeSelf) _strip.gameObject.SetActive(true);
+            float enter = Mathf.SmoothStep(0, 1, progress / FadeInFraction);
+            float exit = Mathf.SmoothStep(0, 1, (progress - 1 + FadeOutFraction) / FadeOutFraction);
             _group.alpha = enter * (1 - exit);
             _strip.anchoredPosition = new Vector2(0, -36 - 14 * enter + 10 * exit);
         }

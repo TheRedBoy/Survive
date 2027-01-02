@@ -137,7 +137,7 @@ namespace Survive.Menus
 
         private void Stats()
         {
-            _announcement.Update(Fighting && Game.BreakSeconds == 0 ? Game.WaveInNight : 0);
+            _announcement.Update(Game.WaveInNight, Game.Combat.WarningProgress);
             if (_coins != Game.Balance)
             {
                 _coins = Game.Balance;
