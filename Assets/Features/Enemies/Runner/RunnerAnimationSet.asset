@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 201c7995747c4a0bbe4e6f04961c603d, type: 3}
+  m_Name: RunnerAnimationSet
+  m_EditorClassIdentifier:
+  _walkFrames:
+  - {fileID: 21300000, guid: 64f1477428b24bf58f892c21c39aba2b, type: 3}
+  - {fileID: 21300000, guid: 2a460ea860384052a47c48dff38a828b, type: 3}
+  - {fileID: 21300000, guid: 122fd4177d594a63af018a319d336542, type: 3}
+  - {fileID: 21300000, guid: 0435c77e199e40ea86dcda058c5edb74, type: 3}
+  - {fileID: 21300000, guid: 1a436b025b294af4bbd0bad810fac2f9, type: 3}
+  - {fileID: 21300000, guid: a6fa68eef7334cd4ad2e77427f14e4d6, type: 3}
+  - {fileID: 21300000, guid: c095b57e024a4cf1a94ba74312530340, type: 3}
+  - {fileID: 21300000, guid: 7194d32fd6f94209ba19adef4d96c7e4, type: 3}
+  - {fileID: 21300000, guid: b72cacab5d674c5c8ab7d6fb34a79126, type: 3}
+  - {fileID: 21300000, guid: b76e6202168a4ec0b5078764a912aabe, type: 3}
+  - {fileID: 21300000, guid: c8943a0173424379ba0397f9664f4075, type: 3}
+  - {fileID: 21300000, guid: 51884b482fbb40c197e4582124045185, type: 3}
+  - {fileID: 21300000, guid: 295fc27241e5401bab77fbac14e75b43, type: 3}
+  - {fileID: 21300000, guid: a0a778944ba345f8baf60047d36f1e4a, type: 3}
+  - {fileID: 21300000, guid: 6e353f3103f44f5bb0c941fc7103d2ca, type: 3}
+  - {fileID: 21300000, guid: 15e6f87381b84a92b615bc4c0c7fa0fa, type: 3}
+  _walkStride: 2.2925373
+  _attackFrames:
+  - {fileID: 21300000, guid: 475f589a20a640cfa4d58bd18975ac62, type: 3}
+  - {fileID: 21300000, guid: 93de12b77ae74f8697fb89ea249765f6, type: 3}
+  - {fileID: 21300000, guid: ebaa3375d551408abc915c4d2b820b8c, type: 3}
+  - {fileID: 21300000, guid: 6fcca2d2e894412db278af1082af78ee, type: 3}
+  - {fileID: 21300000, guid: d450602784b34b68956489874025f28c, type: 3}
+  - {fileID: 21300000, guid: 3b32de94189c442881b41db2a61b9964, type: 3}
+  - {fileID: 21300000, guid: d5f6c061735946468ee0bc00082bc597, type: 3}
+  - {fileID: 21300000, guid: 551ed97a54184157a589ce7c036036e0, type: 3}
+  - {fileID: 21300000, guid: 50ac9f9287bc4537a930e309ef30d2ed, type: 3}
+  - {fileID: 21300000, guid: 130e33e6d889425d924c9e1a10695e37, type: 3}
+  - {fileID: 21300000, guid: 65bf9dc37e264d1a9a7b4156770e860a, type: 3}
+  - {fileID: 21300000, guid: e1570c83a43d4ee78bfc5f129b46ec86, type: 3}
+  - {fileID: 21300000, guid: dfa09c81781a421ba64c244851947a67, type: 3}
+  - {fileID: 21300000, guid: 398da5eff27744d298b483db2e9c26d2, type: 3}
+  - {fileID: 21300000, guid: c05498ffe0ac48b38a2deeb17fa62ff4, type: 3}
+  - {fileID: 21300000, guid: 1a8fdb4cc97e4715b0d1d17b0b0bc856, type: 3}
+  _attackFps: 24
+  _attackImpactIndex: 6
+  _attackReach: 0.81194
+  _deathFrames: []
+  _deathFps: 9
+  _facesRight: 1
+  _fallbackSprite: {fileID: 21300000, guid: 1a8fdb4cc97e4715b0d1d17b0b0bc856, type: 3}

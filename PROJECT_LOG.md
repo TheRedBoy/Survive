@@ -1,5 +1,15 @@
 # Survive project log
 
+## 2027-01-02 Runner and Brute movement and attacks
+
+- Articulated the existing sprites into a 16-frame Runner sprint and a 20-frame Brute walk with separate gameplay atlases. Distance per loop at scale 1 is 768/335 and 320/335 units respectively. Each 16-frame attack at 24 fps lands on pose 07 and settles into pose 16. Preserved combat tuning and spawn schedules.
+- Unity 2022.1.24f1 in Logs/DuoCheck with committed wave tuning passed 13/13 Edit Mode and 11/11 Play Mode, exit 0. Play Mode includes two local ShelterDefense captures. Reviewed contact and recovery in Logs/Runner.gif and Logs/Brute.gif. No Android device run.
+
+```powershell
+./Logs/Duo.ps1 EditMode Art 'MeleeAnimationTests;EnemyRosterTests;ChapterAnimationTests'
+./Logs/Duo.ps1 PlayMode Street 'StreetCapture;OnTheDamageTick;WalkerPresentationTests'
+```
+
 ## 2027-01-02 UV activation
 
 - One tap now fires immediately over the barricade. Dragging previews the beam and releasing on the street activates it. Cancellation costs nothing. Previously a tap only previewed the light. Combat values are unchanged.

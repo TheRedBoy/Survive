@@ -724,11 +724,22 @@ namespace Survive.Tests.FirstWaveSceneIntegration
         }
 
         [UnityTest]
-        public IEnumerator InfectedDogRunsAndBitesOnTheDamageTick()
+        public IEnumerator InfectedDogRunsAndBitesOnTheDamageTick() =>
+            VerifyEnemyAttack("InfectedDog", "dog_run_", "dog_bite_05", "dog_bite_06", "dog_bite_12");
+
+        [UnityTest]
+        public IEnumerator RunnerRunsAndStrikesOnTheDamageTick() =>
+            VerifyEnemyAttack("Runner", "runner_run_", "runner_attack_06", "runner_attack_07", "runner_attack_16");
+
+        [UnityTest]
+        public IEnumerator BruteWalksAndSmashesOnTheDamageTick() =>
+            VerifyEnemyAttack("Brute", "brute_walk_", "brute_smash_06", "brute_smash_07", "brute_smash_16");
+
+        private IEnumerator VerifyEnemyAttack(string name, string gaitPrefix, string windup, string impact, string recovery)
         {
-            var dog = AssetDatabase.LoadAssetAtPath<Survive.Enemies.EnemyDefinition>(
-                "Assets/Features/Enemies/InfectedDog/InfectedDog.asset");
-            Assert.IsNotNull(dog);
+            var enemy = AssetDatabase.LoadAssetAtPath<Survive.Enemies.EnemyDefinition>(
+                $"Assets/Features/Enemies/{name}/{name}.asset");
+            Assert.IsNotNull(enemy);
             var authored = _combat.Campaign;
             var campaign = ScriptableObject.CreateInstance<WaveCampaign>();
             var wave = ScriptableObject.CreateInstance<WaveDefinition>();
@@ -737,29 +748,31 @@ namespace Survive.Tests.FirstWaveSceneIntegration
             {
                 Time.captureFramerate = 60;
                 var group = new SpawnGroup();
-                WriteField(group, "_enemy", dog);
+                WriteField(group, "_enemy", enemy);
                 WriteField(group, "_count", 1);
                 WriteField(wave, "_groups", new[] { group });
                 WriteField(campaign, "_waves", new[] { wave });
                 WriteField(_combat, "_campaign", campaign);
                 WriteField(_combat, "_defenderEnabled", false);
+                // Give each enemy two seconds to approach, even at the Brute's slower pace.
+                WriteField(_combat, "_spawnX", _combat.AttackSlots[0].position.x + 2f * enemy.MoveSpeed);
                 Assert.That(_wave.TryStartWave(), Is.True);
-                yield return WaitFor(() => Enemies.Count == 1, "The Infected Dog should spawn.");
+                yield return WaitFor(() => Enemies.Count == 1, $"{name} should spawn.");
                 var movement = Movement(Enemies[0]);
                 var visual = movement.GetComponent<Survive.Enemies.WalkerPresentation>().Visual;
                 int health = BarricadeHealth;
-                yield return WaitFor(() => visual.sprite.name.StartsWith("dog_run_"), "Expected the gallop.");
+                yield return WaitFor(() => visual.sprite.name.StartsWith(gaitPrefix), $"Expected {gaitPrefix} frames.");
                 var firstPose = visual.sprite;
-                yield return WaitFor(() => visual.sprite != firstPose, "The run cycle should advance.");
-                Assert.That(visual.sprite.name, Does.StartWith("dog_run_"));
+                yield return WaitFor(() => visual.sprite != firstPose, "The movement cycle should advance.");
+                Assert.That(visual.sprite.name, Does.StartWith(gaitPrefix));
                 Assert.That(movement.HasArrived, Is.False);
 
-                yield return WaitFor(() => visual.sprite.name == "dog_bite_05", "Expected a bite wind-up.");
+                yield return WaitFor(() => visual.sprite.name == windup, $"Expected wind-up frame {windup}.");
                 Assert.That(BarricadeHealth, Is.EqualTo(health));
-                yield return WaitFor(() => BarricadeHealth < health, "Expected bite damage.");
+                yield return WaitFor(() => BarricadeHealth < health, $"Expected damage from {name}.");
                 Assert.That(movement.HasArrived, Is.True);
-                Assert.That(visual.sprite.name, Is.EqualTo("dog_bite_06"));
-                yield return WaitFor(() => visual.sprite.name == "dog_bite_12", "Expected bite recovery.");
+                Assert.That(visual.sprite.name, Is.EqualTo(impact));
+                yield return WaitFor(() => visual.sprite.name == recovery, $"Expected recovery frame {recovery}.");
                 Assert.That(BarricadeHealth, Is.EqualTo(health - ReadField<int>(_combat, "_enemyDamage")));
             }
             finally
