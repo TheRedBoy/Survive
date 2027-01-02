@@ -1,5 +1,11 @@
 # Survive project log
 
+## 2027-01-02 Arsenal art direction
+
+- Owner chose all-new artwork and requested the existing Arash rifle and Rahman shotgun as style references. Proposed marksman rifles as class ten in [the 100-model brief](ArtReview/Weapons/Arsenal/README.md).
+- Two five-rifle concept sheets failed visual review for heavy outlines and simplified forms. ImageGen blocked both direct-reference revisions. All final artwork remains pending. No runtime changes.
+- PowerShell runners pwsh -NoProfile -File Tests/Art/Test-Arsenal.ps1 and pwsh -NoProfile -File Tests/Art/Test-WeaponSourceSheets.ps1 passed 2/2 draft layouts and 6/6 archived sheets respectively, exit 0. Layout validation allows a 0.5% clear gap after checking the eight-row separation on the first draft.
+
 ## 2027-01-02 Shelter Mina radio animation
 
 - KajShell uses Mina’s existing radio_01 artwork with an articulated mesh, planted boots, breathing, a 0.34 s lift, 0.82 s speaking hold and 0.48 s return. Repeat commands resume from the current arm position. The menu and gameplay timings are unchanged.
