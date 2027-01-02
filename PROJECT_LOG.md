@@ -1,5 +1,12 @@
 # Survive project log
 
+## 2027-01-02 Realistic 90-weapon arsenal spec and first 30 models
+
+- Updated [ArtReview/Weapons/Arsenal/README.md](ArtReview/Weapons/Arsenal/README.md) to the owner-requested 9-class, 90-model realistic Tehran progression roster (folding DMRs such as SVD Nakhjir into Snipers and replacing generic placeholder names and fantasy Tier-10 ornaments with authentic salvage, NAJA/Artesh service firearms, and tactical Spec-Ops builds).
+- Replaced the two rejected cartoon assault rifle drafts (`AR01-05.png`, `AR06-10.png`) and generated `SG01-05.png`, `SMG01-05.png`, `SMG06-10.png`, and `HG01-05.png` (30 right-facing 32-bit transparent PNG weapon models total, matched to `StarterRifle.png` and `PumpShotgun.png` with cleared interior trigger-guard/skeleton-stock cutouts and un-matted dark-room edges).
+- Nano Banana image generation hit model capacity quota (`HTTP 429 ResourceExhausted`, ~3h50m reset) after completing 6 sheets; the remaining 12 sheets (60 models: `SG06-10`, `HG06-10`, `MG01-10`, `SR01-10`, `RL01-10`, `GR01-10`, `GL01-10`) remain queued. No runtime Unity changes.
+- Extended `Tests/Art/Test-Arsenal.ps1` across all 18 9-class sheet codes with class-appropriate aspect ratios (`HG`, `GR`, `SMG`, and long guns). Both `powershell -NoProfile -ExecutionPolicy Bypass -File Tests/Art/Test-Arsenal.ps1` (`6/6`) and `powershell -NoProfile -ExecutionPolicy Bypass -File Tests/Art/Test-WeaponSourceSheets.ps1` (`6/6`) passed with exit `0`.
+
 ## 2027-01-02 Arsenal art direction
 
 - Owner chose all-new artwork and requested the existing Arash rifle and Rahman shotgun as style references. Proposed marksman rifles as class ten in [the 100-model brief](ArtReview/Weapons/Arsenal/README.md).
